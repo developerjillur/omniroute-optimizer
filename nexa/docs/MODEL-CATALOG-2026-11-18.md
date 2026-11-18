@@ -1,5 +1,26 @@
 # নতুন model catalog ও compatibility — 2026-11-18
 
+## Antigravity-তে Hydrogen ও Argon যাচাই — ২০২৬-১১-১৯
+
+তিনটি সক্রিয় IDE সংযোগের মডেল তালিকা আলাদাভাবে রিফ্রেশ করলে প্রতিটিতে
+HTTP 200 এবং `source: api` সহ ১১টি মডেল পাওয়া যায়। নতুন পরিবারগুলোর মধ্যে
+শুধু `gemini-4-hydrogen-sonar` এসেছে। তিনটি CLI সংযোগের সংরক্ষিত তালিকাতেও
+একই ID ছিল। স্থানীয় official CLI 1.5.9-এর `agy models` ছয়টি মডেল দেখিয়েছে।
+এই ফলগুলো নির্দিষ্ট সময় ও সংযোগের জন্য প্রযোজ্য।
+
+একটি নির্দিষ্ট IDE সংযোগে `https://omni.local/v1/chat/completions` দিয়ে
+`antigravity/gemini-4-hydrogen-sonar` এবং `antigravity/gemini-4-argon`
+পরীক্ষা করা হয়। উভয় অনুরোধে স্থানীয় catalog যাচাই HTTP 400 দিয়েছে।
+ছয়টি সংযোগেই সংরক্ষিত `excludedModels`-এ `gemini-4*` ও `*argon*` ছিল।
+প্রথম নিয়মটি আবিষ্কৃত Hydrogen Sonar-কেও routing থেকে বাদ দেয়।
+Argon-এর ক্ষেত্রে রিফ্রেশ করা IDE তালিকায় bare ID বা tier ID-ও পাওয়া যায়নি।
+এই দুই পরীক্ষায় upstream generation হয়নি।
+
+Argon-এর bare alias-এর target `gemini-4-argon-medium`। পরবর্তী পরীক্ষায়
+একই সংযোগে discovery, সংযোগের নিজস্ব নিয়ম এবং নির্দিষ্ট মডেলের বাস্তব
+উত্তর আলাদাভাবে যাচাই করতে হবে। Google-এর official CLI তালিকায় Argon-এর
+tier ID-গুলোর উদাহরণ আছে। [Google Antigravity CLI](https://antigravity.google/docs/cli/headless/)
+
 ## Live acceptance — 2026-11-19
 
 **v3.8.54 build `40306d68be01ef55b40c7fbbdd4d455a910827bb` এখন live।**

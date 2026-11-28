@@ -14,8 +14,8 @@ const { getAntigravityUsage } = await import("../../open-sse/services/usage/anti
 const { GOOGLE_TERMS_MESSAGE } = await import("../../open-sse/services/googleTermsDenial.ts");
 
 test("a denied provider test disables matching Gmail routes before another probe or quota request", async (t) => {
-  const make = async (provider: string) =>
-    providers.createProviderConnection({
+  const createId = async (provider: string) => {
+    const row = await providers.createProviderConnection({
       provider,
       authType: "oauth",
       email: "probe@example.test",
@@ -24,20 +24,23 @@ test("a denied provider test disables matching Gmail routes before another probe
       expiresAt: new Date(Date.now() + 3600_000).toISOString(),
       isActive: true,
     });
-  const primary = await make("agy");
-  const sibling = await make("antigravity");
+    assert.ok(typeof row.id === "string" && row.id.length > 0);
+    return row.id;
+  };
+  const primaryId = await createId("agy");
+  const siblingId = await createId("antigravity");
   const send = t.mock.method(globalThis, "fetch", async () =>
     Response.json(
       { error: { code: 403, message: GOOGLE_TERMS_MESSAGE, status: "PERMISSION_DENIED" } },
       { status: 403 }
     )
   );
-  const first = await testSingleConnection(primary.id);
+  const first = await testSingleConnection(primaryId);
   assert.equal(first.valid, false);
   assert.equal(first.diagnosis?.type, "account_deactivated");
   assert.ok(send.mock.callCount() > 0);
   const attempts = send.mock.callCount();
-  for (const id of [primary.id, sibling.id]) {
+  for (const id of [primaryId, siblingId]) {
     assert.equal(providers.isGoogleTermsAccountDisabled(id), true);
     const row = await providers.getProviderConnectionById(id);
     assert.equal(row.isActive, false);
@@ -57,7 +60,7 @@ test("a denied provider test disables matching Gmail routes before another probe
     "fixture-only",
     {},
     "fixture-test-1234",
-    sibling.id
+    siblingId
   );
   assert.equal(quota.message, GOOGLE_TERMS_MESSAGE);
   assert.equal(send.mock.callCount(), attempts);

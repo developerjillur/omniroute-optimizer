@@ -1,19 +1,53 @@
 diff --git a/src/lib/db/providers.ts b/src/lib/db/providers.ts
-index 7c7c1a9967fbc8ac1152e9f638ab02df2fee6c46..a76548240111d00a5632300c16c90c293056155a 100644
+index 7c7c1a9967fbc8ac1152e9f638ab02df2fee6c46..d0d4a5e85df35595401ec92be5277398a432513f 100644
 --- a/src/lib/db/providers.ts
 +++ b/src/lib/db/providers.ts
-@@ -46,6 +46,10 @@
+@@ -2,6 +2,7 @@
+  * db/providers.js — Provider connections and nodes CRUD.
+  */
+ 
++import { disableGoogleTermsRows } from "./providers/googleTermsStop";
+ import { v4 as uuidv4 } from "uuid";
+ import * as codexFences from "./codexConnectionFences";
+ import {
+@@ -46,6 +47,11 @@ import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/desi
  import { reconcileCodexUsageHistory } from "./providers/usageIdentityReconciliation";
  import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
  import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
 +import {
 +  isGoogleCloudAccount,
 +  prepareTokenRefreshUpdate,
++  hasGoogleTermsBlock,
 +} from "@/lib/providers/googleAccountHealth";
  import { sameM365Account } from "@/lib/providers/m365Identity";
  
  import {
-@@ -1110,6 +1114,12 @@
+@@ -1088,6 +1094,24 @@ function buildMergedConnectionUpdate(
+   return merged;
+ }
+ 
++export function isGoogleTermsAccountDisabled(connectionId: string): boolean {
++  const db = getDbInstance() as unknown as DbLike;
++  const row = db.prepare(
++    "SELECT provider, test_status, error_code, last_error_type, last_error, provider_specific_data FROM provider_connections WHERE id = ?"
++  ).get(connectionId);
++  return Boolean(row && hasGoogleTermsBlock(toRecord(rowToCamel(row))));
++}
++
++/** Persist a Google account suspension before any caller considers another attempt. */
++export function disableGoogleTermsAccount(connectionId: string): void {
++  const db = getDbInstance() as unknown as DbLike;
++  const changed = disableGoogleTermsRows(db, connectionId, new Date().toISOString());
++  if (changed.length) {
++    invalidateDbCache("connections");
++    bumpProxyConfigGeneration();
++  }
++}
++
+ export async function updateProviderConnection(
+   id: string,
+   data: JsonRecord,
+@@ -1110,6 +1134,12 @@ export async function updateProviderConnection(
      if (!existing) return null;
  
      const existingCamel = toRecord(rowToCamel(existing));
@@ -26,3 +60,12 @@ index 7c7c1a9967fbc8ac1152e9f638ab02df2fee6c46..a76548240111d00a5632300c16c90c29
      const merged = buildMergedConnectionUpdate(data, existingCamel, opts);
      const existingRecord = toRecord(existing);
  
+@@ -1178,6 +1208,8 @@ export { mergeConnectionProviderSpecificData } from "./providers/providerSpecifi
+ // one connection by id and patches its providerSpecificData gets both functions
+ // from this registration instead (open-sse/utils/registeredConnectionStore.ts).
+ registerConnectionStore({
++  disableGoogleTermsAccount,
++  isGoogleTermsAccountDisabled,
+   getProviderConnectionById,
+   mergeConnectionProviderSpecificData,
+   codexFences,

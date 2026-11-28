@@ -1,0 +1,88 @@
+diff --git a/open-sse/executors/antigravity/executeAttempt.ts b/open-sse/executors/antigravity/executeAttempt.ts
+index 7c3c02b0322616f37e4caf94ea7d93e220fe3e48..275096706251aca73ca8cde1361c7da32608e341 100644
+--- a/open-sse/executors/antigravity/executeAttempt.ts
++++ b/open-sse/executors/antigravity/executeAttempt.ts
+@@ -1,3 +1,6 @@
++import { googleTermsTransport } from "../../services/googleTermsTransport.ts";
++import { isGoogleTermsDenial } from "../../services/googleTermsDenial.ts";
++import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
+ import {
+   retainHttpResponse,
+   selectHttpResponse,
+@@ -200,20 +203,19 @@ export async function fetchAntigravityWithReadinessTimeout(
+   metadata?: HttpAttemptMetadata,
+   timing?: PhysicalSendTiming
+ ): Promise<Response> {
+-  const boundedTimeoutMs = Math.max(0, Math.floor(timeoutMs));
+-  if (boundedTimeoutMs <= 0) {
+-    return observeTimedAntigravitySend(
+-      metadata ?? {
+-        provider: "antigravity",
+-        model: "unknown",
+-        connectionId: null,
+-        endpoint: "antigravity_generate",
+-      },
+-      () => fetch(url, init),
+-      init.signal,
+-      timing
++  const attempt: HttpAttemptMetadata = metadata ?? {
++    provider: "antigravity",
++    model: "unknown",
++    connectionId: null,
++    endpoint: "antigravity_generate",
++  };
++  const guard = googleTermsTransport(attempt.provider, attempt.connectionId ?? undefined);
++  const send = (signal: AbortSignal | null | undefined) =>
++    guard.send(() =>
++      observeTimedAntigravitySend(attempt, () => fetch(url, { ...init, signal }), signal, timing)
+     );
+-  }
++  const boundedTimeoutMs = Math.max(0, Math.floor(timeoutMs));
++  if (boundedTimeoutMs <= 0) return send(init.signal);
+ 
+   const timeoutController = new AbortController();
+   let timeoutId: ReturnType<typeof setTimeout> | null = setTimeout(() => {
+@@ -226,17 +228,7 @@ export async function fetchAntigravityWithReadinessTimeout(
+     : timeoutController.signal;
+ 
+   try {
+-    return await observeTimedAntigravitySend(
+-      metadata ?? {
+-        provider: "antigravity",
+-        model: "unknown",
+-        connectionId: null,
+-        endpoint: "antigravity_generate",
+-      },
+-      () => fetch(url, { ...init, signal: combinedSignal }),
+-      combinedSignal,
+-      timing
+-    );
++    return await send(combinedSignal);
+   } catch (error) {
+     if (
+       timeoutController.signal.aborted &&
+@@ -452,6 +444,11 @@ export async function sendAntigravityRequest(
+   );
+ 
+   if (response.status === HTTP_STATUS.FORBIDDEN && finalHeaders["x-goog-user-project"]) {
++    const text = await readResponseTextWithinCap(response.clone()).catch(() => null);
++    // An unknown denial must not cause a second send before we can identify its cause.
++    if (text === null || isGoogleTermsDenial(provider, response.status, text)) {
++      return { response, finalHeaders, upstreamHttpSelection: selectHttpResponse(response) };
++    }
+     const retryHeaders = { ...finalHeaders };
+     removeHeaderCaseInsensitive(retryHeaders, "x-goog-user-project");
+     log.debug("RETRY", "403 with x-goog-user-project, retrying once without it");
+@@ -647,9 +644,9 @@ export async function tryCreditsRetry(
+       },
+       { correlationId, ordinal: creditsPhysicalSendOrdinal }
+     );
+-    if (creditsResp.ok || creditsResp.status !== HTTP_STATUS.RATE_LIMITED) {
+-      log.info("AG_CREDITS", `Credits retry succeeded: ${creditsResp.status}`);
+-      if (!stream && creditsResp.body) {
++    if (creditsResp.status !== HTTP_STATUS.RATE_LIMITED) {
++      log.info("AG_CREDITS", `Credits request returned HTTP ${creditsResp.status}`);
++      if (creditsResp.ok && !stream && creditsResp.body) {
+         // Raw SSE pass-through + credits extraction (see
+         // streamingPassthrough.ts); 499s early if the client
+         // already disconnected instead of piping a cancelled body.

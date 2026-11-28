@@ -1,5 +1,5 @@
 diff --git a/src/sse/handlers/chat.ts b/src/sse/handlers/chat.ts
-index 27fea6110b98019d909fb56f6b12472716824146..4ca3017bb42d83acbd139920c06bf03364d47721 100644
+index 27fea6110b98019d909fb56f6b12472716824146..ba4e8a0ed88772998334268150ca37b7e5809519 100644
 --- a/src/sse/handlers/chat.ts
 +++ b/src/sse/handlers/chat.ts
 @@ -1,5 +1,15 @@
@@ -18,7 +18,17 @@ index 27fea6110b98019d909fb56f6b12472716824146..4ca3017bb42d83acbd139920c06bf033
  import { randomUUID } from "crypto";
  import { resolveChatRequestBody } from "./requestBody";
  import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
-@@ -1740,6 +1750,31 @@ async function handleSingleModelChat(
+@@ -153,6 +163,9 @@ import {
+   resolveConversationId,
+ } from "@omniroute/open-sse/services/conversationTracker.ts";
+ import { isRequestShapeError } from "../services/requestShape";
++import { isGoogleTermsDenial } from "@omniroute/open-sse/services/googleTermsDenial.ts";
++import { markNoReplayResponse } from "@omniroute/open-sse/utils/noReplayResponse.ts";
++import { disableGoogleTermsAccount } from "@/lib/db/providers";
+ import {
+   classifyProviderBreakerResult,
+   isAntigravityMissingProjectError,
+@@ -1740,6 +1753,31 @@ async function handleSingleModelChat(
    });
    const modelPolicyRejection = await resolvedModelGate([`${provider}/${model}`]);
    if (modelPolicyRejection) return modelPolicyRejection;
@@ -50,7 +60,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..4ca3017bb42d83acbd139920c06bf033
    const forceLiveComboTest = runtimeOptions.forceLiveComboTest === true;
    // #14780: a probe must not leave a conversation on a signed-in account. Decided here,
    // once the target's provider is final, so every probe path and combo target is covered.
-@@ -1768,6 +1803,39 @@ async function handleSingleModelChat(
+@@ -1768,6 +1806,39 @@ async function handleSingleModelChat(
      );
    }
  
@@ -90,7 +100,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..4ca3017bb42d83acbd139920c06bf033
    const bypassReason = forceLiveComboTest
      ? "combo live test"
      : hasForcedConnection
-@@ -1898,6 +1966,13 @@ async function handleSingleModelChat(
+@@ -1898,6 +1969,13 @@ async function handleSingleModelChat(
    const occupancySessionKey =
      runtimeOptions.sessionAffinityKey ?? runtimeOptions.sessionId ?? `request:${randomUUID()}`;
    let initialPreselectedCredentials = runtimeOptions.preselectedCredentials;
@@ -104,7 +114,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..4ca3017bb42d83acbd139920c06bf033
    // ANTIGRAVITY_ACCOUNT_LEASE_ENABLED (#10011 re-land): off ⇒ every `agy.*` branch is inert
    // and selection/dispatch behave exactly as before. `attempted` survives a loop restart.
    const agy = agyLease.startAntigravityLeaseRequest(provider, runtimeOptions.correlationId);
-@@ -2007,6 +2082,23 @@ async function handleSingleModelChat(
+@@ -2007,6 +2085,23 @@ async function handleSingleModelChat(
        const museUnavailable = museOwner && muse.museOwnerUnavailable(museOwner, credentials);
        if (museUnavailable) return museUnavailable;
  
@@ -128,7 +138,27 @@ index 27fea6110b98019d909fb56f6b12472716824146..4ca3017bb42d83acbd139920c06bf033
        if (credentials && "leaseUnavailable" in credentials && credentials.leaseUnavailable) {
          excludedConnectionIds.add(agyLease.trackAntigravityLeaseBusy(agy, credentials));
          if (!hasForcedConnection) continue;
-@@ -2547,6 +2639,18 @@ async function handleSingleModelChat(
+@@ -2481,6 +2576,19 @@ async function handleSingleModelChat(
+         releaseOAuthSession();
+         return successResponse;
+       }
++      if (
++        isGoogleTermsDenial(provider, result.status, result.upstreamErrorBody) ||
++        isGoogleTermsDenial(provider, result.status, result.rawMessage ?? result.error)
++      ) {
++        const denial = markNoReplayResponse(result.response);
++        try {
++          await disableGoogleTermsAccount(credentials.connectionId);
++        } catch {
++          // A failed local write must never turn an upstream denial into a combo replay.
++          log.error("AUTH", "Failed to persist Google Terms of Service account suspension");
++        }
++        return withRoutingTelemetry(denial, credentials.connectionId);
++      }
+       // Custom JSON API node: the business call may already have taken effect. Surface
+       // its failure as-is — no account cooldown, no replay on this or another connection.
+       if (isNoReplayResponse(result.response)) {
+@@ -2547,6 +2655,18 @@ async function handleSingleModelChat(
          return muse.museFailureResponse(museOwner, result);
        }
  

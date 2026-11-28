@@ -1,0 +1,18 @@
+diff --git a/tests/unit/antigravity-weekly-quota-4017.test.ts b/tests/unit/antigravity-weekly-quota-4017.test.ts
+index 9d908f2dca75f53ac156af09025c0bda63f583df..20efd0236555d61123934e99b83a77fca559843e 100644
+--- a/tests/unit/antigravity-weekly-quota-4017.test.ts
++++ b/tests/unit/antigravity-weekly-quota-4017.test.ts
+@@ -140,8 +140,12 @@ test("parseAntigravityWeeklyQuotas returns {} for missing/malformed data (best-e
+   );
+ });
+ 
+-test("getUsageForProvider(antigravity) merges weekly quotas with the selected CLI identity", async () => {
++test("getUsageForProvider(antigravity) merges weekly quotas with the selected CLI identity", async (t) => {
+   core.resetDbInstance();
++  const { seedAntigravityCliVersionCache, clearAntigravityVersionCaches } =
++    await import("../../open-sse/services/antigravityVersion.ts");
++  seedAntigravityCliVersionCache("1.3.4");
++  t.after(clearAntigravityVersionCaches);
+ 
+   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+     const url = requestUrl(input);

@@ -1,0 +1,13 @@
+diff --git a/open-sse/utils/registeredConnectionStore.ts b/open-sse/utils/registeredConnectionStore.ts
+index 3aa63c0eda8cae3669d370fff4895d225f2111c6..ff5f52d863dc2e6b65051a9f855d92eec47f55c1 100644
+--- a/open-sse/utils/registeredConnectionStore.ts
++++ b/open-sse/utils/registeredConnectionStore.ts
+@@ -8,6 +8,8 @@ const CONNECTION_STORE_KEY = Symbol.for("omniroute.providerConnectionStore");
+ 
+ export type RegisteredConnectionStore = {
+   codexFences?: CodexFenceStore;
++  isGoogleTermsAccountDisabled?: (id: string) => boolean;
++  disableGoogleTermsAccount?: (id: string) => void;
+   getProviderConnectionById: (id: string) => Promise<unknown>;
+   mergeConnectionProviderSpecificData: (
+     id: string,

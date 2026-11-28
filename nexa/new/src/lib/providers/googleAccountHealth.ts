@@ -1,3 +1,5 @@
+import { isGoogleTermsDenial } from "../../../open-sse/services/googleTermsDenial.ts";
+
 type JsonRecord = Record<string, unknown>;
 type Connection = {
   id?: unknown;
@@ -28,6 +30,16 @@ function record(value: unknown): JsonRecord {
 
 export function isGoogleCloudAccount(provider: unknown): boolean {
   return provider === "antigravity" || provider === "agy";
+}
+
+export function hasGoogleTermsBlock(connection: Connection): boolean {
+  if (!isGoogleCloudAccount(connection.provider)) return false;
+  const marker = record(connection.providerSpecificData).googleTermsDeniedAt;
+  if (typeof marker === "string" && marker.length > 0) return true;
+  return isGoogleTermsDenial(connection.provider, connection.errorCode, connection.lastError) ||
+    (connection.testStatus === "banned" && connection.lastErrorType === "account_deactivated" &&
+      Number(connection.errorCode) === 403 &&
+      /this service has been disabled in this account for violation of te/i.test(String(connection.lastError)));
 }
 
 export function isGoogleVerificationFailure(
@@ -85,6 +97,19 @@ export function prepareTokenRefreshUpdate(existing: Connection, incoming: JsonRe
   delete updates.googleVerificationRecovered;
   delete updates.googleVerificationExpectedAt;
   if (!isGoogleCloudAccount(existing.provider)) return updates;
+
+  if (hasGoogleTermsBlock(existing)) {
+    // Stale successful probes, refreshes and operator toggle writes must not undo a suspension.
+    const data = record(existing.providerSpecificData);
+    if (incoming.providerSpecificData) {
+      updates.providerSpecificData = { ...data, ...record(incoming.providerSpecificData),
+        ...(data.googleTermsDeniedAt ? { googleTermsDeniedAt: data.googleTermsDeniedAt } : {}),
+        ...(data.banDisabledAt ? { banDisabledAt: data.banDisabledAt } : {}) };
+    }
+    for (const key of ["isActive", "testStatus", "lastError", "lastErrorAt", "lastErrorType",
+      "lastErrorSource", "errorCode", "rateLimitedUntil", "backoffLevel"]) delete updates[key];
+    return updates;
+  }
 
   const verifiedRecovery =
     incoming.googleVerificationRecovered === true &&

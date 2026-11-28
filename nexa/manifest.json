@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 394,
-    "patches": 237,
-    "new": 151,
+    "total": 405,
+    "patches": 241,
+    "new": 158,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 256,
+    "needsReview": 267,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 2
   },
@@ -234,6 +234,14 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "open-sse/config/providers/registry/vertex/partner/index.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__executors__antigravity__executeAttempt.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/executors/antigravity/executeAttempt.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -618,6 +626,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/open-sse__utils__registeredConnectionStore.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/utils/registeredConnectionStore.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/open-sse__utils__stream.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -886,6 +902,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/app/api/providers/[id]/models/discovery/normalizers.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__app__api__providers__[id]__models__route.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/api/providers/[id]/models/route.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -1571,6 +1595,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__antigravity-weekly-quota-4017.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/antigravity-weekly-quota-4017.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__api-key-self-service.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -2003,6 +2035,22 @@
       "upstreamPR": null
     },
     {
+      "file": "new/open-sse/services/googleTermsDenial.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "open-sse/services/googleTermsDenial.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/open-sse/services/googleTermsTransport.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "open-sse/services/googleTermsTransport.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
       "file": "new/open-sse/services/installedAntigravityVersion.ts",
       "layer": "new",
       "class": "needs-review",
@@ -2226,6 +2274,14 @@
       "layer": "new",
       "class": "nexa-specific",
       "target": "src/lib/db/nativeClaudeThreads.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/src/lib/db/providers/googleTermsStop.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "src/lib/db/providers/googleTermsStop.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },
@@ -3041,6 +3097,38 @@
       "layer": "new",
       "class": "needs-review",
       "target": "tests/unit/nexa-google-quota-token-refresh.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/nexa-google-terms-account.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/nexa-google-terms-account.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/nexa-google-terms-chat-combo.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/nexa-google-terms-chat-combo.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/nexa-google-terms-probes.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/nexa-google-terms-probes.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/nexa-google-terms-stop-routing.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/nexa-google-terms-stop-routing.test.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

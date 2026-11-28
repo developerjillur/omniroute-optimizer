@@ -1,8 +1,13 @@
 diff --git a/src/app/api/providers/[id]/models/discovery/normalizers.ts b/src/app/api/providers/[id]/models/discovery/normalizers.ts
-index a2fc7ff1fcecc2e73a9cb37c3a32b6ebc9246b06..f2e7ba67b1d0a3c0501dc50c7e93301326194856 100644
+index a2fc7ff1fcecc2e73a9cb37c3a32b6ebc9246b06..7c2792d89626f204549f6eca3ec94a52af33e7fe 100644
 --- a/src/app/api/providers/[id]/models/discovery/normalizers.ts
 +++ b/src/app/api/providers/[id]/models/discovery/normalizers.ts
-@@ -23,6 +23,7 @@ import {
+@@ -1,3 +1,4 @@
++import { googleTermsTransport } from "@omniroute/open-sse/services/googleTermsTransport.ts";
+ import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
+ import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
+ import {
+@@ -23,6 +24,7 @@ import {
  import { persistDiscoveredAntigravityProjectId } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
  import { hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
  import { asRecord, toNonEmptyString } from "./helpers";
@@ -10,7 +15,21 @@ index a2fc7ff1fcecc2e73a9cb37c3a32b6ebc9246b06..f2e7ba67b1d0a3c0501dc50c7e933013
  import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
  
  const antigravityDiscoveryInflight = new Map<
-@@ -181,6 +182,13 @@ export async function fetchAntigravityDiscoveryModelsCached(
+@@ -169,8 +171,12 @@ export async function fetchAntigravityDiscoveryModelsCached(
+   if (inflight) return inflight;
+ 
+   const promise = (async () => {
++    const guard = googleTermsTransport(provider, connectionId);
++    const blocked = { models: [], failure: { code: "GOOGLE_TERMS_DENIED", status: 403 } };
++    if (guard.stopped()) return blocked;
+     await resolveAntigravityClientVersion(profile);
+-    const discovered = await ensureAntigravityProjectAssigned(accessToken, fetch, profile);
++    const discovered = await ensureAntigravityProjectAssigned(accessToken, guard.fetch, profile);
++    if (guard.stopped()) return blocked;
+     if (isUsableAntigravityProjectId(discovered)) {
+       // #8491: persist the recovered id so it survives the next token refresh
+       // or process restart instead of being silently rediscovered every time.
+@@ -181,6 +187,13 @@ export async function fetchAntigravityDiscoveryModelsCached(
        );
      }
  
@@ -24,12 +43,22 @@ index a2fc7ff1fcecc2e73a9cb37c3a32b6ebc9246b06..f2e7ba67b1d0a3c0501dc50c7e933013
      // The first attempt that produced no model explains the fallback.
      let failure: DiscoveryFailure | undefined;
  
-@@ -195,7 +203,7 @@ export async function fetchAntigravityDiscoveryModelsCached(
+@@ -189,14 +202,15 @@ export async function fetchAntigravityDiscoveryModelsCached(
+       ...getAntigravityModelsDiscoveryUrls(),
+     ]) {
+       try {
+-        const response = await safeOutboundFetch(discoveryUrl, {
++        const response = await guard.send(() => safeOutboundFetch(discoveryUrl, {
+           ...SAFE_OUTBOUND_FETCH_PRESETS.modelsDiscovery,
+           guard: getProviderOutboundGuard(),
            proxyConfig: proxy,
            method: "POST",
            headers: getAntigravityContentHeaders(profile, accessToken),
 -          body: JSON.stringify({}),
+-        });
 +          body: JSON.stringify(buildAntigravityDiscoveryBody(discoveryUrl, project)),
-         });
++        }));
++        if (guard.stopped()) return blocked;
  
          if (!response.ok) {
+           const errorText = await response.text();

@@ -1,0 +1,44 @@
+diff --git a/tests/unit/translator-openai-to-gemini.test.ts b/tests/unit/translator-openai-to-gemini.test.ts
+index 6ad183e74c094294a54b56020fe9bea120e4cf76..13667ec58a090bf355e7f50b77428de0c7d0be9e 100644
+--- a/tests/unit/translator-openai-to-gemini.test.ts
++++ b/tests/unit/translator-openai-to-gemini.test.ts
+@@ -1124,10 +1124,7 @@ for (const [name, limits, expected] of [
+ }
+ 
+ test("OpenAI -> Antigravity Claude path applies output cap and strips thinkingConfig", () => {
+-  // For Claude on Antigravity, applyAntigravityGenerationDefaults must bump
+-  // maxOutputTokens to thinkingBudget+1 BEFORE the envelope strips thinkingConfig
+-  // (because Claude on Cloud Code does not understand Gemini's thinkingConfig
+-  // shape but still benefits from the larger output cap derived from it).
++  // The provider ceiling and the caller's smaller limit both remain binding.
+   const result = openaiToAntigravityRequest(
+     "claude-3-7-sonnet",
+     {
+@@ -1139,7 +1136,7 @@ test("OpenAI -> Antigravity Claude path applies output cap and strips thinkingCo
+     { projectId: "proj-claude-thinking" } as any
+   );
+ 
+-  assert.equal((result as any).request?.generationConfig.maxOutputTokens, 32769);
++  assert.equal((result as any).request?.generationConfig.maxOutputTokens, 16384);
+   // thinkingConfig must be stripped for Claude — Cloud Code Claude endpoint
+   // does not understand the Gemini-shape thinkingConfig field.
+   assert.equal((result as any).request?.generationConfig.thinkingConfig, undefined);
+@@ -1163,7 +1160,7 @@ test("OpenAI -> Antigravity Claude path preserves lower requested output and str
+ 
+   const claudeRequest = result.request as Record<string, unknown> | undefined;
+   const claudeGenConfig = claudeRequest?.generationConfig as Record<string, unknown> | undefined;
+-  assert.equal(claudeGenConfig?.maxOutputTokens, 32769);
++  assert.equal(claudeGenConfig?.maxOutputTokens, 1000);
+   assert.equal(claudeGenConfig?.thinkingConfig, undefined);
+   assert.equal(claudeRequest?.max_tokens, undefined);
+   assert.equal(claudeRequest?.thinking, undefined);
+@@ -1192,7 +1189,8 @@ test("OpenAI -> Antigravity Gemini path preserves thinkingConfig (only Claude is
+   const geminiGenConfig = geminiRequest?.generationConfig as Record<string, unknown> | undefined;
+   const thinkingConfig = geminiGenConfig?.thinkingConfig as Record<string, unknown> | undefined;
+   assert.ok(thinkingConfig, "thinkingConfig must be preserved for Gemini models on Antigravity");
+-  assert.equal((thinkingConfig.thinkingBudget as number) > 0, true);
++  assert.equal(thinkingConfig.thinkingBudget, undefined);
++  assert.equal(geminiGenConfig?.maxOutputTokens, 32000);
+   assert.equal(thinkingConfig.includeThoughts, true);
+ });
+ 

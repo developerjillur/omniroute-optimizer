@@ -1,0 +1,55 @@
+diff --git a/open-sse/handlers/chatCore/contextEstimation.ts b/open-sse/handlers/chatCore/contextEstimation.ts
+index 42c6b3837db96ee232d4a5b061e7d6ab78e23005..308dc05da9dbd91866299994a5d268769003778b 100644
+--- a/open-sse/handlers/chatCore/contextEstimation.ts
++++ b/open-sse/handlers/chatCore/contextEstimation.ts
+@@ -22,21 +22,28 @@ export type FinalInputTokenBreakdown = {
+ export function estimateFinalInputTokenBreakdown(
+   requestBody: JsonRecord | null | undefined
+ ): FinalInputTokenBreakdown {
+-  const adapted = requestBody ? adaptBodyForCompression(requestBody).body : null;
+   const nestedRequest = asJsonRecord(requestBody?.request);
+-  const messages =
+-    adapted?.messages ||
+-    requestBody?.contents ||
+-    nestedRequest?.contents ||
+-    (Array.isArray(requestBody?.input)
+-      ? requestBody.input
+-      : requestBody?.input && typeof requestBody.input === "object"
+-        ? requestBody.input
+-        : []);
++  // The compression adapter intentionally omits uneditable Responses items.
++  // Count the wire history, including parallel function calls and their arguments.
++  let messages = requestBody?.messages ?? requestBody?.contents ?? nestedRequest?.contents ?? requestBody?.input;
++  if (messages == null && requestBody?.conversationState) {
++    messages = adaptBodyForCompression(requestBody).body.messages;
++  }
++  if (messages === requestBody?.input && Array.isArray(messages)) {
++    // Encrypted Responses reasoning is an opaque continuation, not base64 text to tokenize.
++    messages = messages.map(item => {
++      const block = asJsonRecord(item);
++      if (block?.type !== "reasoning" || !("encrypted_content" in block)) return item;
++      const { encrypted_content: _opaque, ...visible } = block;
++      return visible;
++    });
++  }
++  const tools = requestBody?.tools ?? nestedRequest?.tools;
++  const system = requestBody?.system ?? requestBody?.systemInstruction ?? nestedRequest?.systemInstruction;
+   const breakdown = {
+-    messages: estimateTokens(messages),
+-    tools: Array.isArray(requestBody?.tools) ? estimateTokens(requestBody.tools) : 0,
+-    system: estimateTokens(requestBody?.system),
++    messages: estimateTokens(messages ?? []),
++    tools: Array.isArray(tools) ? estimateTokens(tools) : 0,
++    system: estimateTokens(system),
+     instructions: estimateTokens(requestBody?.instructions),
+   };
+   return { ...breakdown, total: Object.values(breakdown).reduce((sum, value) => sum + value, 0) };
+@@ -47,7 +54,7 @@ export function estimateFinalInputTokens(requestBody: JsonRecord | null | undefi
+ }
+ 
+ function toolsPresentIn(requestBody: JsonRecord | null | undefined): boolean {
+-  const tools = requestBody?.tools;
++  const tools = requestBody?.tools ?? asJsonRecord(requestBody?.request)?.tools;
+   return Array.isArray(tools) && tools.length > 0;
+ }
+ 

@@ -1,0 +1,42 @@
+diff --git a/tests/unit/antigravity-per-model-output-cap.test.ts b/tests/unit/antigravity-per-model-output-cap.test.ts
+index e66c250508a0a7a5989f0f137ec03bb444247651..80afeaf7cbccf22308254ddfaf045135142c10d4 100644
+--- a/tests/unit/antigravity-per-model-output-cap.test.ts
++++ b/tests/unit/antigravity-per-model-output-cap.test.ts
+@@ -104,30 +104,13 @@ test("a missing or empty model id falls back too", () => {
+   assert.equal(clampFor("   ", 65535), MAX_ANTIGRAVITY_OUTPUT_TOKENS);
+ });
+ 
+-test("the thinkingBudget bump is still clamped by the per-model ceiling", () => {
+-  // The bump sets floor(budget)+1; on the 32768 model that overshoots.
+-  const request: Record<string, unknown> = {
+-    generationConfig: {
+-      maxOutputTokens: 1000,
+-      thinkingConfig: { thinkingBudget: 60000 },
+-    },
+-  };
+-  applyAntigravityGenerationDefaults(request, "gpt-oss-120b-medium");
+-  assert.equal((request.generationConfig as Record<string, unknown>).maxOutputTokens, 32768);
+-});
+-
+-test("a thinkingBudget bump under the ceiling is left alone", () => {
+-  // The counterpart to the test above: without this one, a cap that clamped
+-  // everything down to its own value would still pass, because every
+-  // assertion in sight would be looking at a clamped number.
+-  const request: Record<string, unknown> = {
+-    generationConfig: {
+-      maxOutputTokens: 1000,
+-      thinkingConfig: { thinkingBudget: 4000 },
+-    },
+-  };
+-  applyAntigravityGenerationDefaults(request, "gpt-oss-120b-medium");
+-  assert.equal((request.generationConfig as Record<string, unknown>).maxOutputTokens, 4001);
++test("an explicit ceiling survives a conflicting fixed budget both below and above the model cap", () => {
++  for (const thinkingBudget of [4000, 60000]) {
++    const request = { generationConfig: { maxOutputTokens: 1000, thinkingConfig: { thinkingBudget } } };
++    applyAntigravityGenerationDefaults(request, "gpt-oss-120b-medium");
++    assert.equal(request.generationConfig.maxOutputTokens, 1000);
++    assert.equal(request.generationConfig.thinkingConfig, undefined);
++  }
+ });
+ 
+ test("no maxOutputTokens requested means none is invented", () => {

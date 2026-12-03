@@ -1,5 +1,5 @@
 diff --git a/open-sse/handlers/chatCore.ts b/open-sse/handlers/chatCore.ts
-index 5ea03005012ec98a418359b9e7ac5bc9d09ffa8c..1c2d30055ab44bd0dd2d55fa470dbee501ce7b98 100644
+index 5ea03005012ec98a418359b9e7ac5bc9d09ffa8c..0c4c0e0ad5a51227dfa52543e2138092113c5460 100644
 --- a/open-sse/handlers/chatCore.ts
 +++ b/open-sse/handlers/chatCore.ts
 @@ -100,6 +100,7 @@ import {
@@ -10,7 +10,24 @@ index 5ea03005012ec98a418359b9e7ac5bc9d09ffa8c..1c2d30055ab44bd0dd2d55fa470dbee5
  import { normalizeHeaders } from "../utils/headers.ts";
  import { resolveChatCoreRequestFormat } from "./chatCore/requestFormat.ts";
  import { resolveChatCoreTargetFormat } from "./chatCore/targetFormat.ts";
-@@ -904,6 +905,9 @@ async function handleChatCoreInner({
+@@ -135,6 +136,7 @@ import { getUnsupportedParams, REGISTRY } from "../config/providerRegistry.ts";
+ import { checkToolCallingRequiredButUnsupported } from "./chatCore/toolCallingRequiredCheck.ts";
+ import { buildExecutorClientHeaders } from "./chatCore/executorClientHeaders.ts";
+ import { executeProviderRequest as executeProviderRequestLeaf } from "./chatCore/executeProviderRequest.ts";
++import { readConnectionTokenLimits, narrowerLimit } from "@/lib/db/models/connectionTokenLimits.ts";
+ import { runNonStreamingResponse } from "./chatCore/nonStreamingResponse.ts";
+ import {
+   supportsMaxTokens,
+@@ -301,7 +303,7 @@ import { computeRequestHash, shouldDeduplicate } from "../services/requestDedup.
+ import {
+   compressContext,
+   estimateTokens,
+-  getTokenLimit,
++  resolveTokenLimit,
+   getComboTargetTokenLimit,
+   resolveComboContextLimit,
+ } from "../services/contextManager.ts";
+@@ -904,6 +906,9 @@ async function handleChatCoreInner({
        interceptSearchOverride,
      });
    if (webSearchFallbackPlan.enabled) {
@@ -20,3 +37,63 @@ index 5ea03005012ec98a418359b9e7ac5bc9d09ffa8c..1c2d30055ab44bd0dd2d55fa470dbee5
      body = bodyWithWebSearchFallback as typeof body;
      // Server-side web-search execution cannot be injected into an arbitrary
      // client SSE stream (streaming interception is not implemented — #9725), so
+@@ -1356,12 +1361,19 @@ async function handleChatCoreInner({
+   // combo-resolved override survives to the final enforceOutputTokenBudget() call
+   // further down — see #8378 (context limit resolved by the combo was silently
+   // discarded because it only existed inside this `if` block).
+-  let contextLimit = getTokenLimit(provider, effectiveModel);
++  const accountLimits = sourceFormat === FORMATS.CLAUDE
++    ? readConnectionTokenLimits(provider, effectiveModel, getCurrentConnectionId())
++    : null;
++  const catalogWindow = resolveTokenLimit(provider, effectiveModel);
++  let contextLimit = accountLimits?.context && !catalogWindow.specific
++    ? accountLimits.context
++    : Math.min(catalogWindow.limit, accountLimits?.context ?? Infinity);
+   const contextWindowChecksDisabled = areContextWindowChecksDisabled();
+   const effectiveInputCap = contextWindowChecksDisabled
+     ? null
+-    : toPositiveInteger(
+-        resolveInputTokenCapForGate({ provider, model: effectiveModel }, { isCombo })
++    : narrowerLimit(
++        toPositiveInteger(resolveInputTokenCapForGate({ provider, model: effectiveModel }, { isCombo })),
++        accountLimits?.input
+       );
+   const getEffectiveCompactionCeiling = (limit: number) =>
+     effectiveInputCap != null ? Math.min(limit, effectiveInputCap) : limit;
+@@ -1670,9 +1682,9 @@ async function handleChatCoreInner({
+       }
+       const compressionInputBody = body as Record<string, unknown>;
+       // Adaptive context-budget (Sub-project C): model context window + request max_tokens drive
+-      // the budget target. getTokenLimit is already imported; provider/effectiveModel resolved above.
++      // the budget target using the selected account's resolved ceiling.
+       const adaptiveModelContextLimit =
+-        provider && effectiveModel ? getTokenLimit(provider, effectiveModel) : null;
++        provider && effectiveModel ? getEffectiveCompactionCeiling(contextLimit) : null;
+       const requestMaxTokens =
+         typeof (compressionInputBody as Record<string, unknown>)?.max_tokens === "number"
+           ? ((compressionInputBody as Record<string, unknown>).max_tokens as number)
+@@ -2013,10 +2025,10 @@ async function handleChatCoreInner({
+           comboTargetLimits,
+           comboContextLength,
+         });
+-        contextLimit = resolved.limit;
++        contextLimit = Math.min(resolved.limit, accountLimits?.context ?? Infinity);
+         log?.info?.(
+           "CONTEXT",
+-          `Combo context limit: ${resolved.limit} (source=${resolved.source})`
++          `Combo context limit: ${contextLimit} (source=${resolved.source})`
+         );
+       } catch (err) {
+         log?.warn?.("CONTEXT", "Failed to resolve combo limits for compression: " + err);
+@@ -2182,8 +2194,9 @@ async function handleChatCoreInner({
+   }
+ 
+   const calibrationEstimatedInputTokens = finalEstimatedInputTokens; // #14931 pairing
+-  const modelOutputCap = toPositiveInteger(
+-    getExplicitModelOutputCap({ provider, model: effectiveModel })
++  const modelOutputCap = narrowerLimit(
++    toPositiveInteger(getExplicitModelOutputCap({ provider, model: effectiveModel })),
++    accountLimits?.output
+   );
+   // enforceOutputTokenBudget against the concrete target + the reject / adjusted-fields logs:
+   // extracted to chatCore/finalOutputBudget.ts (chatCore slice 2).

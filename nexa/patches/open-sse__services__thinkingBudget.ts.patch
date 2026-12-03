@@ -1,5 +1,5 @@
 diff --git a/open-sse/services/thinkingBudget.ts b/open-sse/services/thinkingBudget.ts
-index b71c08cdbc48b24059a19a602d1d6f39e5784206..9cc0599b0abd44fdb845aded0a38ff63f59c443b 100644
+index b71c08cdbc48b24059a19a602d1d6f39e5784206..e1d859e4d14cf63e82b1116216d6234a8ed5a3f2 100644
 --- a/open-sse/services/thinkingBudget.ts
 +++ b/open-sse/services/thinkingBudget.ts
 @@ -1,3 +1,4 @@
@@ -19,3 +19,25 @@ index b71c08cdbc48b24059a19a602d1d6f39e5784206..9cc0599b0abd44fdb845aded0a38ff63
    if (budget <= 0) {
      if (isGemini4PlusModel(model)) {
        return { thinkingLevel: "low" };
+@@ -259,6 +263,21 @@ export function resolveNativeGeminiThinking(
+   );
+ }
+ 
++/** Keep a fixed reasoning budget from exceeding the wire output ceiling.
++ * An omitted numeric budget lets the provider allocate reasoning within that ceiling.
++ */
++export function fitGeminiThinkingToOutput(config: Record<string, unknown>) {
++  const output = config.maxOutputTokens;
++  const thinking = toRecord(config.thinkingConfig);
++  const budget = thinking.thinkingBudget;
++  if (typeof output !== "number" || !Number.isFinite(output) || output <= 0 ||
++      typeof budget !== "number" || !Number.isFinite(budget) || budget <= 0 || budget < output) return;
++  const remainingConfig = { ...thinking };
++  delete remainingConfig.thinkingBudget;
++  if (Object.keys(remainingConfig).length) config.thinkingConfig = remainingConfig;
++  else delete config.thinkingConfig;
++}
++
+ /**
+  * Claude-format counterpart of resolveNativeGeminiThinking. Keeps that path's contract:
+  * budget_tokens beats output_config.effort, and without a positive control nothing is

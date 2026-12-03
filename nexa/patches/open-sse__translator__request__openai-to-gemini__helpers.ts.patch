@@ -1,0 +1,27 @@
+diff --git a/open-sse/translator/request/openai-to-gemini/helpers.ts b/open-sse/translator/request/openai-to-gemini/helpers.ts
+index 2c58cbcab7779f39247055efe3b1b57b6c305871..b00658fc8d218e7bdf7721aebb7717516aa69738 100644
+--- a/open-sse/translator/request/openai-to-gemini/helpers.ts
++++ b/open-sse/translator/request/openai-to-gemini/helpers.ts
+@@ -5,6 +5,8 @@
+ // the host imports them back internally (these were module-private — no public API
+ // change). The GeminiGenerationConfig shape lives here with its only mutator.
+ 
++import { fitGeminiThinkingToOutput } from "../../../services/thinkingBudget.ts";
++
+ export type GeminiGenerationConfig = {
+   temperature?: unknown;
+   topP?: unknown;
+@@ -110,11 +112,12 @@ export function applyAntigravityGenerationDefaults(generationConfig: GeminiGener
+   if (
+     Number.isFinite(thinkingBudget) &&
+     thinkingBudget > 0 &&
+-    (!Number.isFinite(maxOutputTokens) || maxOutputTokens <= thinkingBudget)
++    !Number.isFinite(maxOutputTokens)
+   ) {
+     config.maxOutputTokens = Math.floor(thinkingBudget) + 1;
+   }
+ 
++  fitGeminiThinkingToOutput(config);
+   return config;
+ }
+ 

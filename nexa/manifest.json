@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 430,
-    "patches": 259,
-    "new": 165,
+    "total": 437,
+    "patches": 264,
+    "new": 167,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 292,
+    "needsReview": 299,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 2
   },
@@ -351,6 +351,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/open-sse__handlers__chatCore__contextEstimation.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/handlers/chatCore/contextEstimation.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/open-sse__handlers__chatCore__failureUsage.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -638,6 +646,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/translator/request/openai-responses/toResponses.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__translator__request__openai-to-gemini__helpers.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/translator/request/openai-to-gemini/helpers.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -1675,6 +1691,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__antigravity-per-model-output-cap.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/antigravity-per-model-output-cap.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__antigravity-usage-version-warmup.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -1883,6 +1907,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__copilot-agent-antigravity-parity.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/copilot-agent-antigravity-parity.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__csp-lan-ws-5083.test.ts.patch",
       "layer": "patch",
       "class": "upstream-candidate",
@@ -2055,6 +2087,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/stream-claude-empty-end-turn.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__translator-openai-to-gemini.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/translator-openai-to-gemini.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -2426,6 +2466,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "src/lib/db/migrations/198_usage_history_cache_ttl.sql",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/src/lib/db/models/connectionTokenLimits.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "src/lib/db/models/connectionTokenLimits.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },
@@ -3321,6 +3369,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "tests/unit/nexa-native-gemini-tools.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/nexa-redirect-context-budget.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/nexa-redirect-context-budget.test.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

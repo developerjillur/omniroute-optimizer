@@ -1,0 +1,24 @@
+diff --git a/tests/unit/copilot-agent-antigravity-parity.test.ts b/tests/unit/copilot-agent-antigravity-parity.test.ts
+index 2f16c8bd28b19100f4192df6b5d780173b1877c8..82e64eed947a914cd762b66311dd9e4a297d0c4b 100644
+--- a/tests/unit/copilot-agent-antigravity-parity.test.ts
++++ b/tests/unit/copilot-agent-antigravity-parity.test.ts
+@@ -78,10 +78,7 @@ test("Cap is applied even when no generationConfig is provided initially", () =>
+   assert.equal(gc.maxOutputTokens, undefined);
+ });
+ 
+-test("Cap interacts safely with thinkingBudget bump: bump still wins when budget exceeds tokens, then the cap still clamps the bumped value", () => {
+-  // thinkingBudget bumps maxOutputTokens to floor(budget)+1 when it exceeds
+-  // the requested ceiling; if the bump itself overshoots the AG cap, the cap
+-  // must still apply.
++test("an oversized fixed thinking request respects the caller's smaller output ceiling", () => {
+   const request: Record<string, unknown> = {
+     generationConfig: {
+       maxOutputTokens: 1000,
+@@ -92,5 +89,6 @@ test("Cap interacts safely with thinkingBudget bump: bump still wins when budget
+   applyAntigravityGenerationDefaults(request);
+ 
+   const gc = request.generationConfig as Record<string, unknown>;
+-  assert.equal(gc.maxOutputTokens, MAX_ANTIGRAVITY_OUTPUT_TOKENS);
++  assert.equal(gc.maxOutputTokens, 1000);
++  assert.equal(gc.thinkingConfig, undefined);
+ });

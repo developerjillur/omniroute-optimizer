@@ -1,8 +1,56 @@
 diff --git a/src/app/api/v1/messages/count_tokens/route.ts b/src/app/api/v1/messages/count_tokens/route.ts
-index 4017357730b4a368d7e8d71a788ec2b4e0b44962..5716ba885e336383278dd06910fa5377dac92771 100644
+index 4017357730b4a368d7e8d71a788ec2b4e0b44962..940756d5562c9257b24bfb3b1aa24ffb4bb3adb3 100644
 --- a/src/app/api/v1/messages/count_tokens/route.ts
 +++ b/src/app/api/v1/messages/count_tokens/route.ts
-@@ -93,6 +93,8 @@ export async function POST(request) {
+@@ -13,6 +13,7 @@ import { resolveApiKeyUpstreamScope } from "@/shared/utils/apiKeyUpstreamScope";
+ import { isCredentialDiagnosticSentinel } from "@/sse/services/credentialSentinel";
+ import { safeResolveProxy } from "@/sse/handlers/chatHelpers";
+ import * as log from "@/sse/utils/logger";
++import { estimateTokens } from "@omniroute/open-sse/services/contextManager.ts";
+ import { isInputTokenCountPlausible } from "@omniroute/open-sse/utils/usageTracking.ts";
+ 
+ /**
+@@ -49,16 +50,18 @@ export async function POST(request) {
+   const tokenizerContext: TokenizerContext = {
+     model: typeof body.model === "string" ? body.model : undefined,
+   };
+-  const estimated = buildEstimatedCountResponse(body, tokenizerContext);
++  let localTokens: number | undefined;
++  const estimate = () => (localTokens ??= estimateInputTokens(body, tokenizerContext));
++  const localResponse = () => buildEstimatedCountResponse(estimate());
+   const requestedModel = typeof body.model === "string" ? body.model : "";
+   if (!requestedModel) {
+-    return estimated;
++    return localResponse();
+   }
+ 
+   try {
+     const modelInfo = await getModelInfo(requestedModel);
+     if (!modelInfo?.provider || !modelInfo?.model) {
+-      return estimated;
++      return localResponse();
+     }
+ 
+     // The provider-side count sends the whole conversation upstream, so it must
+@@ -67,7 +70,7 @@ export async function POST(request) {
+     // local estimate — never another connection's credential.
+     const keyScope = await resolveApiKeyUpstreamScope(request, requestedModel, modelInfo);
+     if (!keyScope.permitted) {
+-      return estimated;
++      return localResponse();
+     }
+ 
+     const credentials = await getProviderCredentials(
+@@ -77,7 +80,7 @@ export async function POST(request) {
+       modelInfo.model
+     );
+     if (!credentials || isCredentialDiagnosticSentinel(credentials)) {
+-      return estimated;
++      return localResponse();
+     }
+ 
+     const executor = await getExecutor(modelInfo.provider);
+@@ -93,6 +96,8 @@ export async function POST(request) {
          model: modelInfo.model,
          body,
          credentials,
@@ -11,3 +59,87 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..5716ba885e336383278dd06910fa5377
          log,
        })
      );
+@@ -102,9 +107,9 @@ export async function POST(request) {
+       !Number.isFinite(counted.input_tokens) ||
+       !isInputTokenCountPlausible(counted.input_tokens, body) ||
+       // A provider count of 0 for a non-empty request is bogus (#15763).
+-      (counted.input_tokens === 0 && estimateInputTokens(body, tokenizerContext) > 0)
++      (counted.input_tokens === 0 && estimate() > 0)
+     ) {
+-      return estimated;
++      return localResponse();
+     }
+ 
+     return new Response(
+@@ -137,7 +142,7 @@ export async function POST(request) {
+       "COUNT_TOKENS",
+       `Falling back to estimate for ${requestedModel}: ${error instanceof Error ? error.message : String(error)}`
+     );
+-    return estimated;
++    return localResponse();
+   }
+ }
+ 
+@@ -154,7 +159,7 @@ function safeStringify(value) {
+ // conversations carry most of their tokens in `tool_use` inputs, `tool_result`
+ // content, and `thinking` blocks — counting only `text` (as before) reported
+ // near-zero for those messages and silently broke Claude Code's auto-compaction
+-// (#2337). Image / redacted_thinking blocks are not text-estimable and count 0.
++// (#2337). Inline media uses the same bounded estimate as the context gate.
+ function estimateContentBlockTokens(part, tokenizerContext: TokenizerContext) {
+   if (!part || typeof part !== "object") return 0;
+   let tokens = 0;
+@@ -162,11 +167,19 @@ function estimateContentBlockTokens(part, tokenizerContext: TokenizerContext) {
+     case "text":
+       if (typeof part.text === "string") tokens += countTextTokens(part.text, tokenizerContext);
+       break;
++    case "image":
++    case "document":
++      return estimateTokens(part);
++    case "server_tool_use":
++    case "mcp_tool_use":
+     case "tool_use":
+       if (typeof part.name === "string") tokens += countTextTokens(part.name, tokenizerContext);
+       if (part.input !== undefined)
+         tokens += countTextTokens(safeStringify(part.input), tokenizerContext);
+       break;
++    case "tool_reference":
++      return typeof part.tool_name === "string" ? countTextTokens(part.tool_name, tokenizerContext) : 0;
++    case "mcp_tool_result":
+     case "tool_result":
+       tokens += estimateToolResultTokens(part.content, tokenizerContext);
+       break;
+@@ -181,14 +194,14 @@ function estimateContentBlockTokens(part, tokenizerContext: TokenizerContext) {
+ }
+ 
+ // A `tool_result` content can be a plain string or an array of nested blocks
+-// (text / image). Count string content and nested text blocks.
++// (text, media, or a named tool reference).
+ function estimateToolResultTokens(content, tokenizerContext: TokenizerContext) {
+   if (typeof content === "string") return countTextTokens(content, tokenizerContext);
+   if (Array.isArray(content)) {
+     let tokens = 0;
+     for (const block of content) {
+-      if (block?.type === "text" && typeof block.text === "string") {
+-        tokens += countTextTokens(block.text, tokenizerContext);
++      if (["text", "image", "document", "tool_reference"].includes(block?.type)) {
++        tokens += estimateContentBlockTokens(block, tokenizerContext);
+       }
+     }
+     return tokens;
+@@ -223,11 +236,13 @@ function estimateInputTokens(body, tokenizerContext: TokenizerContext = {}): num
+     }
+   }
+ 
++  if (Array.isArray(body?.tools)) {
++    for (const tool of body.tools) inputTokens += countTextTokens(safeStringify(tool), tokenizerContext);
++  }
+   return inputTokens;
+ }
+ 
+-function buildEstimatedCountResponse(body, tokenizerContext: TokenizerContext = {}) {
+-  const inputTokens = estimateInputTokens(body, tokenizerContext);
++function buildEstimatedCountResponse(inputTokens: number) {
+   return new Response(
+     JSON.stringify({
+       input_tokens: inputTokens,

@@ -1,13 +1,14 @@
 diff --git a/open-sse/executors/antigravity.ts b/open-sse/executors/antigravity.ts
-index bfe801b910b80d176bea621ab0700f4abd1dde5f..3a1b195eab0fcfffd8062793b7a8502bad1b7ea7 100644
+index bfe801b910b80d176bea621ab0700f4abd1dde5f..a465521fa09b48c99af8d75dde66356abb91e8d1 100644
 --- a/open-sse/executors/antigravity.ts
 +++ b/open-sse/executors/antigravity.ts
-@@ -1,3 +1,4 @@
+@@ -1,3 +1,5 @@
++import { fitGeminiThinkingToOutput } from "../services/thinkingBudget.ts";
 +import { buildErrorBody } from "../utils/error.ts";
  import { selectHttpResponse } from "../utils/providerHttpAttempts.ts";
  import crypto, { randomUUID } from "crypto";
  import { isAntigravityPreResponseTimeout } from "../services/antigravityTimeout.ts";
-@@ -35,7 +36,7 @@ import { setConnectionRateLimitUntil } from "@/lib/db/providers";
+@@ -35,7 +37,7 @@ import { setConnectionRateLimitUntil } from "@/lib/db/providers";
  import { markAntigravityModelQuotaExhausted } from "../services/antigravityFamilyCooldown.ts";
  import { cleanModelName } from "./antigravity/modelResolution.ts";
  export { cleanModelName } from "./antigravity/modelResolution.ts";
@@ -16,7 +17,7 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..3a1b195eab0fcfffd8062793b7a8502b
  export { MAX_ANTIGRAVITY_OUTPUT_TOKENS } from "./antigravityOutputCap.ts";
  import {
    ensureAntigravityProjectAssigned,
-@@ -272,7 +273,8 @@ export function markConnectionQuotaExhausted(
+@@ -272,7 +274,8 @@ export function markConnectionQuotaExhausted(
  
  function applyAntigravityGenerationDefaults(
    request: Record<string, unknown>,
@@ -26,16 +27,42 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..3a1b195eab0fcfffd8062793b7a8502b
  ): void {
    const generationConfig =
      request.generationConfig && typeof request.generationConfig === "object"
-@@ -306,7 +308,7 @@ function applyAntigravityGenerationDefaults(
-   // (32K–65K) that trigger upstream 400 "Invalid Argument". Clamp silently
-   // — the cap is provider-driven, not client-driven, and only matters when
-   // the request would otherwise be rejected outright.
+@@ -286,32 +289,13 @@ function applyAntigravityGenerationDefaults(
+     generationConfig.topP = 1.0;
+   }
+ 
+-  const thinkingConfig =
+-    generationConfig.thinkingConfig && typeof generationConfig.thinkingConfig === "object"
+-      ? (generationConfig.thinkingConfig as Record<string, unknown>)
+-      : null;
+-  const thinkingBudget = Number(thinkingConfig?.thinkingBudget);
+-  const maxOutputTokens = Number(generationConfig.maxOutputTokens);
+-  if (
+-    Number.isFinite(thinkingBudget) &&
+-    thinkingBudget > 0 &&
+-    Number.isFinite(maxOutputTokens) &&
+-    maxOutputTokens <= thinkingBudget
+-  ) {
+-    generationConfig.maxOutputTokens = Math.floor(thinkingBudget) + 1;
+-  }
+-
+-  // Final cap (after the thinkingBudget bump may have raised the value):
+-  // GitHub Copilot Agent envelopes commonly carry oversized maxOutputTokens
+-  // (32K–65K) that trigger upstream 400 "Invalid Argument". Clamp silently
+-  // — the cap is provider-driven, not client-driven, and only matters when
+-  // the request would otherwise be rejected outright.
 -  const cap = resolveAntigravityOutputCap(modelId);
 +  const cap = resolveAntigravityOutputCap(modelId, connectionOutputCap);
    const finalMax = Number(generationConfig.maxOutputTokens);
    if (Number.isFinite(finalMax) && finalMax > cap) {
      generationConfig.maxOutputTokens = cap;
-@@ -951,9 +953,10 @@ export class AntigravityExecutor extends BaseExecutor {
+   }
+ 
++  fitGeminiThinkingToOutput(generationConfig);
+   request.generationConfig = generationConfig;
+ }
+ 
+@@ -951,9 +935,10 @@ export class AntigravityExecutor extends BaseExecutor {
        sessionId: identity.sessionId,
        ...(safetySettings !== undefined && { safetySettings }),
        toolConfig:
@@ -48,7 +75,7 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..3a1b195eab0fcfffd8062793b7a8502b
      };
  
      // Note: sanitizeAntigravityGeminiRequest() applies a Claude-only field whitelist
-@@ -971,7 +974,11 @@ export class AntigravityExecutor extends BaseExecutor {
+@@ -971,7 +956,11 @@ export class AntigravityExecutor extends BaseExecutor {
            // and no identity rewrite, but empty system parts are rejected the same way.
            dropEmptyAntigravitySystemParts(rawTransformedRequest);
  
@@ -61,7 +88,7 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..3a1b195eab0fcfffd8062793b7a8502b
      // Identity labels join (never replace) the caller's own labels (#16618).
      const callerLabels = asRecord((transformedRequest as Record<string, unknown>).labels);
      (transformedRequest as Record<string, unknown>).labels = {
-@@ -1310,7 +1317,7 @@ export class AntigravityExecutor extends BaseExecutor {
+@@ -1310,7 +1299,7 @@ export class AntigravityExecutor extends BaseExecutor {
                      tool_calls: collected.toolCalls,
                    }
                  : { role: "assistant", content: collected.textContent },
@@ -70,7 +97,7 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..3a1b195eab0fcfffd8062793b7a8502b
                ? "length"
                : collected.toolCalls.length > 0
                  ? "tool_calls"
-@@ -1322,9 +1329,13 @@ export class AntigravityExecutor extends BaseExecutor {
+@@ -1322,10 +1311,14 @@ export class AntigravityExecutor extends BaseExecutor {
          ...(collected.remainingCredits && { _remainingCredits: collected.remainingCredits }),
        };
  
@@ -87,3 +114,4 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..3a1b195eab0fcfffd8062793b7a8502b
 +        statusText: upstreamError ? undefined : timedOut ? "Gateway Timeout" : response.statusText,
          headers: [["Content-Type", "application/json"]],
        });
+ 

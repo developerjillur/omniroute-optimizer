@@ -1,92 +1,182 @@
 #!/usr/bin/env node
-// nexa/update.mjs — pull an upstream update onto the pristine base, on demand.
-// The merge is conflict-free by construction (our only additions live in nexa/, a path
-// upstream never touches). The ONLY possible friction is a patch that no longer applies —
-// reported here by exact file, then re-cut. No auto-sync CI; you run this when you want it.
-import { execFileSync } from "node:child_process";
-import { checkPatches, baseVersion, assertPristine, releaseStatus } from "./lib/overlay.mjs";
+// Resolve the upstream object before moving the paired local base and overlay refs.
+import {
+  REPO,
+  BASE_REF,
+  git,
+  assertPristine,
+  checkPatches,
+  withOverlayLock,
+  isApplied,
+} from "./lib/overlay.mjs";
+import { checkPath, runGit } from "./lib/overlayPlan.mjs";
 
-const run = (args) => execFileSync("git", args, { cwd: process.cwd(), stdio: "inherit" });
-const useMain = process.argv.includes("--main"); // opt into bleeding-edge upstream/main
-
-console.log("  → ensuring pristine base before update…");
-assertPristine();
-
-const before = baseVersion();
-// Default: fetch RELEASE TAGS only (fast/incremental — a full-history fetch of `main` is slow and
-// was timing out). `--main` additionally needs the branch ref.
-console.log(
-  useMain ? "  → fetching upstream (tags + main)…" : "  → fetching upstream release tags…"
-);
-run(useMain ? ["fetch", "upstream", "--tags"] : ["fetch", "upstream", "refs/tags/*:refs/tags/*"]);
-
-// A production earning gateway tracks upstream RELEASE TAGS by default, never unreleased `main`.
-let target;
-if (useMain) {
-  console.log(
-    "  ⚠ --main: targeting bleeding-edge upstream/main (UNRELEASED). Prefer a release tag."
+function contains(older, newer) {
+  return (
+    git(["merge-base", "--is-ancestor", older, newer], { allowFail: true }) !==
+    null
   );
-  target = "upstream/main";
-} else {
-  const rel = releaseStatus();
-  if (!rel.tag) {
-    console.error(
-      "  ✗ no upstream release tags found (fetch may have failed). Re-run, or pass --main."
-    );
-    process.exit(3);
-  }
-  if (rel.onLatest) {
-    console.log(`  ✓ already on the latest upstream release ${rel.tag} — nothing to pull.`);
-    console.log(
-      "    (Re-run when upstream cuts the next release; merged upstream PRs arrive then.)"
-    );
-    process.exit(0);
-  }
-  console.log(`  → target: upstream release ${rel.tag} (base is behind it)`);
-  target = rel.tag;
 }
 
-console.log(`  → fast-forwarding upstream-main mirror to ${target}…`);
-run(["checkout", "upstream-main"]);
-run(["merge", "--ff-only", target]);
+function update() {
+  if (isApplied()) throw Error("Restore the applied overlay before updating.");
+  assertPristine();
+  if (git(["status", "--porcelain", "--untracked-files=no"]))
+    throw Error(
+      "Uncommitted or staged changes must be preserved before updating.",
+    );
+  const branch = git(["branch", "--show-current"]);
+  if (![BASE_REF, "nexalance"].includes(branch))
+    throw Error(
+      "Run the updater in the upstream-main or nexalance integration checkout.",
+    );
+  const other = branch === BASE_REF ? "nexalance" : BASE_REF;
+  if (
+    git(["worktree", "list", "--porcelain"])
+      .split("\n")
+      .includes("branch refs/heads/" + other)
+  )
+    throw Error(
+      "Another worktree is using " + other + ". Its files were preserved.",
+    );
 
-console.log("  → merging into nexalance (conflict-free by construction)…");
-run(["checkout", "nexalance"]);
+  const main = process.argv.includes("--main");
+  const rows = git([
+    "ls-remote",
+    "--refs",
+    "--sort=-v:refname",
+    main ? "--heads" : "--tags",
+    "upstream",
+    main ? "refs/heads/main" : "refs/tags/v*",
+  ]).split("\n");
+  const entry = rows
+    .map((row) => row.split("\t"))
+    .find(([, ref]) =>
+      main
+        ? ref === "refs/heads/main"
+        : /^refs\/tags\/v\d+\.\d+\.\d+$/.test(ref),
+    );
+  if (!entry)
+    throw Error(
+      "No matching upstream " +
+        (main ? "main branch" : "stable release") +
+        " found.",
+    );
+  const [object, ref] = entry;
+  // An unnamed fetch with an empty refmap downloads the object without advancing
+  // local tags, the upstream/main tracking ref, or the working branch.
+  runGit(REPO, [
+    "fetch",
+    "--no-tags",
+    "--no-write-fetch-head",
+    "--refmap=",
+    "upstream",
+    ref,
+  ]);
+  const target = git(["rev-parse", "--verify", object + "^{commit}"]);
+  const base = git(["rev-parse", BASE_REF]),
+    head = git(["rev-parse", "nexalance"]);
+  if (!contains(base, target))
+    throw Error("The upstream target is not a fast-forward from " + BASE_REF);
+  if (!contains(base, head))
+    throw Error("The overlay branch does not descend from its base");
+  const oldTag = main
+    ? null
+    : git(["rev-parse", "--verify", "--quiet", ref], { allowFail: true });
+  if (oldTag && oldTag !== object)
+    throw Error("Upstream tag differs from the existing local tag: " + ref);
+  if (target === base) {
+    console.log("  Already at " + ref + " (" + base + ").");
+    return;
+  }
+  if (
+    runGit(REPO, ["ls-tree", "-z", "--name-only", target])
+      .toString()
+      .split("\0")
+      .some((name) => name.toLowerCase() === "nexa")
+  )
+    throw Error("Upstream occupies the reserved nexa overlay directory.");
+  const health = checkPatches(target);
+  if (health.failed.length)
+    throw Error(
+      "Incompatible overlay for " +
+        ref +
+        ": " +
+        health.failed.map((x) => x.reason).join("\n"),
+    );
+
+  const mergedTree = git(["merge-tree", "--write-tree", head, target]);
+  const nextHead = contains(target, head)
+    ? head
+    : head === base
+      ? target
+      : git([
+          "commit-tree",
+          mergedTree,
+          "-p",
+          head,
+          "-p",
+          target,
+          "-m",
+          "Merge upstream " + ref.replace(/^refs\/(tags|heads)\//, ""),
+        ]);
+  const current = branch === BASE_REF ? base : head,
+    next = branch === BASE_REF ? target : nextHead;
+  for (const file of runGit(REPO, [
+    "diff",
+    "--name-only",
+    "--no-renames",
+    "--diff-filter=A",
+    "-z",
+    current,
+    next,
+  ])
+    .toString()
+    .split("\0")
+    .filter(Boolean)) {
+    if (checkPath(REPO, file))
+      throw Error("Existing local path would be replaced: " + file);
+  }
+  const updates = [
+    "start",
+    `update refs/heads/nexalance ${nextHead} ${head}`,
+    `update refs/heads/${BASE_REF} ${target} ${base}`,
+  ];
+  if (!main && !oldTag) updates.push(`create ${ref} ${object}`);
+  updates.push("prepare", "commit", "");
+  // read-tree performs Git's worktree/index safety checks. Compare-and-swap
+  // both refs together, rolling the checkout back if a concurrent ref moved.
+  if (
+    git(["symbolic-ref", "--quiet", "HEAD"], { allowFail: true }) !==
+      "refs/heads/" + branch ||
+    git(["rev-parse", "HEAD"]) !== current
+  )
+    throw Error(
+      "The checkout changed during preflight. Retry from the selected branch.",
+    );
+  runGit(REPO, ["read-tree", "-u", "-m", current, next]);
+  try {
+    runGit(REPO, ["update-ref", "--stdin"], { input: updates.join("\n") });
+  } catch (error) {
+    runGit(REPO, ["read-tree", "-u", "-m", next, current]);
+    throw error;
+  }
+  console.log(
+    "  Updated to " +
+      ref +
+      " at " +
+      target +
+      "; verified " +
+      health.total +
+      " patches and " +
+      health.newFiles +
+      " additions.",
+  );
+}
+
 try {
-  run(["merge", "--no-edit", "upstream-main"]);
-} catch {
-  console.error(
-    "\n  ✗ UNEXPECTED merge conflict. This should be impossible under the overlay model —"
-  );
-  console.error(
-    "    it means an upstream file was edited directly on nexalance (guard was bypassed)."
-  );
-  console.error(
-    "    Abort with `git merge --abort`, find the offender via `node nexa/check/pristine-base.mjs`,"
-  );
-  console.error("    move its edit into nexa/patches/, then re-run.\n");
-  process.exit(2);
+  withOverlayLock(update);
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
 }
-
-const after = baseVersion();
-console.log(`\n  base: v${before.version} @ ${before.sha}  →  v${after.version} @ ${after.sha}`);
-
-console.log("  → checking patch health against the new base…");
-const { total, failed } = checkPatches();
-if (failed.length === 0) {
-  console.log(`  ✓ all ${total} patches still apply cleanly.`);
-} else {
-  console.log(
-    `  ⚠ ${failed.length}/${total} patch(es) need a re-cut against the new upstream file(s):`
-  );
-  for (const f of failed) console.log(`      • ${f.patch} → ${f.target}`);
-  console.log(
-    `\n    Re-cut recipe (per failing patch): apply your intent onto the new pristine file, then`
-  );
-  console.log(
-    `    \`git diff upstream-main -- <file> > nexa/patches/<slug>.patch\`. See nexa/skill/nexa-overlay.`
-  );
-}
-console.log(
-  `\n  Next: validate + deploy →  node nexa/build.mjs  (then the gate + launchd flip; see the skill).`
-);

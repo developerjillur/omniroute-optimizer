@@ -2,17 +2,19 @@
 
 This fork of `diegosouzapw/OmniRoute` keeps the **upstream base byte-for-byte pristine** and puts
 **every** NexaLance customization in this one folder — the WordPress "child theme" model for a
-Node app. Upstream updates apply with **no merge conflicts** (by construction), and there is **no
-auto-sync CI**; you pull updates on demand.
+Node app. Updates run on demand in a pristine integration checkout.
 
-## Why merges never conflict
+## How an upstream release is checked
 
-`nexalance` = the pristine upstream tree **+ this `nexa/` folder**, nothing else. No upstream file is
-ever edited on the branch. Our source edits live as surgical patches here and are applied onto the
-pristine base **at build time only**. Because our additions live in a path (`nexa/`) upstream never
-touches, `git merge upstream/main` is always conflict-free. The only possible friction is a single
-patch that no longer applies after upstream rewrites that exact region — reported by file, re-cut in
-~20 seconds, and driven toward zero over time (Phase 2).
+The updater selects the newest stable release tag. Use `--main` to select the development branch
+explicitly. It tests the selected commit against the patch sequence and every `new/` destination
+before advancing the local branches. It stops if upstream occupies a destination, a retired-patch
+decision needs review on the new base, or a local change would be overwritten.
+
+Applying the overlay records the original and generated file identities in `nexa/.work/applied.json`.
+Restore verifies the index and working files against this receipt before changing them. If someone
+edited a generated file, save those edits and resolve the reported path before retrying restore.
+A source-only export needs an integration checkout with its pinned `upstream-main` commit to apply.
 
 ## Layout
 
@@ -32,10 +34,10 @@ patch that no longer applies after upstream rewrites that exact region — repor
 ```bash
 node nexa/status.mjs          # base version, pristine state, patch health, drift
 node nexa/setup.mjs           # install skill+agent into local .claude/ (once per clone)
-node nexa/apply.mjs --check   # verify every patch still applies onto the base (no mutation)
+node nexa/apply.mjs --check   # check patches and new-file destinations in a temporary index
 node nexa/build.mjs           # apply → npm run build → auto-restore (the deploy build)
-node nexa/update.mjs          # on-demand: fetch upstream, ff base, merge (conflict-free), patch-health
-node nexa/restore.mjs         # undo an apply (return to pristine)
+node nexa/update.mjs          # preflight latest stable and advance the paired local branches
+node nexa/restore.mjs         # restore files and index entries recorded by apply
 node nexa/check/pristine-base.mjs   # the guard — fails if anything outside nexa/ drifts
 node nexa/check/combo-models.mjs    # live-roster guard — fails if a combo tier is a nonexistent model
 node nexa/gen-manifest.mjs    # regenerate manifest.json from live contents

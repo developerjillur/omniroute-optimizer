@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 749,
-  "totalNexaBytes": 3275776,
+  "trackedNexaFiles": 751,
+  "totalNexaBytes": 3303279,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -27,9 +27,9 @@
     {
       "path": "nexa/README.md",
       "mode": "100644",
-      "bytes": 5578,
-      "sha256": "01a90d72395bc36038c652c6403421cebb76fef1280a43b3cd7b231582c5b9ad",
-      "gitBlobSha": "e37e4cd0d4d99c84e512b75d4f3faf580116a0a9"
+      "bytes": 5728,
+      "sha256": "81e506106e0c3e41fca2a0dbdeffb44394919fd037c096ab1c8c0e558300e0b6",
+      "gitBlobSha": "a71c2cc28f4a3087ae64ddf9b4c8674b6479bb02"
     },
     {
       "path": "nexa/agent/nexa-overlay-maintainer.md",
@@ -41,9 +41,9 @@
     {
       "path": "nexa/apply.mjs",
       "mode": "100644",
-      "bytes": 992,
-      "sha256": "32bc47446be20e07c55161a2a81034cf48d3f3211ef9122f9d64e65def18caf9",
-      "gitBlobSha": "40a6223451be65d032a9754d7e09a10dd48c0d79"
+      "bytes": 888,
+      "sha256": "8253d9cab1964b5ca91c5f385e93ab168e32ff00813b9339e8fd5e12ad986921",
+      "gitBlobSha": "23bf486f514c2be671ea6b25cf24af79538ec7ff"
     },
     {
       "path": "nexa/build.mjs",
@@ -895,9 +895,16 @@
     {
       "path": "nexa/lib/overlay.mjs",
       "mode": "100644",
-      "bytes": 12535,
-      "sha256": "d40dd80426ab4ab91f05b712d7399e14a31e15b949ff80fc87af4ce0d3185c3f",
-      "gitBlobSha": "486c9b98672416eaa61c0300f7af15113517b137"
+      "bytes": 14373,
+      "sha256": "c8fcf2a20509defb40e0fb4e2eb836a957d63c2bc61f5dbcbb26db5ec6636092",
+      "gitBlobSha": "76ec7282fe65057701e2552282f178f41979436d"
+    },
+    {
+      "path": "nexa/lib/overlayPlan.mjs",
+      "mode": "100644",
+      "bytes": 10103,
+      "sha256": "cb40d629c1ad275fab758f3cbcd03382509a496be422b4be5369a602e1c76e11",
+      "gitBlobSha": "fe42ed36b33b11822fba9c4409c166321e741dbb"
     },
     {
       "path": "nexa/lib/retiredPatches.mjs",
@@ -4857,16 +4864,16 @@
     {
       "path": "nexa/skill/nexa-overlay/reference.md",
       "mode": "100644",
-      "bytes": 12009,
-      "sha256": "5f3df034b2d286f0f3839606916edfdf4f9fa6345e5c1a17dea52a8230ab1256",
-      "gitBlobSha": "e1ac7e7e9543917afd20e39dcc38700ff73a8bd1"
+      "bytes": 11718,
+      "sha256": "cb182a066edaf1b5bb145d9950115e4f7f4847a136c63d0ca4a94aae222ae35c",
+      "gitBlobSha": "8aa691be8dc3f31a10d0c880f11f677b9bfc2a22"
     },
     {
       "path": "nexa/status.mjs",
       "mode": "100644",
-      "bytes": 2103,
-      "sha256": "42e524361e399cd15df4a8af02655e9bad1075c7b05b43b8600ea24e27e2689b",
-      "gitBlobSha": "dc5f4b4366f0a14709cd6f65eac6019d16b52668"
+      "bytes": 2229,
+      "sha256": "3f2d357e1a21754e1fd68d714fcc94319ac22268b5a9046572a52ab148fbda40",
+      "gitBlobSha": "c29326b3416033b5f535abee91bd9a6ad89d184c"
     },
     {
       "path": "nexa/tests/bridge-upstream-dns.test.mjs",
@@ -5067,16 +5074,16 @@
     {
       "path": "nexa/tests/overlay-base-version.test.mjs",
       "mode": "100644",
-      "bytes": 1659,
-      "sha256": "581b6c813d3eb37f0e9e4fe0f86bbe416bbc3d9fbdaaef45235892ccbaf95192",
-      "gitBlobSha": "66e045a9f18dba23abe2f989865bf9831a43c5cb"
+      "bytes": 1813,
+      "sha256": "77ce1457541e6a09c23e9607226141d593973b3945f1291940344665daa41bbd",
+      "gitBlobSha": "e2decaf2d41d48a050b120bb75bd95067aca97d8"
     },
     {
       "path": "nexa/tests/overlay-doc-counts.test.mjs",
       "mode": "100644",
-      "bytes": 5258,
-      "sha256": "07e57baa2af9adba1ca4cc1760b2553d8ab57257780ad57a3ae7ed007297c1c1",
-      "gitBlobSha": "132ecf07b75d1829e7b4cc84056bb63059e831da"
+      "bytes": 5412,
+      "sha256": "44496a2dc0e69dc8fe15cbf56ccf0650f3f98c3758731326d0e594768885ec76",
+      "gitBlobSha": "4288e5a990bb88d49659fe2effa6a39d0be1acc8"
     },
     {
       "path": "nexa/tests/overlay-inventory.test.mjs",
@@ -5084,6 +5091,13 @@
       "bytes": 1601,
       "sha256": "90e78e4e113fc522640ba41848091f5e70c40db0d103c875df6e3b9e0dc2c504",
       "gitBlobSha": "32241246b77026301e8235c3d0cb845552a3040b"
+    },
+    {
+      "path": "nexa/tests/overlay-update-safety.test.mjs",
+      "mode": "100644",
+      "bytes": 13835,
+      "sha256": "2b635b827b3cd5419a959f572215dd3a59ce3083f3c718afe7233b75c21c0c07",
+      "gitBlobSha": "5f665922a9a65c7e53c0c4758976e5c96f0ff75d"
     },
     {
       "path": "nexa/tests/prepare-dependency-security.mjs",
@@ -5242,9 +5256,9 @@
     {
       "path": "nexa/update.mjs",
       "mode": "100644",
-      "bytes": 3702,
-      "sha256": "7e2408875dc60ccf644cb587c1c887bd449432c10f3235893dc7e925137392eb",
-      "gitBlobSha": "9f0494d09a925b8df38f4c473e02efc683bdd20d"
+      "bytes": 5240,
+      "sha256": "49a0965b88756c41c98b30859d375cc8c72c3e264d95b19c4b634946f3089f8f",
+      "gitBlobSha": "989da37d61aaf7abbca94eaa30ac95871211d335"
     },
     {
       "path": "nexa/upstream-prs.json",

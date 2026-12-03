@@ -71,24 +71,21 @@ they are not instructions to disable the canonical repository's CI.
 
 ## 3. The engine (`nexa/lib/overlay.mjs`)
 
-Dependency-free Node ESM. Key functions: `checkPristine`/`assertPristine` (guard), `checkPatches`
-(`git apply --check --3way` per patch), `applyOverlay` (git apply --3way + copy `new/` + write
-`nexa/.work/applied.json` marker), `restore` (ref-based `git checkout upstream-main -- …` + remove new
-files + clear marker), `listPatches`/`patchTarget` (target = the `+++ b/` line — slug reversal is
-unsafe for `__tests__` paths), `baseVersion`. CLIs wrap these: `apply.mjs [--check]`, `restore.mjs`,
-`build.mjs`, `status.mjs`, `update.mjs`, `setup.mjs`, `gen-manifest.mjs`, `check/pristine-base.mjs`.
+The engine uses a temporary Git index to apply patches in order, reserve every new path and compute
+the derived documentation changes. `apply.mjs --check` performs this preflight on the selected
+base. The updater preflights a candidate release before changing the checkout or advancing the
+two local refs. An exact-base retired-patch registry must be reviewed when retargeting the overlay.
 
-## 4. Engine lessons (do not regress)
+## 4. Apply and restore
 
-- **Restore is REF-based, never index-based.** `git checkout -- <path>` restores from the index, which
-  is ambiguous while the migration/commit state varies and once left the files customized. Use
-  `git checkout upstream-main -- <path>` — pristine is defined by the ref, not the index.
-- **`:(literal)` on checkout paths, NOT `GIT_LITERAL_PATHSPECS=1` globally.** One target has glob-magic
-  (`src/app/(dashboard)/dashboard/providers/[id]/components/ProviderModalsPanel.tsx`). Prefix such paths
-  with `:(literal)`. Setting `GIT_LITERAL_PATHSPECS=1` globally ALSO disables the `:(exclude)nexa/`
-  magic the guard depends on → the guard then flags `nexa/` itself and `apply` aborts.
-- **Never commit an APPLIED tree.** `build.mjs` restores in a `finally`; the marker (`nexa/.work/
-applied.json`) + `status.mjs` detect the applied state.
+- `applyOverlay` verifies the working files and real index, then records their original and planned
+  identities in `nexa/.work/applied.json`. Use an integration checkout containing `upstream-main`.
+- `restore` reads the original objects from the pinned base and restores only the recorded paths.
+  A missing receipt leaves working files alone. A changed working file or staged entry stops
+  restore before it writes. Save the local edit and resolve the reported path before retrying.
+- `build.mjs` calls restore in its final step. Commit overlay changes from a pristine checkout.
+- Apply, restore and update share `nexa/.work/operation.lock`. If an interruption leaves the
+  lock behind, inspect the recorded process before clearing it. Keep the apply receipt for recovery.
 
 ## 5. Deploy details (carried from the live setup)
 

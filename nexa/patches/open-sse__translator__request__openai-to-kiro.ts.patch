@@ -1,5 +1,5 @@
 diff --git a/open-sse/translator/request/openai-to-kiro.ts b/open-sse/translator/request/openai-to-kiro.ts
-index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..a83346be4f19fbaf114485099a6a8492610f5d2a 100644
+index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..e3a59cd08c48785b9ee72dd634d6f7a347c2ac53 100644
 --- a/open-sse/translator/request/openai-to-kiro.ts
 +++ b/open-sse/translator/request/openai-to-kiro.ts
 @@ -163,24 +163,58 @@ function hasFollowingToolResult(messages, index: number): boolean {
@@ -128,7 +128,7 @@ index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..a83346be4f19fbaf114485099a6a8492
 -    currentMessage = history.pop();
 +  const lastTurn = history.at(-1);
 +  let currentMessage: KiroUserTurn;
-+  if (lastTurn?.userInputMessage) {
++  if (lastTurn && !("assistantResponseMessage" in lastTurn)) {
 +    history.pop();
 +    currentMessage = lastTurn;
    } else {

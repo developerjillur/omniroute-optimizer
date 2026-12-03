@@ -1,13 +1,17 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/page.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/page.tsx
-index dec2e6078689747e70a63976acd7c5fc6ddbaf48..bf5076a5aa584282bf40ca555e79962ad61fe9f3 100644
+index dec2e6078689747e70a63976acd7c5fc6ddbaf48..d13d8a91c34d8e959a62a2e0243c10da2486226e 100644
 --- a/src/app/(dashboard)/dashboard/tools/agent-bridge/page.tsx
 +++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/page.tsx
-@@ -1,4 +1,4 @@
+@@ -1,7 +1,7 @@
 -import { getProviderConnections } from "@/lib/db/providers";
 +import { getProviderConnectionsCount } from "@/lib/db/providers";
  import { ALL_TARGETS } from "@/mitm/targets/index";
  import AgentBridgePageClient from "./AgentBridgePageClient";
- import type { AgentBridgePageData } from "./AgentBridgePageClient";
+-import type { AgentBridgePageData } from "./AgentBridgePageClient";
++import type { AgentBridgePageData } from "./types";
+ import { normalizeAgentBridgeState } from "./normalizeState";
+
+ /**
 @@ -12,8 +12,7 @@ export default async function AgentBridgePage() {
    // Check if any providers are configured (D15)
    let hasProviders = false;

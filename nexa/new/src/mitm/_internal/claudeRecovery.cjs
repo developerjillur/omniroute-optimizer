@@ -1,18 +1,25 @@
 "use strict";
+const { readFrames, MAX_FRAME } = require("./sseFrames.cjs");
 const { isModelProgress } = require("./claudeProgress.cjs");
 
-// The request is the checkpoint. Parallel agents may share the same Claude
-// session ID, so never look up a sibling's tools by model or session.
+function isTranslatedMessage(agentId, url, body, sourceModel) {
+  return (
+    agentId === "claude-code" &&
+    url.split("?")[0] === "/v1/messages" &&
+    typeof body?.model === "string" &&
+    Boolean(body.model.trim()) &&
+    (sourceModel !== body.model || body.model.includes("/")) &&
+    !/^(?:(?:cc|claude|anthropic)\/)?claude-[^/]+$/.test(body.model) &&
+    Array.isArray(body.messages)
+  );
+}
+
+// Parallel agents can share a session. Use only this child request for its checkpoint.
 function recoveryFor(agentId, url, body, childId) {
   if (
-    agentId !== "claude-code" ||
     typeof childId !== "string" ||
     !identifier.test(childId) ||
-    url.split("?")[0] !== "/v1/messages" ||
-    !/^(?:agy|antigravity)\/gemini-4-(?:neon|carbon)(?:-[a-z0-9]+)*$/.test(
-      body?.model,
-    ) ||
-    !Array.isArray(body.messages)
+    !isTranslatedMessage(agentId, url, body)
   )
     return null;
   return () => ({ agentId: childId, ...confirmedSteps(body.messages) });
@@ -47,8 +54,7 @@ function confirmedSteps(messages) {
         if (!name) continue;
         const step = { tool: name, id: block.tool_use_id };
         if (block.is_error === true) lastFailure = step;
-        else if (block.is_error === undefined || block.is_error === false)
-          lastConfirmed = step;
+        else if (block.is_error === undefined || block.is_error === false) lastConfirmed = step;
         pending.delete(block.tool_use_id);
       }
     }
@@ -59,7 +65,7 @@ function confirmedSteps(messages) {
 function interruptBody(
   checkpoint,
   detail = "The routed model connection was interrupted.",
-  type = "api_error",
+  type = "api_error"
 ) {
   const { agentId, lastConfirmed, lastFailure } = checkpoint();
   const confirmed = lastConfirmed
@@ -81,14 +87,45 @@ function errorFrame(error) {
   return Buffer.from("event: error\ndata: " + JSON.stringify(error) + "\n\n");
 }
 
-// Keep partial events private until their blank-line delimiter. Otherwise a
-// disconnect midway through tool JSON would corrupt the SDK's next error event.
-// This bound applies to a single event; a long healthy response streams freely.
-const MAX_FRAME = 32 * 1024 * 1024;
+function hasReplyBlock(block) {
+  if (!block || typeof block.type !== "string") return false;
+  switch (block.type) {
+    case "text":
+      return typeof block.text === "string" && /\S/.test(block.text);
+    case "thinking":
+      return typeof block.thinking === "string" && /\S/.test(block.thinking);
+    case "compaction":
+      return typeof block.content === "string" && /\S/.test(block.content);
+    case "tool_use":
+    case "server_tool_use":
+    case "mcp_tool_use":
+      return Boolean(block.id && block.name);
+    default:
+      return true; // Preserve opaque provider blocks, including redacted thinking.
+  }
+}
+
+function carriesReply(event) {
+  if (event?.type === "message_start") return event.message?.content?.some?.(hasReplyBlock);
+  if (event?.type === "content_block_start") return hasReplyBlock(event.content_block);
+  if (event?.type !== "content_block_delta") return false;
+  const d = event.delta;
+  return [d?.text, d?.thinking, d?.content].some(
+    (value) => typeof value === "string" && /\S/.test(value)
+  );
+}
+
+function incomplete(detail) {
+  return Object.assign(new Error(detail), {
+    code: "agent_bridge_incomplete_response",
+    statusCode: 502,
+    retryable: false,
+  });
+}
 
 // Non-stream fallback cannot send a checkpoint once it has committed a partial
 // JSON response. Validate the complete envelope before committing its headers.
-async function readCompleteJson(response) {
+async function readCompleteJson(response, watch) {
   const reader = response.body?.getReader();
   let bytes = 0;
   const parts = [];
@@ -100,6 +137,7 @@ async function readCompleteJson(response) {
       bytes += value.byteLength;
       if (bytes > MAX_FRAME) throw new RangeError("oversize");
       parts.push(value);
+      if (value.byteLength) watch?.progress();
     }
     const buffer = Buffer.concat(parts, bytes);
     const message = JSON.parse(buffer.toString("utf8"));
@@ -111,8 +149,11 @@ async function readCompleteJson(response) {
       !message.stop_reason
     )
       throw new Error("incomplete message");
+    if (message.stop_reason === "end_turn" && !message.content.some(hasReplyBlock))
+      throw incomplete("The routed model ended its turn without returning content.");
     return buffer;
   } catch (error) {
+    if (error?.code === "agent_bridge_incomplete_response") throw error;
     const message =
       error instanceof RangeError
         ? "The routed model response exceeded the buffered size limit."
@@ -130,54 +171,6 @@ async function readCompleteJson(response) {
   }
 }
 
-async function* readFrames(reader, allowTrailing) {
-  let parts = [];
-  let bytes = 0;
-  let lineBytes = 0;
-  let lastByte = -1;
-
-  function append(part) {
-    if (part.length === 0) return;
-    bytes += part.length;
-    if (bytes > MAX_FRAME) throw new Error("oversize event");
-    parts.push(part);
-  }
-
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const chunk = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
-    let start = 0;
-    let frameStart = 0;
-    while (start < chunk.length) {
-      const lf = chunk.indexOf(10, start);
-      const end = lf < 0 ? chunk.length : lf;
-      if (end > start) {
-        lineBytes += end - start;
-        lastByte = chunk[end - 1];
-      }
-      if (lf < 0) break;
-      if (lineBytes === 0 || (lineBytes === 1 && lastByte === 13)) {
-        append(chunk.subarray(frameStart, lf + 1));
-        const frame =
-          parts.length === 1 ? parts[0] : Buffer.concat(parts, bytes);
-        parts = [];
-        bytes = 0;
-        frameStart = lf + 1;
-        yield frame;
-      }
-      lineBytes = 0;
-      lastByte = -1;
-      start = lf + 1;
-    }
-    append(chunk.subarray(frameStart));
-  }
-  // Preserve trailing bytes on ordinary pass-through. A reconnectable child
-  // still requires a complete message_stop before accepting a successful end.
-  if (allowTrailing && bytes)
-    yield parts.length === 1 ? parts[0] : Buffer.concat(parts, bytes);
-}
-
 function framePayload(frame) {
   const data = frame
     .toString("utf8")
@@ -188,10 +181,19 @@ function framePayload(frame) {
   if (data && data !== "[DONE]") return JSON.parse(data);
 }
 
-async function* protectStream(reader, checkpoint, onFailure, watch) {
+async function* protectStream(
+  reader,
+  checkpoint,
+  onFailure,
+  watch,
+  translated = Boolean(checkpoint)
+) {
   let forwarded = false;
+  let sawReply = false;
+  let stopReason;
+  let detail = "The routed model connection was interrupted.";
   try {
-    for await (const frame of readFrames(reader, !checkpoint)) {
+    for await (const frame of readFrames(reader, !translated)) {
       const header = frame.subarray(0, 256).toString("utf8");
       const kind = /^event:[ \t]*([^\r\n ]+)/m.exec(header)?.[1];
       let event;
@@ -199,6 +201,7 @@ async function* protectStream(reader, checkpoint, onFailure, watch) {
         !kind ||
         [
           "error",
+          "message_start",
           "message_stop",
           "content_block_start",
           "content_block_delta",
@@ -208,20 +211,32 @@ async function* protectStream(reader, checkpoint, onFailure, watch) {
         try {
           event = framePayload(frame);
         } catch (error) {
-          if (checkpoint) throw error;
+          if (translated) throw error;
         }
       }
+      if (event?.type === "message_start") watch?.messageStarted?.(event);
       if (watch && isModelProgress(event)) watch.progress();
       // A stream with only transport heartbeats can still return an HTTP error
       // and tell the SDK to suppress its automatic second attempt.
       if (
         watch &&
         !forwarded &&
-        (kind === "ping" ||
-          event?.type === "ping" ||
-          (!kind && !event && /^[:\r\n]/.test(header)))
+        (kind === "ping" || event?.type === "ping" || (!kind && !event && /^[:\r\n]/.test(header)))
       )
         continue;
+      if (translated) {
+        if (!sawReply) sawReply = Boolean(carriesReply(event));
+        if (event?.type === "message_delta" && event.delta?.stop_reason)
+          stopReason = event.delta.stop_reason;
+        // Special stops such as max_tokens or refusal can legitimately carry no content.
+        if (
+          !sawReply &&
+          (stopReason === "end_turn" || (event?.type === "message_stop" && !stopReason))
+        ) {
+          detail = "The routed model ended its turn without returning content.";
+          break;
+        }
+      }
       forwarded = true;
       if (checkpoint && (event?.type === "error" || kind === "error")) {
         const type = event?.error?.type;
@@ -244,17 +259,26 @@ async function* protectStream(reader, checkpoint, onFailure, watch) {
       yield frame;
       if (event?.type === "message_stop" || event?.type === "error") return;
     }
-    if (!checkpoint) return;
+    if (!translated) return;
   } catch (error) {
     if (watch?.error) throw watch.error;
-    if (!checkpoint) throw error;
+    if (!translated) throw error;
     // Keep the transport exception private; only disclose the confirmed step.
   }
-  onFailure();
-  yield errorFrame(interruptBody(checkpoint));
+  onFailure(detail, forwarded);
+  if (!forwarded && !checkpoint) throw incomplete(detail);
+  const failure = checkpoint
+    ? interruptBody(checkpoint, detail)
+    : {
+        type: "error",
+        error: { type: "api_error", message: detail },
+      };
+  failure.error.code = "agent_bridge_incomplete_response";
+  yield errorFrame(failure);
 }
 
 module.exports = {
+  isTranslatedMessage,
   recoveryFor,
   interruptBody,
   errorFrame,

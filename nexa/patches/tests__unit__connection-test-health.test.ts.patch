@@ -1,0 +1,68 @@
+diff --git a/tests/unit/connection-test-health.test.ts b/tests/unit/connection-test-health.test.ts
+index b6311e83db481bbd560e0c6ea985c26ca9b00b98..1b1b126fcd8e2874f9faa9f6b8ceaabf57d8e2c6 100644
+--- a/tests/unit/connection-test-health.test.ts
++++ b/tests/unit/connection-test-health.test.ts
+@@ -223,3 +223,63 @@ test(
+     }
+   }
+ );
++
++test("a transport failure preserves a longer cooldown written while the probe was running", async () => {
++  const input = options();
++  const latest = {
++    ...input.connection,
++    rateLimitedUntil: "2099-10-01T00:00:00.000Z",
++    lastError: "Quota reset in October",
++  };
++  let update: Record<string, unknown> = {};
++  await persistConnectionTestHealth({
++    ...input,
++    latest,
++    result: { valid: false, error: "Test timed out after 10s" },
++    diagnosis: { type: "network_error", source: "upstream", code: "network_error" },
++    persist: async (_id, fields) => {
++      update = fields;
++    },
++  });
++  assert.equal(update.rateLimitedUntil, latest.rateLimitedUntil);
++  assert.equal(update.lastError, latest.lastError);
++  assert.equal(update.errorCode, "429");
++});
++
++test("a transport failure with no existing cooldown sets a short retry", async () => {
++  const input = options();
++  const now = new Date().toISOString();
++  let update: Record<string, unknown> = {};
++  await persistConnectionTestHealth({
++    ...input,
++    now,
++    latest: { ...input.connection, rateLimitedUntil: null },
++    result: { valid: false, error: "fetch failed" },
++    diagnosis: { type: "network_error", source: "upstream", code: "network_error" },
++    persist: async (_id, fields) => {
++      update = fields;
++    },
++  });
++  assert.equal(update.lastError, "fetch failed");
++  assert.equal(Date.parse(String(update.rateLimitedUntil)), Date.parse(now) + 30_000);
++});
++
++test("connection-test logs distinguish a deadline and network failure from an explicit authentication rejection", async () => {
++  const { classifyFailure, connectionProbeLogStatus } =
++    await import("../../src/app/api/providers/[id]/test/publicErrorBoundary.ts");
++  for (const [error, statusCode, expected] of [
++    ["Test timed out after 15s", null, 504],
++    ["fetch failed", null, 502],
++    ["timeout", 403, 403],
++    ["Token invalid", null, 401],
++    ["Upstream unavailable", 503, 503],
++    ["unknown error", null, 502],
++  ] as const) {
++    const diagnosis = classifyFailure({ error, statusCode });
++    assert.equal(
++      connectionProbeLogStatus({ valid: false, error, statusCode }, diagnosis),
++      expected
++    );
++  }
++  assert.equal(connectionProbeLogStatus({ valid: true, statusCode: 402 }, { type: "ok" }), 200);
++});

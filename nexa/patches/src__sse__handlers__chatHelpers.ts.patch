@@ -1,9 +1,18 @@
 diff --git a/src/sse/handlers/chatHelpers.ts b/src/sse/handlers/chatHelpers.ts
-index 08488469d4a81198aa5058637455ac00c33273f1..cbb450ef02a9619e2f431b8dbc8f79ee6c4b0463 100644
+index 08488469d4a81198aa5058637455ac00c33273f1..a4aee9f2a3574d252829db8f490b63d7e15c1ed1 100644
 --- a/src/sse/handlers/chatHelpers.ts
 +++ b/src/sse/handlers/chatHelpers.ts
+@@ -68,7 +68,7 @@ import {
+ } from "../../shared/utils/featureFlags";
+
+ import { noteProxyOutcome } from "./proxyOutcomeMemory";
+-import { logProxyJournal } from "./proxyJournal";
++import { logProxyJournal, type ProxyJournalInput } from "./proxyJournal";
+ import type { AttemptJournalEntry } from "./proxyJournal";
+ import { logTranslationEvent } from "../../lib/translatorEvents";
+ import { getRuntimeProviderProfile } from "@omniroute/open-sse/services/accountFallback.ts";
 @@ -1019,7 +1019,7 @@ export function isEarlyEofSiblingFailoverOn(): boolean {
- 
+
  export function decideProxyResolutionFailure(
    err: unknown,
 -  env: { PROXY_FAIL_OPEN?: string } = process.env
@@ -11,3 +20,26 @@ index 08488469d4a81198aa5058637455ac00c33273f1..cbb450ef02a9619e2f431b8dbc8f79ee
  ): null {
    if ((env.PROXY_FAIL_OPEN ?? "").trim().toLowerCase() === "true") {
      log.warn(
+@@ -1142,6 +1142,13 @@ export function mergeAppliedProxySink(
+
+ // Async because the egress-IP lookup lazy-imports proxyEgress; callers treat
+ // this as fire-and-forget logging (the internal try/catch swallows everything).
++type ChatLogInput = Omit<ProxyJournalInput, "tlsFingerprintUsed" | "rotationAccount" | "correlationId"> &
++  Partial<Pick<ProxyJournalInput, "tlsFingerprintUsed" | "rotationAccount" | "correlationId">> & {
++    sourceFormat: string;
++    targetFormat: string;
++    clientRawRequest: (NonNullable<ProxyJournalInput["clientRawRequest"]> & { endpoint?: string }) | null;
++  };
++
+ export async function safeLogEvents({
+   result,
+   proxyInfo,
+@@ -1156,7 +1163,7 @@ export async function safeLogEvents({
+   tlsFingerprintUsed = false,
+   rotationAccount = null,
+   correlationId = null,
+-}) {
++}: ChatLogInput) {
+   // Feed the provider's real answer back to proxy selection (never result.status: some 429s
+   // are generated locally; proxyInfo carries the status captured around fetch). Must stay
+   // BEFORE the first await: callers fire-and-forget this function, and only the code ahead

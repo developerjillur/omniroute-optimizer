@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { execFileSync, type ChildProcess } from "node:child_process";
+import { execFile, execFileSync, type ChildProcess } from "node:child_process";
 
 export type BridgeProcessState = {
   serverProcess: ChildProcess | null;
@@ -106,29 +106,59 @@ export function isOwnedBridgeCommand(command: string, serverPath: string): boole
   ).test(command.replaceAll("\\", "/"));
 }
 
+function processCommandQuery(pid: number): [string, string[]] {
+  if (process.platform === "win32") {
+    return [
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `(Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}').CommandLine`,
+      ],
+    ];
+  }
+  return ["ps", ["-p", String(pid), "-o", "command="]];
+}
+
+const commandOptions = {
+  encoding: "utf8",
+  timeout: 1500,
+  maxBuffer: 8192,
+  windowsHide: true,
+} as const;
+
 /** A reused PID must neither block recovery nor receive a Stop signal. */
 export function isOwnedBridgePid(pid: number, serverPath: string): boolean {
   if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+  const [command, args] = processCommandQuery(pid);
   try {
-    const command =
-      process.platform === "win32"
-        ? execFileSync(
-            "powershell.exe",
-            [
-              "-NoProfile",
-              "-NonInteractive",
-              "-Command",
-              `(Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}').CommandLine`,
-            ],
-            { encoding: "utf8", timeout: 1500, maxBuffer: 8192, windowsHide: true }
-          )
-        : execFileSync("ps", ["-p", String(pid), "-o", "command="], {
-            encoding: "utf8",
-            timeout: 1500,
-            maxBuffer: 8192,
-          });
-    return isOwnedBridgeCommand(command, serverPath);
+    return isOwnedBridgeCommand(execFileSync(command, args, commandOptions), serverPath);
   } catch {
     return false;
   }
+}
+
+let pendingProcessProbe: { pid: number; serverPath: string; result: Promise<boolean> } | undefined;
+
+/** Concurrent dashboard reads share the current lookup. A failed inspection
+ * cannot establish that an existing PID file is stale. */
+export function probeOwnedBridgePid(pid: number, serverPath: string): Promise<boolean> {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return Promise.resolve(false);
+  if (pendingProcessProbe?.pid === pid && pendingProcessProbe.serverPath === serverPath)
+    return pendingProcessProbe.result;
+  const [command, args] = processCommandQuery(pid);
+  const result = new Promise<boolean>((resolve, reject) => {
+    execFile(command, args, commandOptions, (error, stdout) => {
+      if (error) reject(new Error("Could not verify the bridge process"));
+      else resolve(isOwnedBridgeCommand(stdout, serverPath));
+    });
+  });
+  const entry = { pid, serverPath, result };
+  pendingProcessProbe = entry;
+  const clear = () => {
+    if (pendingProcessProbe === entry) pendingProcessProbe = undefined;
+  };
+  void result.then(clear, clear);
+  return result;
 }

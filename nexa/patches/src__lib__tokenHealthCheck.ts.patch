@@ -1,8 +1,35 @@
 diff --git a/src/lib/tokenHealthCheck.ts b/src/lib/tokenHealthCheck.ts
-index 8daa1c47d3011882b52e1eb66db9788b49dcb70c..15dac1a80ebe3966240292cfbe96ce05bc9295f9 100644
+index 8daa1c47d3011882b52e1eb66db9788b49dcb70c..493cce2b245cfba37671533652bc2196560f759f 100644
 --- a/src/lib/tokenHealthCheck.ts
 +++ b/src/lib/tokenHealthCheck.ts
-@@ -1034,6 +1034,7 @@ export async function checkConnection(conn: any) {
+@@ -1,3 +1,4 @@
++import { thrownMessage } from "@omniroute/open-sse/utils/thrownMessage.ts";
+ /**
+  * Proactive Token Health Check Scheduler
+  *
+@@ -59,7 +60,11 @@ function isBuildProcess(): boolean {
+   return typeof process !== "undefined" && process.env.NEXT_PHASE === "phase-production-build";
+ }
+
+-function getConnectionLogLabel(conn: { name?: string; email?: string; id?: string }): string {
++function getConnectionLogLabel(conn: {
++  name?: string | null;
++  email?: string | null;
++  id?: string | null;
++}): string {
+   return pickMaskedDisplayValue([conn.name, conn.email], conn.id || "-");
+ }
+
+@@ -561,7 +566,7 @@ export async function sweep(): Promise<number> {
+     }
+     return total;
+   } catch (err) {
+-    logError(`${LOG_PREFIX} Sweep error:`, err.message);
++    logError(`${LOG_PREFIX} Sweep error:`, thrownMessage(err) ?? String(err));
+     return 0;
+   } finally {
+     state.sweeping = false;
+@@ -1034,6 +1039,7 @@ export async function checkConnection(conn: any) {
          const now = new Date().toISOString();
          const updateData: ConnectionUpdate = {
            accessToken: refreshResult.accessToken,
@@ -10,7 +37,7 @@ index 8daa1c47d3011882b52e1eb66db9788b49dcb70c..15dac1a80ebe3966240292cfbe96ce05
            lastHealthCheckAt: now,
            ...(await getRefreshRecoveryUpdate(conn.id)),
            expiredRetryCount: null,
-@@ -1219,6 +1220,7 @@ export async function checkConnection(conn: any) {
+@@ -1219,6 +1225,7 @@ export async function checkConnection(conn: any) {
        // No onPersist (e.g. no connectionId — token-hash dedup path). Write all fields.
        const updateData: any = {
          accessToken: result.accessToken,

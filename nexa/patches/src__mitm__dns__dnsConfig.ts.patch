@@ -1,11 +1,45 @@
 diff --git a/src/mitm/dns/dnsConfig.ts b/src/mitm/dns/dnsConfig.ts
-index c2c4fa94df56a7740b32f1ba43a2d19db7d32731..9c21147f20cf1ab1a2dc889e275f0eddfb222611 100644
+index c2c4fa94df56a7740b32f1ba43a2d19db7d32731..6dc5c172d232b820ec5c679a3e60b3a7c2d1bd4a 100644
 --- a/src/mitm/dns/dnsConfig.ts
 +++ b/src/mitm/dns/dnsConfig.ts
-@@ -136,6 +136,20 @@ function hasHostEntry(hostsContent: string, hostname: string): boolean {
+@@ -1,4 +1,4 @@
+-import { execFileSync } from "child_process";
++import { execFile, execFileSync } from "child_process";
+ import fs from "fs";
+ import os from "os";
+ import path from "path";
+@@ -100,7 +100,17 @@ export function canRunSudoWithoutPassword(): boolean {
+  * False on Windows, root, missing-sudo containers, or NOPASSWD sudoers.
+  */
+ export function isSudoPasswordRequired(): boolean {
+-  return !isWin32() && isSudoAvailable() && !canRunSudoWithoutPassword();
++  return !canRunSudoWithoutPassword();
++}
++
++/** Display-only probe. An absent sudo executable needs no prompt. */
++export function probeSudoPasswordRequired(): Promise<boolean> {
++  if (isWin32() || isRoot()) return Promise.resolve(false);
++  return new Promise((resolve) => {
++    execFile("sudo", ["-n", "true"], { timeout: 2000, windowsHide: true }, (error) => {
++      resolve(!!error && error.code !== "ENOENT");
++    });
++  });
+ }
+
+ /**
+@@ -114,7 +124,7 @@ function dnsLines(hostname: string): string[] {
+ /**
+  * Read the current hosts file content. Returns empty string on error.
+  */
+-function readHostsFile(): string {
++export function readHostsFile(): string {
+   try {
+     return fs.readFileSync(hostsFilePath(), "utf8");
+   } catch {
+@@ -136,6 +146,20 @@ function hasHostEntry(hostsContent: string, hostname: string): boolean {
    });
  }
- 
+
 +function hasLoopbackHostEntry(hostsContent: string, hostname: string): boolean {
 +  return hostsContent.split(/\r?\n/).some((line) => {
 +    const parts = line.split("#", 1)[0].trim().split(/\s+/);
@@ -23,7 +57,7 @@ index c2c4fa94df56a7740b32f1ba43a2d19db7d32731..9c21147f20cf1ab1a2dc889e275f0edd
  // ---------------------------------------------------------------------------
  // Public API — parametrized (new)
  // ---------------------------------------------------------------------------
-@@ -225,8 +239,8 @@ export async function removeDNSEntries(
+@@ -225,8 +249,8 @@ export async function removeDNSEntries(
  ): Promise<void> {
    if (process.env.OMNIROUTE_SKIP_DNS_WRITE === "1") return;
    const commands = resolveCommandDependencies(deps);
@@ -31,6 +65,16 @@ index c2c4fa94df56a7740b32f1ba43a2d19db7d32731..9c21147f20cf1ab1a2dc889e275f0edd
 -  const presentHosts = hosts.filter((h) => hasHostEntry(hostsContent, h));
 +  const hostsContent = fs.readFileSync(hostsFilePath(), "utf8");
 +  const presentHosts = hosts.filter((h) => hasLoopbackHostEntry(hostsContent, h));
- 
+
    if (presentHosts.length === 0) return;
- 
+
+@@ -282,8 +306,7 @@ export function checkDNSEntry(): boolean {
+  * `getMitmStatus()` to answer "are THIS agent's hosts spoofed?" instead of
+  * always checking the Antigravity-only set (#8466).
+  */
+-export function checkDNSEntryForAgent(agentId?: string): boolean {
+-  const hostsContent = readHostsFile();
++export function checkDNSEntryForAgent(agentId?: string, hostsContent = readHostsFile()): boolean {
+   return resolveHostsForAgent(agentId).every((h) => hasHostEntry(hostsContent, h));
+ }
+

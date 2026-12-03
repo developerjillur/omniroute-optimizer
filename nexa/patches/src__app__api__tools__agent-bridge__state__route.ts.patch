@@ -1,22 +1,143 @@
 diff --git a/src/app/api/tools/agent-bridge/state/route.ts b/src/app/api/tools/agent-bridge/state/route.ts
-index 6d5941c13ffdeb3e3328e52667e5060910c6051c..ea4f0a293ffac41e174d1f4c877c78e529abca4d 100644
+index 6d5941c13ffdeb3e3328e52667e5060910c6051c..07864212be811d6e1fbb4a0be2aabe95ec1dd411 100644
 --- a/src/app/api/tools/agent-bridge/state/route.ts
 +++ b/src/app/api/tools/agent-bridge/state/route.ts
-@@ -7,7 +7,7 @@
+@@ -7,8 +7,12 @@
   * { serverState, agentStates, bypassPatterns, mappings } while maintaining
   * backward-compat legacy keys { server, agents } for integration tests.
   */
 -import { getMitmStatus, getAllAgentsStatus, getCachedPassword } from "@/mitm/manager";
+-import { isSudoPasswordRequired, checkDNSEntryForAgent } from "@/mitm/dns/dnsConfig";
 +
- import { isSudoPasswordRequired, checkDNSEntryForAgent } from "@/mitm/dns/dnsConfig";
++import {
++  probeSudoPasswordRequired,
++  readHostsFile,
++  checkDNSEntryForAgent,
++} from "@/mitm/dns/dnsConfig";
  import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
  import { createErrorResponse } from "@/lib/api/errorResponse";
-@@ -23,6 +23,8 @@ import fs from "fs";
- 
- export async function GET(): Promise<Response> {
-   try {
+ import { getAllAgentBridgeStates } from "@/lib/db/agentBridgeState";
+@@ -21,47 +25,87 @@ import { ALL_TARGETS } from "@/mitm/targets/index";
+ import path from "path";
+ import fs from "fs";
+
+-export async function GET(): Promise<Response> {
+-  try {
+-    // Fetch all data in parallel for performance
+-    const [serverStatus, agents, agentStates, bypassPatterns] = await Promise.all([
+-      getMitmStatus(),
+-      getAllAgentsStatus(),
+-      getAllAgentBridgeStates(),
+-      getAllBypassPatterns(),
+-    ]);
++type Agents = ReturnType<typeof import("@/mitm/manager.runtime").getAllAgentsStatus>;
++type DashboardDiagnostics = { agents: Agents; certTrusted: boolean; needsSudoPassword: boolean };
++let diagnostics:
++  { key: string; expires: number; result: Promise<DashboardDiagnostics> } | undefined;
+
+-    // Load mappings for all registered agents
+-    const mappingsEntries = await Promise.all(
+-      ALL_TARGETS.map(async (t) => {
+-        const mappings = getMappingsForAgent(t.id);
+-        return [
+-          t.id,
+-          mappings.map((m) => ({ source: m.source_model, target: m.target_model })),
+-        ] as const;
+-      })
+-    );
+-    const mappings = Object.fromEntries(mappingsEntries);
++// Installation and OS trust change infrequently. Runtime traffic, DNS, mappings,
++// bypass rules and stored setup state are read on every request.
++function readDashboardDiagnostics(
++  key: string,
++  fresh: boolean,
++  load: () => Promise<DashboardDiagnostics>
++) {
++  if (!fresh && diagnostics?.key === key && diagnostics.expires > Date.now())
++    return diagnostics.result;
++  const entry = { key, expires: Infinity, result: Promise.resolve().then(load) };
++  diagnostics = entry;
++  void entry.result.then(
++    () => {
++      entry.expires = Date.now() + 30_000;
++    },
++    () => {
++      if (diagnostics === entry) diagnostics = undefined;
++    }
++  );
++  return entry.result;
++}
+
+-    // Compute REAL certTrusted (OS trust store check, not just file exists).
+-    // #14070: resolve the file the active migration decision actually
+-    // installs (ca.crt under the root-CA model) instead of always
+-    // hard-coding the legacy server.crt path.
++export async function GET(request?: Request): Promise<Response> {
++  try {
 +    const { getMitmStatus, getAllAgentsStatus, getCachedPassword } =
 +      await import("@/mitm/manager.runtime");
-     // Fetch all data in parallel for performance
-     const [serverStatus, agents, agentStates, bypassPatterns] = await Promise.all([
-       getMitmStatus(),
+     const certDir = path.join(resolveMitmDataDir(), "mitm");
+-    const rootCaEnabled = process.env.MITM_ROOT_CA_ENABLED === "true";
+-    const { certPath } = resolveActiveCertPath(certDir, rootCaEnabled);
+-    const certExists = fs.existsSync(certPath);
+-    const certTrusted = certExists ? await checkCertInstalled(certPath) : false;
+-
+-    // Compute aggregate dnsConfigured: true if ANY agent has hosts spoofed
+-    // This fixes the Maintenance card "dns-configured" showing ❌ for non-Antigravity agents
+-    const dnsConfigured =
+-      agentStates.length > 0 &&
+-      agentStates.some((s) => s.dns_enabled && checkDNSEntryForAgent(s.agent_id));
+-
++    const { certPath } = resolveActiveCertPath(
++      certDir,
++      process.env.MITM_ROOT_CA_ENABLED === "true"
++    );
++    let cert: fs.Stats | undefined;
++    try {
++      cert = fs.statSync(certPath, { throwIfNoEntry: false });
++    } catch {
++      // A certificate the service cannot inspect is unavailable to this status read.
++    }
++    const certExists = !!cert;
++    const hosts = readHostsFile();
+     const isWin = process.platform === "win32";
+     const hasCachedPassword = !!getCachedPassword();
+-    const needsSudoPassword = !isWin && !hasCachedPassword && isSudoPasswordRequired();
++    const fresh = request ? new URL(request.url).searchParams.get("refresh") === "1" : false;
++    const key = JSON.stringify([
++      certPath,
++      cert?.dev,
++      cert?.ino,
++      cert?.size,
++      cert?.mtimeMs,
++      cert?.ctimeMs,
++      hasCachedPassword,
++    ]);
++
++    const [serverStatus, { agents, certTrusted, needsSudoPassword }] = await Promise.all([
++      getMitmStatus(undefined, {
++        dnsConfigured: checkDNSEntryForAgent(undefined, hosts),
++        certExists,
++      }),
++      readDashboardDiagnostics(key, fresh, async () => {
++        const [certTrusted, needsSudoPassword] = await Promise.all([
++          certExists ? checkCertInstalled(certPath, 2500) : false,
++          !isWin && !hasCachedPassword ? probeSudoPasswordRequired() : false,
++        ]);
++        return { agents: getAllAgentsStatus(), certTrusted, needsSudoPassword };
++      }),
++    ]);
++    const agentStates = getAllAgentBridgeStates();
++    const bypassPatterns = getAllBypassPatterns();
++    const dnsConfigured = agentStates.some(
++      (s) => s.dns_enabled && checkDNSEntryForAgent(s.agent_id, hosts)
++    );
++    const mappings = Object.fromEntries(
++      ALL_TARGETS.map((t) => [
++        t.id,
++        getMappingsForAgent(t.id).map((m) => ({ source: m.source_model, target: m.target_model })),
++      ])
++    );
+
+     // Build enriched server state
+     const enrichedServer = {

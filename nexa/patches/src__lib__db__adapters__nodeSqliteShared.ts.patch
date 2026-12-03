@@ -1,0 +1,47 @@
+diff --git a/src/lib/db/adapters/nodeSqliteShared.ts b/src/lib/db/adapters/nodeSqliteShared.ts
+index 4a378e8126e08b4a8ad47ea0a54270a9ad4a1156..0ed339e79cb5b1e1d443e1504cd6efc75a4fe7c6 100644
+--- a/src/lib/db/adapters/nodeSqliteShared.ts
++++ b/src/lib/db/adapters/nodeSqliteShared.ts
+@@ -1,4 +1,4 @@
+-import fs from "node:fs";
++import { backupWithSqliteShell } from "./fileSnapshot.mjs";
+ import type { PreparedStatement, RunResult, SqliteAdapter } from "./types";
+
+ export interface NodeSqliteDatabaseLike {
+@@ -115,7 +115,7 @@ export function createNodeSqliteAdapterFromDatabase(
+     return entry.stmt;
+   }
+
+-  function runSavepoint<T>(fn: (...args: unknown[]) => T, ...args: unknown[]): T {
++  function runSavepoint<T, Args extends unknown[]>(fn: (...args: Args) => T, ...args: Args): T {
+     const sp = `sp_${Math.random().toString(36).slice(2)}`;
+     db.exec(`SAVEPOINT "${sp}"`);
+     try {
+@@ -208,8 +208,8 @@ export function createNodeSqliteAdapterFromDatabase(
+       }
+       return db.prepare(sql).all();
+     },
+-    transaction<T>(fn: (...args: unknown[]) => T): (...args: unknown[]) => T {
+-      return (...args: unknown[]) => {
++    transaction<T, Args extends unknown[] = unknown[]>(fn: (...args: Args) => T): (...args: Args) => T {
++      return (...args: Args) => {
+         transactionDepth += 1;
+         try {
+           return runSavepoint(fn, ...args);
+@@ -228,10 +228,12 @@ export function createNodeSqliteAdapterFromDatabase(
+         return;
+       }
+
+-      try {
+-        db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+-      } catch {}
+-      await fs.promises.copyFile(filePath, destination);
++      if (filePath === ":memory:") {
++        db.prepare("VACUUM INTO ?").run(destination);
++        return;
++      }
++      const journal = db.prepare("PRAGMA journal_mode").get() as { journal_mode?: string } | undefined;
++      await backupWithSqliteShell(filePath, destination, journal?.journal_mode);
+     },
+     checkpoint(mode = "TRUNCATE"): void {
+       try {

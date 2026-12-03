@@ -1,0 +1,94 @@
+diff --git a/src/lib/db/walMaintenance.ts b/src/lib/db/walMaintenance.ts
+index 4d523f45c4c8a4991de2451be82b05048c11bebc..da23dcc8eab885cf9b4041fb9452eadce92024ab 100644
+--- a/src/lib/db/walMaintenance.ts
++++ b/src/lib/db/walMaintenance.ts
+@@ -281,7 +281,7 @@ function schedulePassiveRetry(db: SqliteAdapter): void {
+         logCheckpointOutcome(outcome, "PASSIVE", busyStreak);
+       } else if (outcome.ok) {
+         recordOk();
+-        flushBusyTotal(db);
++        flushScheduledBusyTotal(db);
+       } else {
+         logCheckpointOutcome(outcome, "PASSIVE", busyStreak);
+       }
+@@ -292,6 +292,43 @@ function schedulePassiveRetry(db: SqliteAdapter): void {
+   retryTimer.unref?.();
+ }
+
++// A periodic checkpoint runs on the same event loop as model traffic. SQLite's
++// ordinary write timeout is appropriate for a user request, but waiting for a
++// reader here blocks every unrelated request. The callback is synchronous.
++function withoutBusyWait<T>(db: SqliteAdapter, action: () => T): T {
++  const previous = db.pragma("busy_timeout", { simple: true });
++  if (typeof previous !== "number" || !Number.isSafeInteger(previous) || previous < 0) {
++    throw new Error("Unable to read SQLite busy timeout for background maintenance");
++  }
++  if (previous === 0) return action();
++  db.pragma("busy_timeout = 0");
++  try {
++    return action();
++  } finally {
++    db.pragma(`busy_timeout = ${previous}`);
++  }
++}
++
++export function restartLargeActiveWal(
++  db: SqliteAdapter,
++  retainedBytes: number | null,
++  guardBytes: number,
++  passive: WalCheckpointOutcome
++): WalCheckpointOutcome | null {
++  if (retainedBytes === null || retainedBytes <= guardBytes || !passive.ok ||
++      passive.logFrames === null || passive.logFrames <= 0) return null;
++  // RESTART leaves the physical file at its high-water size. Check the header
++  // (32 bytes) and the current page frames (24-byte frame header plus page).
++  const pageSize = db.pragma("page_size", { simple: true });
++  if (typeof pageSize !== "number" || pageSize <= 0 ||
++      32 + passive.logFrames * (pageSize + 24) <= guardBytes) return null;
++  return withoutBusyWait(db, () => runCheckpointNow(db, "RESTART"));
++}
++
++function flushScheduledBusyTotal(db: SqliteAdapter): void {
++  if (pendingBusyDelta > 0) withoutBusyWait(db, () => flushBusyTotal(db));
++}
++
+ function startWalPassiveScheduler(
+   db: SqliteAdapter,
+   sqliteFile: string | null,
+@@ -315,20 +352,15 @@ function startWalPassiveScheduler(
+       });
+       if (stats.skipped) return;
+       ticks++;
+-      // Check the size guard on every tick, busy or not: a WAL that stays above the
+-      // guard while readers hold the database is exactly the case the operator must
+-      // hear about, and a busy tick must not hide it.
+       const guardMaxBytes = getWalGuardMaxBytes(env);
+-      if (walBeforeBytes != null && walBeforeBytes > guardMaxBytes) {
+-        // Never TRUNCATE a live WAL: rewriting the shared wal-index under handles that
+-        // hold it mapped can SIGBUS the process (issue #13973). RESTART checkpoints
+-        // the WAL and starts a new one without changing the mapped file geometry.
+-        const restart = runCheckpointNow(db, "RESTART", {
+-          sqliteFile,
+-          isCloud,
+-          isBuildPhase: isNextBuildPhase(),
+-        });
++      const restart = restartLargeActiveWal(db, walBeforeBytes, guardMaxBytes, stats);
++      if (restart && walBeforeBytes !== null) {
+         console.warn(formatWalGuardWarning(walBeforeBytes, guardMaxBytes, restart));
++        if (restart.busy) {
++          recordBusy();
++          schedulePassiveRetry(db);
++          return;
++        }
+       }
+       if (stats.busy) {
+         // Passive ticks carry the busy telemetry now that no TRUNCATE tick is left to
+@@ -341,7 +373,7 @@ function startWalPassiveScheduler(
+       }
+       if (stats.ok) {
+         recordOk();
+-        flushBusyTotal(db);
++        flushScheduledBusyTotal(db);
+       } else {
+         logCheckpointOutcome(stats, "PASSIVE", busyStreak);
+       }

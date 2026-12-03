@@ -28,28 +28,24 @@ test.before(async () => {
       { quotaPreflight: { enabled: false, cachedQuotaFilteringEnabled: true } }
     ),
   });
-  accountA = String(
-    (
-      await providers.createProviderConnection({
-        provider: "claude",
-        authType: "apikey",
-        apiKey: "fixture-account-a",
-        name: "Thread owner",
-        isActive: true,
-      })
-    ).id
-  );
-  accountB = String(
-    (
-      await providers.createProviderConnection({
-        provider: "claude",
-        authType: "apikey",
-        apiKey: "fixture-account-b",
-        name: "Sibling",
-        isActive: true,
-      })
-    ).id
-  );
+  const createdA = await providers.createProviderConnection({
+    provider: "claude",
+    authType: "apikey",
+    apiKey: "fixture-account-a",
+    name: "Thread owner",
+    isActive: true,
+  });
+  assert.ok(createdA);
+  accountA = String(createdA.id);
+  const createdB = await providers.createProviderConnection({
+    provider: "claude",
+    authType: "apikey",
+    apiKey: "fixture-account-b",
+    name: "Sibling",
+    isActive: true,
+  });
+  assert.ok(createdB);
+  accountB = String(createdB.id);
 });
 test.after(async () => {
   quota.stopBackgroundRefresh();
@@ -62,7 +58,8 @@ async function expectClientReplay(
   id: string,
   sid = session,
   apiKey?: string,
-  model = "claude/claude-sonnet-5-5"
+  model = "claude/claude-sonnet-5-5",
+  stateless = false
 ) {
   const body = {
     model,
@@ -96,15 +93,16 @@ async function expectClientReplay(
   };
   try {
     const response = await handleChat(request, { headers, endpoint: "/v1/messages" }, body, id);
-    assert.equal(response.status, 404);
+    assert.equal(response.status, stateless ? 400 : 404);
     const payload = await response.json();
     assert.equal(payload.error.type, "invalid_request_error");
     assert.equal(
       payload.error.details?.error_code,
-      "thread_not_found",
+      stateless ? "thread_unsupported_request" : "thread_not_found",
       "native clients must recognize the response and replay tools plus the full transcript"
     );
-    assert.match(payload.error.message, /No thread state is available/);
+    const reason = stateless ? /threads are not supported/i : /No thread state is available/;
+    assert.match(payload.error.message, reason);
     assert.match(payload.error.message, /Replay the full conversation/);
     assert.equal(dispatches, 0, "a sparse delta cannot be sent on any sibling account");
     assert.deepEqual(
@@ -120,8 +118,8 @@ async function expectClientReplay(
         .get(id) as typeof row;
       if (!row) await new Promise((resolve) => setTimeout(resolve, 10));
     }
-    assert.equal(row?.status, 404, "the local refusal remains visible in call logs");
-    assert.match(row?.error_summary ?? "", /No thread state is available/);
+    assert.equal(row?.status, stateless ? 400 : 404, "the local refusal remains visible in call logs");
+    assert.match(row?.error_summary ?? "", reason);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -192,19 +190,22 @@ test("an upstream rejected Thread requests native replay without dispatching to 
   }
 });
 
-test("model switches cannot send a Claude Thread delta to GPT or GLM", async () => {
+test("model switches request stateless replay without dispatching a sparse Claude Thread delta", async () => {
   owners.saveNativeClaudeThreadOwner(session, "msg_claude_before_switch", accountA);
   for (const [index, model] of [
     "codex/gpt-6.1-sol",
     "codex/gpt-6-astra",
     "glmt/glm-5.3-max",
+    "agy/gemini-4-carbon-high",
+    "agy/gemini-4-neon-xhigh",
   ].entries()) {
     await expectClientReplay(
       "msg_claude_before_switch",
       `native-thread-model-switch-${index}`,
       session,
       undefined,
-      model
+      model,
+      true
     );
   }
 });

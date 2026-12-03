@@ -1,0 +1,13 @@
+diff --git a/open-sse/utils/setupPolyfill.ts b/open-sse/utils/setupPolyfill.ts
+index 3e016b04831deba8bc4a277769c20f69832aac91..e78cc67e7cfc265b4923919b021ff313415585b6 100644
+--- a/open-sse/utils/setupPolyfill.ts
++++ b/open-sse/utils/setupPolyfill.ts
+@@ -6,7 +6,7 @@ import { WebSocket } from "ws";
+ // Next 16 reads AsyncLocalStorage from globalThis in its server runtime. Node
+ // provides that global, while Bun exposes the implementation through
+ // node:async_hooks only.
+-if (typeof globalThis.AsyncLocalStorage === "undefined") {
++if (typeof Reflect.get(globalThis, "AsyncLocalStorage") === "undefined") {
+   Object.defineProperty(globalThis, "AsyncLocalStorage", {
+     configurable: true,
+     value: AsyncLocalStorage,

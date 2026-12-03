@@ -1,0 +1,87 @@
+diff --git a/tests/unit/ui/use-traffic-stream.test.tsx b/tests/unit/ui/use-traffic-stream.test.tsx
+index 39ca601e282ca74c6ed05b5fe86b0f517605dc67..b594b3da23c3b440af7ae4007fec9175ceb06c4e 100644
+--- a/tests/unit/ui/use-traffic-stream.test.tsx
++++ b/tests/unit/ui/use-traffic-stream.test.tsx
+@@ -1,7 +1,11 @@
++// @vitest-environment jsdom
+ /**
+  * Tests for useTrafficStream — WebSocket snapshot/new/update/clear + reconnect backoff
+  */
+-import { describe, it } from "vitest";
++import { describe, it, vi } from "vitest";
++import React, { act, useEffect } from "react";
++import { createRoot } from "react-dom/client";
++import { useTrafficStream } from "../../../src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream";
+ import assert from "node:assert/strict";
+ import fs from "node:fs";
+ import path from "node:path";
+@@ -185,12 +189,63 @@ describe("useTrafficStream core logic", () => {
+     );
+   });
+
+-  it("pendingCount increments when paused and new event arrives (R5-9)", () => {
+-    // Verify the source contains the setPendingCount call when pushing to pendingRef
+-    assert.ok(
+-      HOOK_SRC.includes("setPendingCount(pendingRef.current.length)"),
+-      "should call setPendingCount when adding to pendingRef"
+-    );
++  it("keeps the paused table frozen and resumes with the newest thousand rows", async () => {
++    let source: { onmessage?: (message: { data: string }) => void } = {};
++    class LocalEventSource {
++      static CLOSED = 2;
++      onmessage?: (message: { data: string }) => void;
++      constructor() {
++        source = this;
++      }
++      close() {}
++    }
++    vi.stubGlobal("EventSource", LocalEventSource);
++    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
++    const root = createRoot(document.createElement("div"));
++    let result!: ReturnType<typeof useTrafficStream>;
++    function Probe() {
++      const value = useTrafficStream({});
++      useEffect(() => {
++        result = value;
++      }, [value]);
++      return null;
++    }
++    const emit = (event: unknown) => source.onmessage!({ data: JSON.stringify(event) });
++    const row = (id: string) => ({ id, status: "in-flight" });
++    try {
++      await act(() => root.render(<Probe />));
++      await act(() => emit({ type: "snapshot", data: [row("older"), row("newer")] }));
++      assert.deepEqual(
++        result[0].requests.map((x) => x.id),
++        ["newer", "older"]
++      );
++      await act(() => result[1].pause());
++      await act(() => {
++        for (let i = 0; i < 1005; i++) emit({ type: "new", data: row(String(i)) });
++        emit({ type: "update", data: { id: "1004", status: 200 } });
++      });
++      assert.equal(result[0].pendingCount, 1000);
++      assert.deepEqual(
++        result[0].requests.map((x) => x.id),
++        ["newer", "older"]
++      );
++      await act(() => result[1].resume());
++      assert.equal(result[0].pendingCount, 0);
++      assert.equal(result[0].requests.length, 1000);
++      assert.equal(result[0].requests[0].id, "1004");
++      assert.equal(result[0].requests[0].status, 200);
++      await act(() => result[1].pause());
++      await act(() => emit({ type: "clear" }));
++      await act(() => emit({ type: "snapshot", data: [row("reconnected")] }));
++      await act(() => result[1].resume());
++      assert.deepEqual(
++        result[0].requests.map((x) => x.id),
++        ["reconnected"]
++      );
++    } finally {
++      await act(() => root.unmount());
++      vi.unstubAllGlobals();
++    }
+   });
+
+   it("pendingCount resets to 0 on resume (R5-9)", () => {

@@ -7,9 +7,14 @@ export function nativeClaudeCacheGroup(body: unknown, sessionId: string | null):
   const first = Array.isArray(b.messages) ? b.messages.find((m) => m?.role === "user") : null;
   if (
     !first ||
-    (Array.isArray(first.content) && first.content.some((p) => p?.type === "tool_result"))
-  )
+    (Array.isArray(first.content) &&
+      first.content.some(
+        (block: unknown) =>
+          typeof block === "object" && block !== null && "type" in block && block.type === "tool_result"
+      ))
+  ) {
     return null;
+  }
   const system = Array.isArray(b.system)
     ? b.system.filter(
         (block) =>

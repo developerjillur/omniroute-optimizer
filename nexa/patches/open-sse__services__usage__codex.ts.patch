@@ -1,0 +1,13 @@
+diff --git a/open-sse/services/usage/codex.ts b/open-sse/services/usage/codex.ts
+index a89feb97bca0ac53e650627a1122f7a7a218f9cf..c9961521620c4bb4a2fee52f8cbadc388010b307 100644
+--- a/open-sse/services/usage/codex.ts
++++ b/open-sse/services/usage/codex.ts
+@@ -77,7 +77,7 @@ export async function getCodexUsage(
+             method: "GET",
+             headers,
+           },
+-          { fetchFn: codexUsageFetch }
++          { fetchFn: (url, init) => codexUsageFetch(url, init ?? {}) }
+         )
+       : await codexUsageFetch(CODEX_CONFIG.usageUrl, {
+           method: "GET",

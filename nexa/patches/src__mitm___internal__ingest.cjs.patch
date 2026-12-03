@@ -1,0 +1,62 @@
+diff --git a/src/mitm/_internal/ingest.cjs b/src/mitm/_internal/ingest.cjs
+index 55dd731e3095a3b9214e3224096c201ad1984057..dd7b78ad97d8002c8e9a900b8054e2aac0ac6c2c 100644
+--- a/src/mitm/_internal/ingest.cjs
++++ b/src/mitm/_internal/ingest.cjs
+@@ -58,4 +58,11 @@ function buildIngestEntry(opts) {
+ // Failed posts since start. Without a count, a broken capture path looks like an empty capture.
+ let ingestFailures = 0;
++// Inspector delivery is best-effort. A stalled local dashboard must not occupy
++// unlimited connections or retain a growing set of request-body previews.
++const MAX_ACTIVE_POSTS = 16;
++const MAX_WAITING_POSTS = 64;
++const DELIVERY_TIMEOUT_MS = 5_000;
++const waiting = [];
++let active = 0;
+
+ function recordIngestFailure(reason) {
+@@ -81,5 +88,21 @@ async function postIngestEntry(baseUrl, token, entry, fetchImpl) {
+   const doFetch = fetchImpl || globalThis.fetch;
+   if (!token || !baseUrl || typeof doFetch !== "function") return false;
++  const deadline = performance.now() + DELIVERY_TIMEOUT_MS;
++  if (active < MAX_ACTIVE_POSTS) {
++    active++;
++  } else {
++    if (waiting.length >= MAX_WAITING_POSTS) {
++      recordIngestFailure("capture queue full");
++      return false;
++    }
++    await new Promise((resolve) => waiting.push(resolve));
++  }
++
+   try {
++    const remaining = Math.ceil(deadline - performance.now());
++    if (remaining <= 0) {
++      recordIngestFailure("capture deadline");
++      return false;
++    }
+     const res = await doFetch(`${baseUrl}${INGEST_PATH}`, {
+       method: "POST",
+@@ -89,11 +112,20 @@ async function postIngestEntry(baseUrl, token, entry, fetchImpl) {
+       },
+       body: JSON.stringify(entry),
++      signal: AbortSignal.timeout(remaining),
+     });
+-    if (res && res.ok === true) return true;
+-    recordIngestFailure(`HTTP ${res && res.status ? res.status : "unknown"}`);
++    // The status acknowledges delivery. Release even an unread error body.
++    if (res?.body) await res.body.cancel().catch(() => {});
++    if (res?.ok === true) return true;
++    recordIngestFailure(`HTTP ${res?.status || "unknown"}`);
+     return false;
+   } catch (err) {
+-    recordIngestFailure(err && err.message ? err.message : "network error");
++    recordIngestFailure(
++      err?.name === "TimeoutError" ? "capture deadline" : err?.message || "network error"
++    );
+     return false;
++  } finally {
++    const next = waiting.shift();
++    if (next) next();
++    else active--;
+   }
+ }

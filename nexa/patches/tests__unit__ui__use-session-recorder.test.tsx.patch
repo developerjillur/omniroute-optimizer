@@ -1,8 +1,10 @@
 diff --git a/tests/unit/ui/use-session-recorder.test.tsx b/tests/unit/ui/use-session-recorder.test.tsx
-index f39277a653eaadb7a241fd654b44220886763b2b..009e95490de2cb8734e68f66dfaa1bbf9cd1d06e 100644
+index f39277a653eaadb7a241fd654b44220886763b2b..aaf6e98badc58b70135cc922fc3f2c5e29e4a39f 100644
 --- a/tests/unit/ui/use-session-recorder.test.tsx
 +++ b/tests/unit/ui/use-session-recorder.test.tsx
-@@ -1,7 +1,7 @@
+@@ -1,7 +1,9 @@
++import { recordingEntries } from "../../../src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/recordingEntries";
++import type { InterceptedRequest } from "../../../src/mitm/inspector/types";
  /**
   * Tests for useSessionRecorder (R5-5 frontend half)
   *
@@ -11,9 +13,9 @@ index f39277a653eaadb7a241fd654b44220886763b2b..009e95490de2cb8734e68f66dfaa1bbf
   * POST to /api/tools/traffic-inspector/sessions/{id}/requests.
   */
  import { describe, it } from "vitest";
-@@ -20,26 +20,18 @@ const HOOK_SRC = fs.readFileSync(
+@@ -20,26 +22,18 @@ const HOOK_SRC = fs.readFileSync(
  );
- 
+
  describe("useSessionRecorder R5-5 source assertions", () => {
 -  it("opens a WebSocket during start() for traffic capture", () => {
 +  it("opens the same-origin SSE stream during start() for traffic capture", () => {
@@ -25,7 +27,7 @@ index f39277a653eaadb7a241fd654b44220886763b2b..009e95490de2cb8734e68f66dfaa1bbf
 +      "should open the authenticated same-origin traffic event stream inside start()"
      );
    });
- 
+
    it("POSTs to /sessions/{id}/requests on new WS event", () => {
 -    assert.ok(
 -      HOOK_SRC.includes("/requests"),
@@ -43,9 +45,9 @@ index f39277a653eaadb7a241fd654b44220886763b2b..009e95490de2cb8734e68f66dfaa1bbf
 +    assert.ok(HOOK_SRC.includes(`method: "POST"`), "should use POST method");
 +    assert.ok(HOOK_SRC.includes("payload"), "should send payload in body");
    });
- 
+
    it("buffers events and flushes in batches", () => {
-@@ -51,10 +43,7 @@ describe("useSessionRecorder R5-5 source assertions", () => {
+@@ -51,10 +45,7 @@ describe("useSessionRecorder R5-5 source assertions", () => {
        HOOK_SRC.includes("SNAPSHOT_FLUSH_MS"),
        "should define SNAPSHOT_FLUSH_MS constant for debounce"
      );
@@ -55,24 +57,50 @@ index f39277a653eaadb7a241fd654b44220886763b2b..009e95490de2cb8734e68f66dfaa1bbf
 -    );
 +    assert.ok(HOOK_SRC.includes("pendingSnapshotsRef"), "should use a pendingSnapshotsRef buffer");
    });
- 
+
    it("stops WS and flushes on stop()", () => {
-@@ -78,10 +67,7 @@ describe("useSessionRecorder R5-5 source assertions", () => {
+@@ -77,11 +68,33 @@ describe("useSessionRecorder R5-5 source assertions", () => {
+     );
    });
- 
-   it("only pushes 'new' event type to snapshots", () => {
+
+-  it("only pushes 'new' event type to snapshots", () => {
 -    assert.ok(
 -      HOOK_SRC.includes(`event.type !== "new"`),
 -      "should early-return for non-new events"
--    );
-+    assert.ok(HOOK_SRC.includes(`event.type !== "new"`), "should early-return for non-new events");
++  it("records a Bridge start and its final status once, also across a reconnect", () => {
++    const open = new Set<string>();
++    const row: InterceptedRequest = {
++      id: "pair",
++      timestamp: new Date(0).toISOString(),
++      source: "agent-bridge",
++      method: "POST",
++      host: "localhost",
++      path: "/fixture",
++      requestHeaders: {},
++      responseHeaders: {},
++      requestBody: null,
++      responseBody: null,
++      requestSize: 0,
++      responseSize: 0,
++      status: "in-flight",
++    };
++    const done = { ...row, status: 502 };
++    assert.deepEqual(recordingEntries({ type: "new", data: row }, open), [row]);
++    assert.deepEqual(recordingEntries({ type: "update", data: done }, open), [done]);
++    assert.deepEqual(
++      recordingEntries({ type: "update", data: { ...done, annotation: "note" } }, open),
++      []
+     );
++    assert.deepEqual(recordingEntries({ type: "snapshot", data: [row] }, open), []);
++    assert.deepEqual(recordingEntries({ type: "snapshot", data: [done] }, open), [done]);
++    assert.deepEqual(recordingEntries({ type: "snapshot", data: [done] }, open), []);
    });
  });
- 
-@@ -93,8 +79,12 @@ describe("useSessionRecorder snapshot flush logic (unit)", () => {
+
+@@ -93,8 +106,12 @@ describe("useSessionRecorder snapshot flush logic (unit)", () => {
      let immediateFlushCalled = false;
      let scheduleFlushCalled = false;
- 
+
 -    const flushSnapshots = () => { immediateFlushCalled = true; };
 -    const scheduleFlush = () => { scheduleFlushCalled = true; };
 +    const flushSnapshots = () => {
@@ -81,6 +109,6 @@ index f39277a653eaadb7a241fd654b44220886763b2b..009e95490de2cb8734e68f66dfaa1bbf
 +    const scheduleFlush = () => {
 +      scheduleFlushCalled = true;
 +    };
- 
+
      // Below threshold
      pendingSnapshots.push(JSON.stringify({ id: "req-1" }));

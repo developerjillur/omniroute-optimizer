@@ -1,0 +1,58 @@
+diff --git a/src/shared/utils/tiktokenCounter.ts b/src/shared/utils/tiktokenCounter.ts
+index 8effadb309aeda90d34fa0905fdd4494484c67a6..97ef1b76c211d4ae74ec526a9f5bd4814c67b60a 100644
+--- a/src/shared/utils/tiktokenCounter.ts
++++ b/src/shared/utils/tiktokenCounter.ts
+@@ -1,5 +1,6 @@
+ import type { Tiktoken } from "js-tiktoken";
+ import { createRequire } from "module";
++import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
+ const _require = createRequire(import.meta.url);
+
+@@ -42,7 +43,32 @@ export const MAX_EXACT_NON_ASCII_CHARS = 1_000;
+ // One pass over the same piece classes the cl100k/o200k pre-tokenizer splits on. Each
+ // alternative is a single character class, so matching stays linear.
+ const PIECE_RE = /\p{L}+|\p{N}+|\s+|[^\p{L}\p{N}\s]+/gu;
+-const NON_ASCII_RE = /[^\x00-\x7f]/g;
++function countNonAsciiUnits(text: string): number {
++  let count = 0;
++  for (let i = 0; i < text.length; i++) {
++    if (text.charCodeAt(i) > 127) count++;
++  }
++  return count;
++}
++
++/** Count parts of one request without monopolizing the router across the entire history. */
++export async function sumTokenCounts(
++  parts: Iterable<number>,
++  signal?: AbortSignal
++): Promise<number | null> {
++  if (signal?.aborted) return null;
++  let sum = 0;
++  let nextYield = performance.now() + 8;
++  for (const value of parts) {
++    sum += value;
++    if (performance.now() >= nextYield) {
++      await yieldToEventLoop();
++      if (signal?.aborted) return null;
++      nextYield = performance.now() + 8;
++    }
++  }
++  return sum;
++}
+
+ function hasLongPiece(text: string): boolean {
+   for (const match of text.matchAll(PIECE_RE)) {
+@@ -119,10 +145,8 @@ function getEncoder(encoding: TokenizerEncoding): Tiktoken {
+ export function countTextTokens(text: string, context?: TokenizerContext): number {
+   if (!text || typeof text !== "string") return 0;
+   const stripped = stripBase64DataUris(text);
+-  if (stripped.length > MAX_EXACT_TOKEN_COUNT_CHARS) {
+-    return estimateTokens(stripped, stripped.match(NON_ASCII_RE)?.length ?? 0);
+-  }
+-  const nonAsciiChars = stripped.match(NON_ASCII_RE)?.length ?? 0;
++  const nonAsciiChars = countNonAsciiUnits(stripped);
++  if (stripped.length > MAX_EXACT_TOKEN_COUNT_CHARS) return estimateTokens(stripped, nonAsciiChars);
+   if (nonAsciiChars > MAX_EXACT_NON_ASCII_CHARS || hasLongPiece(stripped)) {
+     return estimateTokens(stripped, nonAsciiChars);
+   }

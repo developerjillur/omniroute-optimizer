@@ -52,11 +52,27 @@ test("native Bridge survives concurrency, cancellation and broken upstream respo
   const sockets = new Set<net.Socket>();
   let routedCancellation = false;
   let passthroughCancellation = false;
+  const captured: Array<{
+    id: string;
+    path: string;
+    status: number | string;
+    responseSize: number;
+  }> = [];
   const bytePayload = Buffer.from([0x00, 0x61, 0xff, 0xf0, 0x9f, 0x92]);
   const router = http.createServer(async (req, res) => {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const body = JSON.parse(raw);
+    if (req.url === "/api/tools/traffic-inspector/internal/ingest") {
+      captured.push({
+        id: body.id,
+        path: body.path,
+        status: body.status,
+        responseSize: body.responseSize,
+      });
+      res.writeHead(200, { "content-type": "application/json" }).end("{}");
+      return;
+    }
     const mode = body.messages[0].content;
     if (req.url === "/v1/messages/count_tokens?beta=true") {
       res.writeHead(200, { "content-type": "application/json" });
@@ -177,7 +193,7 @@ test("native Bridge survives concurrency, cancellation and broken upstream respo
       OMNIROUTE_BASE_URL: `http://127.0.0.1:${routerPort}`,
       ROUTER_API_KEY: "synthetic-token",
       MITM_DISABLE_TLS_VERIFY: "0",
-      INSPECTOR_INTERNAL_INGEST_TOKEN: "",
+      INSPECTOR_INTERNAL_INGEST_TOKEN: "local-test-capture",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -327,7 +343,7 @@ test("native Bridge survives concurrency, cancellation and broken upstream respo
   });
   await t.test("routed client cancellation closes its upstream request", async () => {
     await request("cancel", "/v1/messages", true);
-    await waitFor(() => routedCancellation);
+    await waitFor(() => routedCancellation && captured.some(row => row.status === 499));
   });
   await t.test("broken routed stream is aborted without appending foreign JSON", async () => {
     const res = await request("reset");
@@ -358,10 +374,15 @@ test("native Bridge survives concurrency, cancellation and broken upstream respo
       authorization: "Bearer native-fixture-token",
       url: "/auth?native=true",
     });
+    await waitFor(() => captured.some(row => row.path === "/auth?native=true" && row.status === 200));
+    const pair = captured.filter(row => row.path === "/auth?native=true");
+    assert.equal(pair.length,2);
+    assert.equal(pair[0].id,pair[1].id);
+    assert.equal(pair.find(row=>row.status===200)?.responseSize,res.body.length);
   });
   await t.test("passthrough client cancellation closes its upstream request", async () => {
     await request("", "/cancel", true);
-    await waitFor(() => passthroughCancellation);
+    await waitFor(() => passthroughCancellation && captured.some(row => row.path === "/cancel" && row.status === "error"));
   });
   await t.test("broken passthrough stream cannot kill the Bridge", async () => {
     const res = await request("", "/reset");

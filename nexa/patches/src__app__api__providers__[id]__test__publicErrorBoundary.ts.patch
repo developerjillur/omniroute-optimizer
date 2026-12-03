@@ -1,0 +1,39 @@
+diff --git a/src/app/api/providers/[id]/test/publicErrorBoundary.ts b/src/app/api/providers/[id]/test/publicErrorBoundary.ts
+index 7659490e680cd84483c6137003604ebe8e0d139d..0a4d6d24a8280707f72b5018e0e7db7c3b2efabb 100644
+--- a/src/app/api/providers/[id]/test/publicErrorBoundary.ts
++++ b/src/app/api/providers/[id]/test/publicErrorBoundary.ts
+@@ -116,6 +116,34 @@ export function classifyFailure({
+   );
+ }
+
++/** Classify a locally failed probe for logs when no upstream HTTP status is available. */
++export function connectionProbeLogStatus(
++  result: { valid: boolean; statusCode?: number | null; error?: string | null },
++  diagnosis: { type?: string }
++): number {
++  if (result.valid) return 200;
++  const status = result.statusCode;
++  if (typeof status === "number" && Number.isInteger(status) && status >= 400 && status <= 599)
++    return status;
++  const type = diagnosis.type;
++  if (type === "network_error")
++    return /tim(e[ -]?out|ed[ -]?out)|deadline/i.test(result.error || "") ? 504 : 502;
++  if (type === "upstream_rate_limited") return 429;
++  if (type === "account_deactivated") return 403;
++  if (
++    [
++      "auth_missing",
++      "auth_required",
++      "reauth_required",
++      "token_expired",
++      "token_refresh_failed",
++      "upstream_auth_error",
++    ].includes(type || "")
++  )
++    return 401;
++  return type === "runtime_error" || type === "upstream_unavailable" ? 503 : 502;
++}
++
+ /** Allowlist the CLI health fields safe to expose outside the local runtime boundary. */
+ export function projectProviderRuntimeForPublicResponse(
+   runtime: unknown

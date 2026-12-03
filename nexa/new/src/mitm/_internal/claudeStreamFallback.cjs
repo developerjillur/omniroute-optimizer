@@ -20,22 +20,39 @@ function prepare(body, wireStream, req, sourceModel) {
   const options = { stream: wireStream, max_tokens: cap };
   const wire = JSON.stringify({ ...rest, ...options });
   const end = wire.length - JSON.stringify(options).length + 1;
-  const key = () => createHmac("sha256", secret)
-    .update(JSON.stringify([session, req.headers["x-claude-code-agent-id"], req.url, sourceModel,
-      req.headers.authorization, req.headers["x-api-key"], req.headers["anthropic-version"],
-      req.headers["anthropic-beta"]]))
-    .update(wire.slice(0, end))
-    .digest("hex");
+  const key = () =>
+    createHmac("sha256", secret)
+      .update(
+        JSON.stringify([
+          session,
+          req.headers["x-claude-code-agent-id"],
+          req.url,
+          sourceModel,
+          req.headers.authorization,
+          req.headers["x-api-key"],
+          req.headers["anthropic-version"],
+          req.headers["anthropic-beta"],
+        ])
+      )
+      .update(wire.slice(0, end))
+      .digest("hex");
 
-  if (stream) return {
-    wire,
-    remember(message) {
-      const id = key();
-      interrupted.delete(id);
-      if (interrupted.size >= MAX_ENTRIES) interrupted.delete(interrupted.keys().next().value);
-      interrupted.set(id, { message, cap, until: performance.now() + RETENTION_MS });
-    },
-  };
+  if (stream)
+    return {
+      wire,
+      remember(message, code = "agent_bridge_no_progress", statusCode = 504) {
+        const id = key();
+        interrupted.delete(id);
+        if (interrupted.size >= MAX_ENTRIES) interrupted.delete(interrupted.keys().next().value);
+        interrupted.set(id, {
+          message,
+          code,
+          statusCode,
+          cap,
+          until: performance.now() + RETENTION_MS,
+        });
+      },
+    };
 
   if (interrupted.size) {
     const now = performance.now();
@@ -49,7 +66,9 @@ function prepare(body, wireStream, req, sourceModel) {
       if (receipt && cap <= receipt.cap) {
         interrupted.delete(id);
         throw Object.assign(new Error(receipt.message), {
-          code: "agent_bridge_no_progress", statusCode: 504, retryable: false,
+          code: receipt.code,
+          statusCode: receipt.statusCode,
+          retryable: false,
         });
       }
     }

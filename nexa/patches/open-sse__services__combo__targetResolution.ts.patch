@@ -1,0 +1,14 @@
+diff --git a/open-sse/services/combo/targetResolution.ts b/open-sse/services/combo/targetResolution.ts
+index 73608115e79efe050d8189f43d430f2fdce4835c..611204349cd36f1413c1d8103d1e059b3f91d2b3 100644
+--- a/open-sse/services/combo/targetResolution.ts
++++ b/open-sse/services/combo/targetResolution.ts
+@@ -432,7 +432,8 @@ async function dispatchSmartPipeline(
+       body,
+       combo,
+       availableModels,
+-      handleChatCore: deps.handleSingleModelWithTimeout,
++      handleChatCore: (stageBody, model) =>
++        deps.handleSingleModelWithTimeout(stageBody, model ?? availableModels[0]),
+       log: {
+         info: log.info,
+         warn: log.warn,

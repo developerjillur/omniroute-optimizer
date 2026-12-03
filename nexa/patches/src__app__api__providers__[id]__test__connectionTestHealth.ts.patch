@@ -1,0 +1,68 @@
+diff --git a/src/app/api/providers/[id]/test/connectionTestHealth.ts b/src/app/api/providers/[id]/test/connectionTestHealth.ts
+index 59d6f75ce4861110541173c28a7c59ef0cf5ee3f..9262c454e64beaa270fdfb86cf2c4732acad1d48 100644
+--- a/src/app/api/providers/[id]/test/connectionTestHealth.ts
++++ b/src/app/api/providers/[id]/test/connectionTestHealth.ts
+@@ -1,4 +1,5 @@
+ import { setCredentialHealth } from "@/lib/credentialHealth/cache";
++import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
+ import { recoverKeyHealth } from "@omniroute/open-sse/services/apiKeyRotator.ts";
+ import { isPassiveCodex } from "@omniroute/open-sse/services/tokenRefresh.ts";
+ import { applyDetectedControlUpdate, type ApiKeyValidationResult } from "./apiKeyTestResult";
+@@ -56,40 +57,44 @@ export async function persistConnectionTestHealth({
+   const isTerminalFailure =
+     !result.valid &&
+     terminalTestStatuses.has(String(diagnosis.code ?? diagnosis.type ?? "").toLowerCase());
++  const current = { ...connection, ...latest };
++  const retryAt = Date.parse(now) + 30_000;
++  const transient = diagnosis.type === "network_error" || diagnosis.type === "upstream_unavailable";
++  const keepHealth = result.valid || (transient && cooldownUntilMs(current.rateLimitedUntil) > retryAt);
+   const updateData: Record<string, unknown> = {
+     testStatus:
+       provider === "chatgpt" && !result.valid && diagnosis.code === "expired"
+         ? "expired"
+         : clearErrorState
+           ? "active"
+-          : result.valid
+-            ? connection.testStatus
++          : keepHealth
++            ? current.testStatus
+             : "error",
+     ...(result.valid && !operatorDisabled ? { isActive: true } : {}),
+-    lastError: clearErrorState ? null : result.valid ? connection.lastError : result.error,
+-    lastErrorAt: clearErrorState ? null : result.valid ? connection.lastErrorAt : now,
++    lastError: clearErrorState ? null : keepHealth ? current.lastError : result.error,
++    lastErrorAt: clearErrorState ? null : keepHealth ? current.lastErrorAt : now,
+     lastTested: now,
+     lastErrorType: clearErrorState
+       ? null
+-      : result.valid
+-        ? connection.lastErrorType
++      : keepHealth
++        ? current.lastErrorType
+         : diagnosis.type,
+     lastErrorSource: clearErrorState
+       ? null
+-      : result.valid
+-        ? connection.lastErrorSource
++      : keepHealth
++        ? current.lastErrorSource
+         : diagnosis.source,
+     errorCode: clearErrorState
+       ? null
+-      : result.valid
+-        ? connection.errorCode
++      : keepHealth
++        ? current.errorCode
+         : diagnosis.code || result.statusCode || null,
+     rateLimitedUntil:
+       clearErrorState || (provider === "chatgpt" && !result.valid && diagnosis.code === "expired")
+         ? null
+-        : isTerminalFailure || result.valid
+-          ? connection.rateLimitedUntil || null
+-          : new Date(Date.now() + 30_000).toISOString(),
++        : isTerminalFailure || keepHealth
++          ? current.rateLimitedUntil || null
++          : new Date(retryAt).toISOString(),
+   };
+   if (clearErrorState) updateData.backoffLevel = 0;
+   if (result.valid && (connection.apiKey || connection.accessToken)) {

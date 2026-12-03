@@ -1,0 +1,35 @@
+diff --git a/src/lib/db/probeUtils.ts b/src/lib/db/probeUtils.ts
+index 3b7f936479fdc9ab724666f3366cdac688699b10..f40eea22d6697135ebf2fe40ec4db15ecf567863 100644
+--- a/src/lib/db/probeUtils.ts
++++ b/src/lib/db/probeUtils.ts
+@@ -91,14 +91,7 @@ function syncSleep(ms: number): void {
+ /**
+  * Type for openSqliteDatabase callback — avoids importing the full SQLite adapter type.
+  */
+-type OpenDbFn = (
+-  filePath: string,
+-  options?: Record<string, unknown>
+-) => {
+-  driver: string;
+-  open: boolean;
+-  close(): void;
+-};
++type OpenDbFn<Adapter> = (filePath: string, options?: Record<string, unknown>) => Adapter;
+
+ /**
+  * Retries opening a SQLite database probe when the initial attempt fails with
+@@ -111,11 +104,11 @@ type OpenDbFn = (
+  *          failed (NOT proof of corruption), "readonly" for SQLITE_READONLY (not
+  *          retried, not corruption), "not_transient" for genuine/unknown errors.
+  */
+-export function retryProbeIfTransient(
++export function retryProbeIfTransient<Adapter>(
+   sqliteFile: string,
+   probeError: unknown,
+-  openDb: OpenDbFn,
+-  closeDb: (adapter: { driver: string; open: boolean; close(): void } | null | undefined) => void
++  openDb: OpenDbFn<Adapter>,
++  closeDb: (adapter: Adapter) => void
+ ): ProbeRetryResult {
+   const kind = classifyProbeFailure(probeError);
+   if (kind === "readonly") return "readonly";

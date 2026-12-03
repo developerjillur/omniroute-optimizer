@@ -1,8 +1,72 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/AgentBridgePageClient.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/AgentBridgePageClient.tsx
-index b477397099ca93f5daca45226429c8dee0877c2b..ad5d14c4b4877e2a3f31eca025b693db2e43f68b 100644
+index b477397099ca93f5daca45226429c8dee0877c2b..ceccdcf526dd755c050d5caa379a1b49ae6fb8f2 100644
 --- a/src/app/(dashboard)/dashboard/tools/agent-bridge/AgentBridgePageClient.tsx
 +++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/AgentBridgePageClient.tsx
-@@ -124,9 +124,9 @@ export default function AgentBridgePageClient({
+@@ -16,55 +16,14 @@ import { EmptyStateNoProviders } from "./components/EmptyStateNoProviders";
+ import { useAgentBridgeState } from "./hooks/useAgentBridgeState";
+ import { useMitmSudoPrompt, MitmSudoPasswordModal } from "./hooks/useMitmSudoPrompt";
+ import type { MitmTargetView } from "@/mitm/types";
+-import type { MappingRow } from "./components/ModelMappingTable";
+-
+-// ── Types ────────────────────────────────────────────────────────────────────
+-
+-export interface AgentStateEntry {
+-  agent_id: string;
+-  dns_enabled: boolean;
+-  cert_trusted: boolean;
+-  setup_completed: boolean;
+-  last_started_at: string | null;
+-  last_error: string | null;
+-}
+-
+-/** Manual cert-install guide returned when auto-trust isn't possible (containers). */
+-export interface CertManualGuide {
+-  platform: string;
+-  certPath: string;
+-  downloadUrl: string;
+-  steps: string[];
+-}
+-
+-export interface AgentBridgeServerState {
+-  running: boolean;
+-  port: number;
+-  certTrusted: boolean;
+-  upstreamCa: string | null;
+-  lastStartedAt: string | null;
+-  activeConns: number;
+-  interceptedCount: number;
+-  /** Target hostnames are spoofed in /etc/hosts (from getMitmStatus). */
+-  dnsConfigured: boolean;
+-  /** A crash/SIGKILL left system state behind — surfaces the repair banner. */
+-  orphanedStateDetected: boolean;
+-  /** Session-cached sudo password from a prior MITM privileged action. */
+-  hasCachedPassword?: boolean;
+-  /** Server OS requires a sudo password and none is cached (#7836). */
+-  needsSudoPassword?: boolean;
+-  /** Whether the OmniRoute server is running on Windows. */
+-  isWin?: boolean;
+-}
+-
+-export type AgentMappingsMap = Record<string, MappingRow[]>;
+-
+-export interface AgentBridgePageData {
+-  serverState: AgentBridgeServerState;
+-  agentStates: AgentStateEntry[];
+-  bypassPatterns: string[];
+-  mappings: AgentMappingsMap;
+-}
++import type { AgentBridgePageData, CertManualGuide, MappingRow } from "./types";
++export type {
++  AgentBridgePageData,
++  AgentBridgeServerState,
++  AgentMappingsMap,
++  AgentStateEntry,
++  CertManualGuide,
++} from "./types";
+
+ interface AgentBridgePageClientProps {
+   initialData: AgentBridgePageData;
+@@ -124,9 +83,9 @@ export default function AgentBridgePageClient({
    const handleServerAction = useCallback(
      async (action: "start" | "stop" | "restart" | "trust-cert" | "regenerate-cert") => {
        setActionError(null);

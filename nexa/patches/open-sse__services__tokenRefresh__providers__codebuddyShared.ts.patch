@@ -1,0 +1,18 @@
+diff --git a/open-sse/services/tokenRefresh/providers/codebuddyShared.ts b/open-sse/services/tokenRefresh/providers/codebuddyShared.ts
+index be62b34af81c640ca67d7583b9728c4f75523772..3bef94d1c993cf7eb32802f5e2cef2832c3d6a87 100644
+--- a/open-sse/services/tokenRefresh/providers/codebuddyShared.ts
++++ b/open-sse/services/tokenRefresh/providers/codebuddyShared.ts
+@@ -1,3 +1,4 @@
++import { thrownMessage } from "../../../utils/thrownMessage.ts";
+ // Extracted from open-sse/services/tokenRefresh.ts — see ../shared.ts for
+ // provenance notes (ported idea from KooshaPari's PR #7338, redone on tip).
+ import { runWithProxyContext } from "../../../utils/proxyFetch.ts";
+@@ -69,7 +70,7 @@ export async function refreshCodebuddyToken(
+   } catch (error) {
+     log?.error?.(
+       "TOKEN_REFRESH",
+-      `Network error refreshing ${realmLabel} token: ${error?.message}`
++      `Network error refreshing ${realmLabel} token: ${thrownMessage(error) ?? String(error)}`
+     );
+     return null;
+   }

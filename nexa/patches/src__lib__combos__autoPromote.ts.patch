@@ -1,0 +1,22 @@
+diff --git a/src/lib/combos/autoPromote.ts b/src/lib/combos/autoPromote.ts
+index 2aad0652c6e8c72b8b30fbadb6976af80eedec8f..322273efd47b8de16abf62f3000a2357afd0487f 100644
+--- a/src/lib/combos/autoPromote.ts
++++ b/src/lib/combos/autoPromote.ts
+@@ -13,8 +13,6 @@
+  * (winner already first, winner absent, or empty list).
+  */
+
+-type StepLike = { kind?: unknown; model?: unknown } | string;
+-
+ /** Extract the model id from a step entry (object or bare string). */
+ export function comboStepModelId(step: unknown): string | null {
+   if (typeof step === "string") return step.trim().length > 0 ? step : null;
+@@ -31,7 +29,7 @@ export function comboStepModelId(step: unknown): string | null {
+  *
+  * Pure: never mutates the input array or its entries.
+  */
+-export function promoteModelToFront<T extends StepLike>(
++export function promoteModelToFront<T>(
+   models: readonly T[] | null | undefined,
+   winningModel: string | null | undefined
+ ): T[] | null {

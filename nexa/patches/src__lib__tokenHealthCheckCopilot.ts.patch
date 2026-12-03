@@ -1,0 +1,15 @@
+diff --git a/src/lib/tokenHealthCheckCopilot.ts b/src/lib/tokenHealthCheckCopilot.ts
+index 20cacedb92303ed59201d3659b93b465ab87b968..fe52ba5d154b33d6cca514c9549584cad118a191 100644
+--- a/src/lib/tokenHealthCheckCopilot.ts
++++ b/src/lib/tokenHealthCheckCopilot.ts
+@@ -1,2 +1,3 @@
++import { thrownMessage } from "@omniroute/open-sse/utils/thrownMessage.ts";
+ /**
+  * GitHub Copilot sub-token refresh helper for the proactive token health check.
+@@ -89,5 +90,5 @@ export async function refreshGithubCopilotSubTokenIfNeeded(params: {
+     }
+   } catch (copilotErr) {
+-    logError(`${logPrefix} Error refreshing Copilot sub-token:`, copilotErr?.message || copilotErr);
++    logError(`${logPrefix} Error refreshing Copilot sub-token:`, thrownMessage(copilotErr) || copilotErr);
+   }
+ }

@@ -1,5 +1,5 @@
 diff --git a/open-sse/utils/usageEstimation.ts b/open-sse/utils/usageEstimation.ts
-index 9a4ddccbfd4db7464bab2be4d2c9892b30181bec..f77f4345a047c189c218307504a9ecd4f4dd9529 100644
+index 9a4ddccbfd4db7464bab2be4d2c9892b30181bec..f8d97486b3059d175c2d6890f89af23a493a1cd0 100644
 --- a/open-sse/utils/usageEstimation.ts
 +++ b/open-sse/utils/usageEstimation.ts
 @@ -1,3 +1,8 @@
@@ -10,10 +10,45 @@ index 9a4ddccbfd4db7464bab2be4d2c9892b30181bec..f77f4345a047c189c218307504a9ecd4
 +
  // Heuristic token estimation constants
  const CHARS_PER_TOKEN_SCHEMA = 6; // ~6 chars/token for JSON schemas (more verbose per token)
- 
-@@ -45,21 +50,23 @@ export function estimateInputTokens(body: unknown) {
+
+@@ -15,23 +20,18 @@ const CHARS_PER_TOKEN_SCHEMA = 6; // ~6 chars/token for JSON schemas (more verbo
+ function estimateTokenCount(text: unknown) {
+   if (!text || typeof text !== "string") return 0;
+
+-  // Count CJK ideographs separately — each is roughly 1 token
+-  const cjkMatches = text.match(/[\u3000-\u9fff\uf900-\ufaff\u{20000}-\u{2fa1f}]/gu);
+-  const cjkCount = cjkMatches ? cjkMatches.length : 0;
+-
+-  // Remove CJK chars for the remaining estimation
+-  const nonCJK = text.replace(/[\u3000-\u9fff\uf900-\ufaff]/g, " ");
+-
+-  // Split on token boundaries: whitespace, punctuation, camelCase transitions
+-  const tokens = nonCJK
+-    .split(/(\s+|[^\w\s]|(?<=[a-z])(?=[A-Z]))/)
+-    .filter((t) => t && t.trim().length > 0);
+-
+-  // Apply sub-word correction: BPE tokenizers often split long words
+-  // into sub-word pieces, so raw token count underestimates slightly
+-  const estimatedNonCJK = Math.ceil(tokens.length * 1.3);
++  // Count the same boundaries without materializing one string (and an array
++  // slot) per word, punctuation mark, or ideograph in a long conversation.
++  const wordsAndPunctuation = countMatches(text, /\w+|[^\w\s\u3000-\u9fff\uf900-\ufaff]/g);
++  const camelCaseBreaks = countMatches(text, /[a-z](?=[A-Z])/g);
++  const cjk = countMatches(text, /[\u3000-\u9fff\uf900-\ufaff\u{20000}-\u{2fa1f}]/gu);
++  return cjk + Math.ceil((wordsAndPunctuation + camelCaseBreaks) * 1.3);
++}
+
+-  return cjkCount + estimatedNonCJK;
++function countMatches(text: string, pattern: RegExp): number {
++  let count = 0;
++  while (pattern.test(text)) count++;
++  return count;
+ }
+
+ /**
+@@ -45,21 +45,23 @@ export function estimateInputTokens(body: unknown) {
    const record = body as Record<string, unknown>;
- 
+
    try {
 -    let toolTokens = 0;
 -    let messageTokens = 0;

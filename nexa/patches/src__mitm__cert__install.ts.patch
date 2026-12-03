@@ -1,0 +1,51 @@
+diff --git a/src/mitm/cert/install.ts b/src/mitm/cert/install.ts
+index 2033ad8df08737599a7221ce44a0ab3eaeda07f0..abf65da20b7748528485434202cf30d5309ea754 100644
+--- a/src/mitm/cert/install.ts
++++ b/src/mitm/cert/install.ts
+@@ -116,9 +116,9 @@ function getCertFingerprint(certPath: string): string {
+ /**
+  * Check if certificate is already installed in system store
+  */
+-export async function checkCertInstalled(certPath: string): Promise<boolean> {
+-  if (IS_WIN) return checkCertInstalledWindows(certPath);
+-  if (IS_MAC) return checkCertInstalledMac(certPath);
++export async function checkCertInstalled(certPath: string, timeout?: number): Promise<boolean> {
++  if (IS_WIN) return checkCertInstalledWindows(certPath, timeout);
++  if (IS_MAC) return checkCertInstalledMac(certPath, timeout);
+   return checkCertInstalledLinux(certPath);
+ }
+
+@@ -135,15 +135,14 @@ export function macCertOutputHasFingerprint(securityOutput: string, fingerprint:
+   return normalize(securityOutput).includes(normalize(fingerprint));
+ }
+
+-async function checkCertInstalledMac(certPath: string): Promise<boolean> {
++async function checkCertInstalledMac(certPath: string, timeout?: number): Promise<boolean> {
+   try {
+     const fingerprint = getCertFingerprint(certPath);
+-    const output = await execFileText("security", [
+-      "find-certificate",
+-      "-a",
+-      "-Z",
+-      "/Library/Keychains/System.keychain",
+-    ]);
++    const output = await execFileText(
++      "security",
++      ["find-certificate", "-a", "-Z", "/Library/Keychains/System.keychain"],
++      timeout
++    );
+     return macCertOutputHasFingerprint(output, fingerprint);
+   } catch {
+     return false;
+@@ -177,9 +176,9 @@ export function certutilThumbprint(certPath: string): string {
+   return getCertFingerprint(certPath).replace(/:/g, "");
+ }
+
+-async function checkCertInstalledWindows(certPath: string): Promise<boolean> {
++async function checkCertInstalledWindows(certPath: string, timeout?: number): Promise<boolean> {
+   try {
+-    await execFileText("certutil", ["-store", "Root", certutilThumbprint(certPath)]);
++    await execFileText("certutil", ["-store", "Root", certutilThumbprint(certPath)], timeout);
+     return true;
+   } catch {
+     return false;

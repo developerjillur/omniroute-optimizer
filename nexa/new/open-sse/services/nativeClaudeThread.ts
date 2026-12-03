@@ -70,27 +70,6 @@ export function nativeClaudeThreadBeta(
   return flags.join(",");
 }
 
-function rootMessageIdPrefix(text: string): string | null {
-  let depth = 0;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === "{" || ch === "[") depth++;
-    else if (ch === "}" || ch === "]") depth--;
-    else if (ch === '"') {
-      const start = i++;
-      for (; i < text.length; i++) {
-        if (text[i] === "\\") i++;
-        else if (text[i] === '"') break;
-      }
-      if (i >= text.length) return null;
-      if (depth !== 1 || text.slice(start, i + 1) !== '"id"') continue;
-      const value = text.slice(i + 1).match(/^\s*:\s*"(msg_[A-Za-z0-9_-]{1,200})"\s*[,}]/);
-      if (value) return value[1];
-    }
-  }
-  return null;
-}
-
 /** Commit ownership after a complete response, without retaining the transcript. */
 export function observeNativeClaudeThreadResponse(
   response: Response,
@@ -109,6 +88,9 @@ export function observeNativeClaudeThreadResponse(
   let jsonEscape = false;
   let jsonStarted = false;
   let jsonInvalid = false;
+  let rootField: "key" | "idColon" | "idValue" | "afterId" | "other" = "other";
+  let tokenKind: "key" | "id" | null = null;
+  let token: string | null = null;
   const commit = () => {
     if (done || !candidate) return;
     done = true;
@@ -147,14 +129,54 @@ export function observeNativeClaudeThreadResponse(
         const decoded = decoder.decode(chunk, { stream: true });
         seenBytes += chunk.byteLength;
         if (!sse) {
-          if (pending.length < 64 * 1024) pending += decoded.slice(0, 64 * 1024 - pending.length);
-          if (!candidate) candidate = rootMessageIdPrefix(pending);
+          // Small replies can be parsed in full at EOF. For large replies, keep
+          // only a top-level key or ID while scanning structure across chunks.
+          if (seenBytes <= 64 * 1024) pending += decoded;
+          else pending = "";
           for (const ch of decoded) {
             if (jsonString) {
+              if (token !== null) {
+                // Allow the JSON-escaped spelling of "id" and every ID character.
+                token = token.length < (tokenKind === "key" ? 14 : 1232) ? token + ch : null;
+              }
               if (jsonEscape) jsonEscape = false;
               else if (ch === "\\") jsonEscape = true;
-              else if (ch === '"') jsonString = false;
+              else if (ch === '"') {
+                jsonString = false;
+                if (token !== null) {
+                  try {
+                    const value: unknown = JSON.parse(token);
+                    if (tokenKind === "key" && value === "id") rootField = "idColon";
+                    else if (
+                      tokenKind === "id" &&
+                      typeof value === "string" &&
+                      /^msg_[A-Za-z0-9_-]{1,200}$/.test(value)
+                    )
+                      candidate = value;
+                  } catch {
+                    jsonInvalid = true;
+                  }
+                }
+                if (tokenKind === "id") rootField = "afterId";
+                tokenKind = null;
+                token = null;
+              }
               continue;
+            }
+            if (jsonDepth === 0 && ch === "{") rootField = "key";
+            if (jsonDepth === 1 && !/\s/.test(ch)) {
+              const previous = rootField;
+              rootField = "other";
+              if (previous === "afterId" && ch !== "," && ch !== "}") jsonInvalid = true;
+              if (ch === ",") rootField = "key";
+              else if (ch === ":" && previous === "idColon") rootField = "idValue";
+              else {
+                if (previous === "idValue") candidate = null;
+                if (ch === '"') {
+                  tokenKind = previous === "key" ? "key" : previous === "idValue" ? "id" : null;
+                  if (tokenKind) token = '"';
+                }
+              }
             }
             if (!jsonStarted && !/\s/.test(ch)) {
               jsonStarted = true;
@@ -189,8 +211,10 @@ export function observeNativeClaudeThreadResponse(
             /* Keep forwarding malformed or non-JSON frames. */
           }
         }
-        if (pending.length > 64 * 1024) {
-          pending = "";
+        if (droppingFrame || pending.length > 64 * 1024) {
+          // The blank line can span the discarded frame and the next network chunk.
+          // After normalizing complete CRLF pairs, at most LF + CR must be retained.
+          pending = pending.slice(-2);
           droppingFrame = true;
         }
       },
@@ -198,6 +222,7 @@ export function observeNativeClaudeThreadResponse(
         if (sse || done || jsonInvalid || jsonString || jsonDepth !== 0 || !jsonStarted) return;
         if (seenBytes <= 64 * 1024) {
           try {
+            candidate = null;
             note(JSON.parse(pending));
           } catch {
             return;

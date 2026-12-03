@@ -1,0 +1,43 @@
+diff --git a/tests/integration/traffic-inspector-internal-ingest.test.ts b/tests/integration/traffic-inspector-internal-ingest.test.ts
+index 8690993d38bc8bde677a19a8930f3b4030dba2fe..ff37f2a875ff6178f95eb073817e821f524f8302 100644
+--- a/tests/integration/traffic-inspector-internal-ingest.test.ts
++++ b/tests/integration/traffic-inspector-internal-ingest.test.ts
+@@ -141,3 +141,38 @@ test("ingest: multiple pushes accumulate in buffer", async () => {
+   }
+   assert.equal(globalTrafficBuffer.size(), 3);
+ });
++
++test("a Bridge completion updates one capture, retaining the target and the user's annotation", async () => {
++  const started = minimalEntry({
++    status: "in-flight",
++    sourceModel: "claude-opus-5",
++    mappedModel: "agy/gemini-4-carbon-high",
++  });
++  const terminal = { ...started, status: 502, upstreamLatencyMs: 120000 };
++  const kinds: string[] = [];
++  const off = globalTrafficBuffer.subscribe((event) => kinds.push(event.type));
++  const send = (entry: Record<string, unknown>) =>
++    ingestRoute.POST(makeIngestRequest(VALID_TOKEN, entry));
++  try {
++    assert.equal((await send(started)).status, 200);
++    const prior = globalTrafficBuffer.get(String(started.id))!;
++    globalTrafficBuffer.update(prior.id, { ...prior, annotation: "note" });
++    assert.equal((await send(terminal)).status, 200);
++    assert.equal((await send(started)).status, 200);
++    assert.equal((await send(terminal)).status, 200);
++    assert.equal((await send({ ...started, path: "/other" })).status, 409);
++    const [last] = globalTrafficBuffer.list();
++    assert.equal(globalTrafficBuffer.size(), 1);
++    assert.equal(last.status, 502);
++    assert.equal(last.annotation, "note");
++    assert.equal(last.mappedModel, "agy/gemini-4-carbon-high");
++    assert.deepEqual(kinds, ["snapshot", "new", "update", "update"]);
++    globalTrafficBuffer.clear();
++    assert.equal((await send(terminal)).status, 200);
++    assert.equal((await send(started)).status, 200);
++    assert.equal(globalTrafficBuffer.list()[0].status, 502);
++    assert.equal(globalTrafficBuffer.size(), 1);
++  } finally {
++    off();
++  }
++});

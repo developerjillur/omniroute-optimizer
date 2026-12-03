@@ -1,0 +1,34 @@
+diff --git a/bin/cli/sqlite.mjs b/bin/cli/sqlite.mjs
+index 982fef3520afbf00c5b48bc4d0bb83e2a62d49ac..76ecb8942858a37b15a4bbe0880a4598eab0f963 100644
+--- a/bin/cli/sqlite.mjs
++++ b/bin/cli/sqlite.mjs
+@@ -1,4 +1,5 @@
+ import fs from "node:fs";
++import { backupWithSqliteShell } from "../../src/lib/db/adapters/fileSnapshot.mjs";
+ import { resolveDataDir, resolveStoragePath } from "./data-dir.mjs";
+ import { ensureProviderSchema } from "./provider-store.mjs";
+ import { ensureSettingsSchema, hashManagementPassword, updateSettings } from "./settings-store.mjs";
+@@ -166,14 +167,19 @@ export async function backupSqliteFile(sourcePath, destPath) {
+   const db = await openSqliteDatabase(sourcePath, { readonly: true });
+   try {
+     if (typeof db.backup === "function") {
++      // The CLI opens a dedicated read-only handle. Pin its WAL snapshot so
++      // a commit on a serving connection cannot restart every incremental
++      // backup step. In rollback-journal mode a reader would block writers.
++      if ((!db.driver || db.driver === "better-sqlite3" || db.driver === "node:sqlite") &&
++          db.pragma("journal_mode", { simple: true }) === "wal") {
++        db.exec("BEGIN");
++        db.prepare("SELECT rootpage FROM sqlite_schema LIMIT 1").get();
++      }
+       await db.backup(destPath);
+     } else if (sourcePath === ":memory:" && typeof db.serialize === "function") {
+       fs.writeFileSync(destPath, Buffer.from(db.serialize()));
+     } else {
+-      try {
+-        db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+-      } catch {}
+-      fs.copyFileSync(sourcePath, destPath);
++      await backupWithSqliteShell(sourcePath, destPath, db.pragma("journal_mode", { simple: true }));
+     }
+   } finally {
+     db.close();

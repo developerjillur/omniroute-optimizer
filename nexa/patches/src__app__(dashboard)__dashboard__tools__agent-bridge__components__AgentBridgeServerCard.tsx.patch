@@ -1,0 +1,13 @@
+diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx
+index ea05476594990532097a733e721aa58a2b928901..68d0b6339be5df29bde4b428d0eb02dff846ef17 100644
+--- a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx
++++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx
+@@ -10,7 +10,7 @@ import Icon from "@/shared/components/Icon";
+ import { CertStatusIcon } from "./shared/CertStatusIcon";
+ import { UpstreamCaField } from "./UpstreamCaField";
+ import { BypassListEditor } from "./BypassListEditor";
+-import type { AgentBridgeServerState } from "../AgentBridgePageClient";
++import type { AgentBridgeServerState } from "../types";
+
+ interface AgentBridgeServerCardProps {
+   serverState: AgentBridgeServerState;

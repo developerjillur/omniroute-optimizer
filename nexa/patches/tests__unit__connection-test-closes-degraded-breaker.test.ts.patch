@@ -1,0 +1,29 @@
+diff --git a/tests/unit/connection-test-closes-degraded-breaker.test.ts b/tests/unit/connection-test-closes-degraded-breaker.test.ts
+index 97f50cfa6c35e25819701e30652d0ee3aee5de87..adf13b86f961ac1a98d8766d343b6bae91e9b715 100644
+--- a/tests/unit/connection-test-closes-degraded-breaker.test.ts
++++ b/tests/unit/connection-test-closes-degraded-breaker.test.ts
+@@ -161,3 +161,24 @@ test("a valid test during an active quota cooldown keeps the breaker counts", as
+   assert.equal(breaker.getStatus().state, "DEGRADED");
+   assert.equal(breaker.failureCount, 7);
+ });
++
++test("an account quota recorded during a successful credential probe survives its completion", async () => {
++  const connection = await createConnection("quota-while-probing");
++  const deadline = new Date(Date.now() + 90 * 60_000).toISOString();
++  globalThis.fetch = async () => {
++    await providersDb.updateProviderConnection(connection.id, {
++      rateLimitedUntil: deadline,
++      errorCode: "429",
++      lastError: "Quota exhausted",
++      lastErrorType: "quota_exhausted",
++      testStatus: "unavailable",
++    });
++    return Response.json({ data: [{ id: "fixture-model" }] });
++  };
++  const result = await testSingleConnection(connection.id);
++  assert.equal(result.valid, true);
++  const stored = await providersDb.getProviderConnectionById(connection.id);
++  assert.equal(stored?.rateLimitedUntil, deadline);
++  assert.equal(String(stored?.errorCode), "429");
++  assert.equal(stored?.lastError, "Quota exhausted");
++});

@@ -1,0 +1,17 @@
+diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/ModelMappingTable.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/ModelMappingTable.tsx
+index 764f213d635ad44eb165a122416aebc050944145..bac39b1ab64f8dc14bdc30a1f9857678df35aac1 100644
+--- a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/ModelMappingTable.tsx
++++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/ModelMappingTable.tsx
+@@ -15,10 +15,8 @@ import Icon from "@/shared/components/Icon";
+ import Input from "@/shared/components/Input";
+ import { ModelSelectorModal } from "./ModelSelectorModal";
+
+-export interface MappingRow {
+-  source: string;
+-  target: string;
+-}
++import type { MappingRow } from "../types";
++export type { MappingRow } from "../types";
+
+ interface ModelMappingTableProps {
+   agentId: string;

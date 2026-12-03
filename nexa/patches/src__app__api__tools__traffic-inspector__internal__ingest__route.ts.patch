@@ -1,0 +1,38 @@
+diff --git a/src/app/api/tools/traffic-inspector/internal/ingest/route.ts b/src/app/api/tools/traffic-inspector/internal/ingest/route.ts
+index 885b48ce5ac8f49c1d0c22c882d8a21b76cb22d1..473272eb8d3b8794c8b49a5331db24da7a9eb90e 100644
+--- a/src/app/api/tools/traffic-inspector/internal/ingest/route.ts
++++ b/src/app/api/tools/traffic-inspector/internal/ingest/route.ts
+@@ -125,7 +125,32 @@ export async function POST(request: Request): Promise<Response> {
+       requestBody: data.requestBody != null ? maskSecret(data.requestBody) : null,
+       responseBody: data.responseBody != null ? maskSecret(data.responseBody) : null,
+     };
+-    globalTrafficBuffer.push(req);
++    const previous = req.source === "agent-bridge" ? globalTrafficBuffer.get(req.id) : null;
++    if (!previous) {
++      globalTrafficBuffer.push(req);
++    } else {
++      if (
++        previous.source !== req.source ||
++        previous.timestamp !== req.timestamp ||
++        previous.path !== req.path ||
++        previous.method !== req.method ||
++        previous.host !== req.host
++      ) {
++        return Response.json(
++          buildErrorBody(409, "Capture identity does not match the original request."),
++          { status: 409 }
++        );
++      }
++      // Independent loopback posts can arrive in either order. A late start or
++      // repeated terminal cannot reopen the request or undo a user's annotation.
++      if (previous.status === "in-flight" && req.status !== "in-flight") {
++        globalTrafficBuffer.update(req.id, {
++          ...previous,
++          ...req,
++          annotation: previous.annotation ?? req.annotation,
++        });
++      }
++    }
+     return Response.json({ ok: true, id: req.id }, { status: 200 });
+   } catch (err) {
+     const msg = sanitizeErrorMessage(err);

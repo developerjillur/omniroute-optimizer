@@ -1,0 +1,15 @@
+diff --git a/tests/unit/tiktoken-counter.test.ts b/tests/unit/tiktoken-counter.test.ts
+index 8c726ce35fe45431c1e5fb63fd8494bc907a8bec..9bd2c9978a85c8a061ce12410c218d263f2f479c 100644
+--- a/tests/unit/tiktoken-counter.test.ts
++++ b/tests/unit/tiktoken-counter.test.ts
+@@ -111,3 +111,10 @@ test("ordinary multilingual text keeps the exact count", async () => {
+     assert.equal(countTextTokens(text), exact.encode(text).length, text.slice(0, 30));
+   }
+ });
++
++test("the linear estimate counts non-ASCII UTF-16 units without collecting matches", () => {
++  for (const input of ["a😃漢".repeat(3000), "a".repeat(20000), "\uD800".repeat(9000)]) {
++    const nonAscii = input.match(/[^\x00-\x7F]/g)?.length ?? 0;
++    assert.equal(countTextTokens(input), Math.ceil((input.length - nonAscii) / 4 + nonAscii));
++  }
++});

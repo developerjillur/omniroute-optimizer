@@ -1,0 +1,18 @@
+diff --git a/open-sse/services/combo/resolveAutoStrategy.ts b/open-sse/services/combo/resolveAutoStrategy.ts
+index 00bb4da488f8672d4dfe4f74993429d7850b695a..75e01ef747e23bb3f9e2616c1bce13b748d0bf1f 100644
+--- a/open-sse/services/combo/resolveAutoStrategy.ts
++++ b/open-sse/services/combo/resolveAutoStrategy.ts
+@@ -1,3 +1,4 @@
++import { thrownMessage } from "../../utils/thrownMessage.ts";
+ import {
+   errorResponse,
+   unavailableResponse,
+@@ -535,7 +536,7 @@ export async function resolveAutoStrategyOrder(
+       } catch (err) {
+         log.warn(
+           "COMBO",
+-          `Auto strategy '${routingStrategy}' failed (${err?.message || "unknown"}), falling back to rules`
++          `Auto strategy '${routingStrategy}' failed (${thrownMessage(err) || "unknown"}), falling back to rules`
+         );
+       }
+     }

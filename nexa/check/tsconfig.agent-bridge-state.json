@@ -1,0 +1,24 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "strict": true, "noEmit": true, "incremental": false },
+  "files": [
+    "../../src/app/api/tools/traffic-inspector/events/route.ts",
+    "../../src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts",
+    "../../src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useSessionRecorder.ts",
+    "../../tests/unit/traffic-inspector-event-stream.test.ts",
+    "../../tests/unit/ui/use-traffic-stream.test.tsx",
+    "../../tests/unit/ui/use-session-recorder.test.tsx",
+    "../../src/app/api/tools/agent-bridge/state/route.ts",
+    "../../src/mitm/manager.ts",
+    "../../src/mitm/processLifecycle.ts",
+    "../../src/mitm/cert/install.ts",
+    "../../src/mitm/dns/dnsConfig.ts",
+    "../../src/mitm/systemCommands.ts",
+    "../../src/types/global.d.ts",
+    "../../src/types/sqljs.d.ts",
+    "../../electron/types.d.ts",
+    "../../open-sse/types.d.ts",
+    "../../tests/unit/agent-bridge-state-domain-contract.test.ts"
+  ],
+  "include": ["../../src/app/(dashboard)/dashboard/tools/agent-bridge/**/*"]
+}

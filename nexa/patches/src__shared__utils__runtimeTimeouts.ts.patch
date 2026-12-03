@@ -1,0 +1,24 @@
+diff --git a/src/shared/utils/runtimeTimeouts.ts b/src/shared/utils/runtimeTimeouts.ts
+index 518a77317bb849313589beef4bf797ef20f12960..d676877b7af30040e4c220947d88e6221c2ec37e 100644
+--- a/src/shared/utils/runtimeTimeouts.ts
++++ b/src/shared/utils/runtimeTimeouts.ts
+@@ -249,6 +249,19 @@ export function getUpstreamTimeoutConfig(
+   };
+ }
+
++// A provider count is a preflight with a local fallback. It does not need the
++// generation timeout of a long-running model.
++export function getProviderTokenCountTimeoutMs(
++  transportMs: number,
++  env: EnvSource = process.env
++): number {
++  const countMs = Math.min(
++    MAX_TIMER_TIMEOUT_MS,
++    Math.max(1, readTimeoutMs(env, "COUNT_TOKENS_TIMEOUT_MS", 15_000))
++  );
++  return transportMs > 0 ? Math.min(transportMs, countMs) : countMs;
++}
++
+ export function getStainlessTimeoutSeconds(
+   env: EnvSource = process.env,
+   logger?: TimeoutLogger

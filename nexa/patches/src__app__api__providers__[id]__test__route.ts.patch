@@ -1,8 +1,8 @@
 diff --git a/src/app/api/providers/[id]/test/route.ts b/src/app/api/providers/[id]/test/route.ts
-index cdd5c0473d9b48f7842e30a23360bc4c2356d846..5a20b509a3cec9161a7e1e03fad927e5961220d0 100644
+index cdd5c0473d9b48f7842e30a23360bc4c2356d846..519a6146878747cc9ff0a2619a2b0bb9ecd5811b 100644
 --- a/src/app/api/providers/[id]/test/route.ts
 +++ b/src/app/api/providers/[id]/test/route.ts
-@@ -41,6 +41,10 @@ import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLease
+@@ -41,9 +41,14 @@ import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLease
  import * as apiKeyTestResult from "./apiKeyTestResult";
  import { classifyOAuthProbeInconclusive, OAUTH_TEST_CONFIG } from "./oauthTestConfig";
  import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.ts";
@@ -13,10 +13,64 @@ index cdd5c0473d9b48f7842e30a23360bc4c2356d846..5a20b509a3cec9161a7e1e03fad927e5
  import * as retirement from "@/lib/providers/chatgptWebRetirementResponse";
  import {
    classifyFailure,
-@@ -362,6 +366,13 @@ export function isReactive400Recoverable(args: {
++  connectionProbeLogStatus,
+   isAccountDeactivatedMessage,
+   projectConnectionTestResultForPublicResponse,
+   projectProviderRuntimeForPublicResponse,
+@@ -89,7 +94,7 @@ export async function getProviderRuntimeStatus(
+   }: ConnectionTestOptions & { probe?: typeof getCliRuntimeStatus } = {}
+ ) {
+   const provider = typeof connection?.provider === "string" ? connection.provider : "";
+-  let toolId = CLI_RUNTIME_PROVIDER_MAP[provider];
++  const toolId = CLI_RUNTIME_PROVIDER_MAP[provider];
+
+   // Issue #2247: detect Qoder in OAuth/CLI-flavored mode with a PAT pasted
+   // BEFORE the CLI-runtime early-return below, otherwise the disambiguation
+@@ -111,7 +116,7 @@ export async function getProviderRuntimeStatus(
+   }
+
+   if (provider === "qoder" && connection?.authType !== "apikey") {
+-    toolId = null;
++    return null;
+   }
+   if (!toolId) return null;
+   if (!allowLocalRuntimeProbe) return null;
+@@ -199,11 +204,13 @@ async function refreshOAuthToken(connection: any) {
+         accessToken: refreshed.accessToken,
+       };
+       if (refreshed.refreshToken) update.refreshToken = refreshed.refreshToken;
++      const expiresIn = Number(refreshed.expiresIn);
++      const refreshedUntil = new Date(Date.now() + expiresIn * 1000);
+       if (refreshed.expiresAt) {
+         update.expiresAt = refreshed.expiresAt;
+         update.tokenExpiresAt = refreshed.expiresAt;
+-      } else if (refreshed.expiresIn) {
+-        const expiresAt = new Date(Date.now() + refreshed.expiresIn * 1000).toISOString();
++      } else if (expiresIn > 0 && Number.isFinite(refreshedUntil.getTime())) {
++        const expiresAt = refreshedUntil.toISOString();
+         update.expiresAt = expiresAt;
+         update.tokenExpiresAt = expiresAt;
+       } else if (provider === "muse-code" && refreshed.expiresAt === null) {
+@@ -219,10 +226,12 @@ async function refreshOAuthToken(connection: any) {
+         update.expiresAt = expiresAt;
+         update.tokenExpiresAt = expiresAt;
+       }
+-      if (refreshed.providerSpecificData) {
++      const metadata = refreshed.providerSpecificData;
++      if (metadata && typeof metadata === "object" && !Array.isArray(metadata)) {
++        const previous = connection.providerSpecificData;
+         update.providerSpecificData = {
+-          ...(connection.providerSpecificData || {}),
+-          ...refreshed.providerSpecificData,
++          ...(previous && typeof previous === "object" && !Array.isArray(previous) ? previous : {}),
++          ...metadata,
+         };
+       }
+       await updateProviderConnection(connection.id, update);
+@@ -362,6 +371,13 @@ export function isReactive400Recoverable(args: {
    return !isRotatingProvider;
  }
- 
+
 +function googleTermsTestResult() {
 +  return {
 +    valid: false, refreshed: false, statusCode: 403, error: GOOGLE_TERMS_MESSAGE,
@@ -27,7 +81,7 @@ index cdd5c0473d9b48f7842e30a23360bc4c2356d846..5a20b509a3cec9161a7e1e03fad927e5
  /**
   * Test OAuth connection by calling provider API
   * Auto-refreshes token if expired
-@@ -371,6 +382,10 @@ export async function testOAuthConnection(
+@@ -371,6 +387,10 @@ export async function testOAuthConnection(
    connection: any,
    timeoutMs: number = OAUTH_TEST_TIMEOUT_MS
  ) {
@@ -37,18 +91,51 @@ index cdd5c0473d9b48f7842e30a23360bc4c2356d846..5a20b509a3cec9161a7e1e03fad927e5
 +  const sendProbe = guard?.fetch ?? fetch;
    if (connection.provider === "chatgpt") return testChatGptConnection(connection);
    const config = OAUTH_TEST_CONFIG[connection.provider];
- 
-@@ -509,7 +524,8 @@ export async function testOAuthConnection(
+
+@@ -488,10 +508,14 @@ export async function testOAuthConnection(
+       typeof config.buildProbe === "function"
+         ? await config.buildProbe(connection, accessToken)
+         : null;
++    const staticAuthHeaders = (token: string) => {
++      if (!config.authHeader) throw new Error("Missing OAuth probe authentication header");
++      return { [config.authHeader]: `${config.authPrefix ?? ""}${token}` };
++    };
+     const headers = builtProbe
+       ? builtProbe.headers
+       : {
+-          [config.authHeader]: `${config.authPrefix}${accessToken}`,
++          ...staticAuthHeaders(accessToken),
+           ...config.extraHeaders,
+         };
+
+@@ -500,6 +524,7 @@ export async function testOAuthConnection(
+       : typeof config.getUrl === "function"
+         ? config.getUrl(connection)
+         : config.url;
++    if (!url) throw new Error("Missing OAuth probe URL");
+     const fetchInit: RequestInit = {
+       method: builtProbe?.method ?? config.method,
+       headers,
+@@ -509,7 +534,8 @@ export async function testOAuthConnection(
      // upstream returns 400 (auth ok) instead of 405/415.
      if (config.body && !builtProbe) fetchInit.body = config.body;
      if (builtProbe?.body) fetchInit.body = builtProbe.body;
 -    const res = await fetch(url, fetchInit);
 +    const res = await sendProbe(url, fetchInit);
 +    if (guard?.stopped()) return googleTermsTestResult();
- 
+
      // Some providers (Antigravity family) reject a stale access token with 400
      // instead of 401/403. If the token has not been refreshed yet and the
-@@ -558,7 +574,7 @@ export async function testOAuthConnection(
+@@ -541,7 +567,7 @@ export async function testOAuthConnection(
+           ? (retryProbe.headers as Record<string, string>)
+           : {
+               ...headers,
+-              [config.authHeader]: `${config.authPrefix}${tokens.accessToken}`,
++              ...staticAuthHeaders(tokens.accessToken),
+             };
+         const retryUrl = retryProbe ? retryProbe.url : url;
+         const retryInit: RequestInit = {
+@@ -558,7 +584,7 @@ export async function testOAuthConnection(
          else if (builtProbe?.body) retryInit.body = builtProbe.body;
          let retryRes: Response;
          try {
@@ -57,7 +144,7 @@ index cdd5c0473d9b48f7842e30a23360bc4c2356d846..5a20b509a3cec9161a7e1e03fad927e5
          } catch {
            // Network failure on the retry: the refresh itself succeeded and
            // is persisted — report it as a (recoverable) upstream error with
-@@ -573,6 +589,7 @@ export async function testOAuthConnection(
+@@ -573,6 +599,7 @@ export async function testOAuthConnection(
              diagnosis: classifyFailure({ error, statusCode: 502 }),
            };
          }
@@ -65,7 +152,7 @@ index cdd5c0473d9b48f7842e30a23360bc4c2356d846..5a20b509a3cec9161a7e1e03fad927e5
          // An inconclusive retry result keeps the inconclusive semantics of
          // the main probe path (warning + valid), not a bare "ok".
          const retryInconclusive =
-@@ -682,6 +699,7 @@ export async function testOAuthConnection(
+@@ -682,6 +709,7 @@ export async function testOAuthConnection(
          error: null,
          refreshed,
          newTokens,
@@ -73,17 +160,24 @@ index cdd5c0473d9b48f7842e30a23360bc4c2356d846..5a20b509a3cec9161a7e1e03fad927e5
          diagnosis: makeDiagnosis("ok", "upstream", null, null),
        };
      }
-@@ -735,7 +753,8 @@ export async function testOAuthConnection(
+@@ -729,13 +757,14 @@ export async function testOAuthConnection(
+               }
+             : {
+                 ...headers,
+-                [config.authHeader]: `${config.authPrefix}${tokens.accessToken ?? accessToken}`,
++                ...staticAuthHeaders(tokens.accessToken ?? accessToken),
+               },
+           signal: AbortSignal.timeout(timeoutMs),
          };
          if (builtProbe?.body) retryInit.body = builtProbe.body;
          else if (config.body) retryInit.body = config.body;
 -        const retryRes = await fetch(url, retryInit);
 +        const retryRes = await sendProbe(url, retryInit);
 +        if (guard?.stopped()) return googleTermsTestResult();
- 
+
          const retryInconclusiveBody =
            Array.isArray(config.inconclusiveStatuses) &&
-@@ -888,7 +907,9 @@ export async function testOAuthConnection(
+@@ -888,7 +917,9 @@ export async function testOAuthConnection(
        connection.provider === "gitlab-duo" && res.status === 403
          ? `Access denied: ${sanitizeUpstreamBodyText(bodyText)}`
          : "Access denied";
@@ -94,25 +188,34 @@ index cdd5c0473d9b48f7842e30a23360bc4c2356d846..5a20b509a3cec9161a7e1e03fad927e5
        ? "Egress location blocked by Google (User location is not supported). The Cloud Code API is not offered from this server's proxy exit region — route antigravity/agy through a proxy in a supported region (e.g. US/EU) or use a different provider. This is NOT an account problem."
        : isAccountDeactivatedMessage(bodyText)
          ? "Account deactivated by the provider"
-@@ -985,6 +1006,8 @@ export async function testSingleConnection(
+@@ -985,6 +1016,8 @@ export async function testSingleConnection(
      return { valid: false, error: "Connection not found", diagnosis: null, latencyMs: 0 };
    }
- 
+
 +  if (hasGoogleTermsBlock(connection)) return { ...googleTermsTestResult(), latencyMs: 0 };
 +
    if (await isConnectionUnavailableToAuxiliaryActivity(connectionId)) {
      const error = "Connection test deferred while an exclusive session lease is active";
      return {
-@@ -1011,6 +1034,8 @@ export async function testSingleConnection(
+@@ -1011,6 +1044,8 @@ export async function testSingleConnection(
      };
    }
    retirement.assertProviderAvailable(provider);
 +  const verificationSnapshot = isGoogleCloudAccount(provider)
 +    ? await getGoogleAccountVerificationSnapshot(connectionId) : undefined;
- 
+
    let proxyInfo: any = null;
    try {
-@@ -1147,7 +1172,8 @@ export async function testSingleConnection(
+@@ -1127,7 +1162,7 @@ export async function testSingleConnection(
+   // hard statement and no poller may overrule it. Once it elapses, the next probe
+   // clears it normally.
+   const clearErrorState = shouldClearErrorStateOnValidProbe(
+-    connection as { rateLimitedUntil?: string | null },
++    latest as { rateLimitedUntil?: string | null },
+     result.valid
+   );
+   await persistConnectionTestHealth({
+@@ -1147,7 +1182,8 @@ export async function testSingleConnection(
    // A passing probe means Google lifted the "verify your account" challenge: drop the stored
    // link so the Verify button and the pending-verification filter clear without waiting for
    // the next successful chat request.
@@ -122,7 +225,7 @@ index cdd5c0473d9b48f7842e30a23360bc4c2356d846..5a20b509a3cec9161a7e1e03fad927e5
      await clearAntigravityVerificationUrl(
        provider,
        connectionId,
-@@ -1156,6 +1182,12 @@ export async function testSingleConnection(
+@@ -1156,12 +1192,19 @@ export async function testSingleConnection(
        console.warn("[ConnectionTest] Could not clear the antigravity verification link");
      });
    }
@@ -132,6 +235,31 @@ index cdd5c0473d9b48f7842e30a23360bc4c2356d846..5a20b509a3cec9161a7e1e03fad927e5
 +    Number(result.statusCode) >= 200 && Number(result.statusCode) < 300) {
 +    await setGoogleAccountVerification(connectionId, false, googleVerificationObservedAt(connection), verificationSnapshot);
 +  }
- 
+
    // Sync to cloud if token was refreshed
    if (result.refreshed) {
+     await syncToCloudIfEnabled();
+   }
+
++  const logStatus = connectionProbeLogStatus(result, diagnosis);
+   // Log to Logger tab (call_logs table)
+   try {
+     const hideLogs = await shouldHideLogs();
+@@ -1169,7 +1212,7 @@ export async function testSingleConnection(
+       saveCallLog({
+         method: "POST",
+         path: "/api/providers/test",
+-        status: result.valid ? 200 : result.statusCode || 401,
++        status: logStatus,
+         model: "connection-test",
+         provider,
+         connectionId,
+@@ -1184,7 +1227,7 @@ export async function testSingleConnection(
+   // Log to Proxy tab (proxy_logs table)
+   try {
+     logProxyEvent({
+-      status: result.valid ? "success" : "error",
++      status: result.valid ? "success" : logStatus === 504 || logStatus === 408 ? "timeout" : "error",
+       proxy: proxyInfo?.proxy || null,
+       level: proxyInfo?.level || "provider-test",
+       levelId: proxyInfo?.levelId || null,

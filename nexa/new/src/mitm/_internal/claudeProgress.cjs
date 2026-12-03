@@ -2,18 +2,35 @@
 
 // Limit the wait for model work, independently of transport heartbeat traffic.
 const configured = Number(process.env.MITM_CLAUDE_PROGRESS_TIMEOUT_MS);
-const timeoutMs =
-  Number.isSafeInteger(configured) &&
-  configured >= 1000 &&
-  configured <= 1_290_000
-    ? configured
-    : 120_000;
+const operatorTimeout =
+  Number.isSafeInteger(configured) && configured >= 1000 && configured <= 1_290_000;
+const timeoutMs = operatorTimeout ? configured : 120_000;
 
-function watchProgress(controller) {
+// Deliberate, high-effort routes may emit a valid start well before their first
+// output. Only that envelope can unlock this one-time allowance. A silent router
+// and streams sending only pings retain the short default.
+function firstOutputBudgetMs(body) {
+  if (operatorTimeout) return timeoutMs;
+  const suffix = /[-_](xhigh|high|max)$/i.exec(String(body?.model || ""));
+  const effort = String(
+    body?.reasoningEffortOverride ||
+      suffix?.[1] ||
+      body?.reasoning?.effort ||
+      body?.reasoning_effort ||
+      body?.output_config?.effort ||
+      ""
+  ).toLowerCase();
+  if (["xhigh", "max"].includes(effort)) return 300_000;
+  return effort === "high" ? 180_000 : timeoutMs;
+}
+
+function watchProgress(controller, firstBudget = timeoutMs) {
   let timer;
   let error;
   let phase = "waiting for router response headers";
-  let remaining = timeoutMs;
+  let windowMs = timeoutMs;
+  let remaining = windowMs;
+  let waitingForStart = true;
   let startedAt;
 
   function resume() {
@@ -22,9 +39,9 @@ function watchProgress(controller) {
     timer = setTimeout(() => {
       error = Object.assign(
         new Error(
-          `Agent Bridge received no model progress for ${timeoutMs / 1000}s while ${phase}. Check the last completed step before retrying.`,
+          `Agent Bridge received no model progress for ${windowMs / 1000}s while ${phase}. Check the last completed step before retrying.`
         ),
-        { code: "agent_bridge_no_progress", statusCode: 504, retryable: false },
+        { code: "agent_bridge_no_progress", statusCode: 504, retryable: false }
       );
       controller.abort(error);
     }, remaining);
@@ -38,7 +55,9 @@ function watchProgress(controller) {
   }
   function progress() {
     pause();
-    remaining = timeoutMs;
+    waitingForStart = false;
+    windowMs = timeoutMs;
+    remaining = windowMs;
     phase = "waiting for the next model output";
     resume();
   }
@@ -47,6 +66,25 @@ function watchProgress(controller) {
     pause,
     resume,
     progress,
+    messageStarted(event) {
+      if (!waitingForStart || event?.type !== "message_start") return;
+      const envelope = event.message;
+      if (
+        envelope?.type !== "message" ||
+        envelope.role !== "assistant" ||
+        typeof envelope.id !== "string" ||
+        !envelope.id ||
+        !Array.isArray(envelope.content)
+      )
+        return;
+      waitingForStart = false;
+      if (firstBudget <= timeoutMs) return;
+      pause();
+      remaining += firstBudget - timeoutMs;
+      windowMs = firstBudget;
+      phase = "waiting for the first output of the accepted high-effort request";
+      resume();
+    },
     headersReceived() {
       phase = "waiting for the first model output";
     },
@@ -61,23 +99,12 @@ function watchProgress(controller) {
 function isModelProgress(event) {
   const block = event?.content_block;
   if (event?.type === "content_block_start") {
-    return Boolean(
-      block?.name ||
-      block?.text ||
-      block?.thinking ||
-      block?.data ||
-      block?.content,
-    );
+    return Boolean(block?.name || block?.text || block?.thinking || block?.data || block?.content);
   }
   if (event?.type === "content_block_delta") {
     const d = event.delta;
     return Boolean(
-      d?.text ||
-      d?.thinking ||
-      d?.partial_json ||
-      d?.signature ||
-      d?.citation ||
-      d?.content,
+      d?.text || d?.thinking || d?.partial_json || d?.signature || d?.citation || d?.content
     );
   }
   return (
@@ -87,4 +114,4 @@ function isModelProgress(event) {
   );
 }
 
-module.exports = { timeoutMs, watchProgress, isModelProgress };
+module.exports = { timeoutMs, firstOutputBudgetMs, watchProgress, isModelProgress };

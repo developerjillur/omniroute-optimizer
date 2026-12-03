@@ -5,7 +5,8 @@ export const dynamic = "force-dynamic";
 
 /** The existing traffic-inspector prefix enforces local access and dashboard authentication. */
 export async function GET(request: Request): Promise<Response> {
-  return new Response(createTrafficEventStream(globalTrafficBuffer, request.signal), {
+  const latestView = new URL(request.url).searchParams.get("view") === "latest";
+  return new Response(createTrafficEventStream(globalTrafficBuffer, request.signal, latestView), {
     headers: {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache, no-transform",

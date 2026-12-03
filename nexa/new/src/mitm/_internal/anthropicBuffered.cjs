@@ -1,4 +1,5 @@
 "use strict";
+const { readFrames } = require("./sseFrames.cjs");
 const { isModelProgress } = require("./claudeProgress.cjs");
 
 function shouldBufferNativeThinking(body, agentId) {
@@ -45,7 +46,6 @@ async function bufferAnthropicMessage(response, { maxBytes = 32 * 1024 * 1024, w
     response.headers.get("content-type") || ""
   );
   let bytes = 0,
-    pending = "",
     message = null,
     terminal = false;
   const finishInput = (index) => {
@@ -93,6 +93,7 @@ async function bufferAnthropicMessage(response, { maxBytes = 32 * 1024 * 1024, w
         !/^msg_[A-Za-z0-9_-]{1,200}$/.test(String(event.message?.id || ""))
       )
         throw failure("The selected model returned an invalid message envelope.");
+      watch?.messageStarted?.(event);
       message = { ...event.message, content: [] };
     } else if (event.type === "message_stop") {
       if (!message) throw failure("The selected model ended before starting a message.");
@@ -137,34 +138,26 @@ async function bufferAnthropicMessage(response, { maxBytes = 32 * 1024 * 1024, w
       openBlocks.delete(event.index);
     }
   };
+  function countBytes(value) {
+    bytes += value.byteLength;
+    if (bytes > maxBytes)
+      throw failure(
+        "The selected model response exceeded the buffered size limit.",
+        "agent_bridge_response_too_large"
+      );
+  }
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bytes += value.byteLength;
-      if (bytes > maxBytes)
-        throw failure(
-          "The selected model response exceeded the buffered size limit.",
-          "agent_bridge_response_too_large"
-        );
-      pending += decoder.decode(value, { stream: true });
-      if (jsonResponse) {
-        if (value.byteLength) watch?.progress();
-        continue;
-      }
-      let boundary;
-      while ((boundary = pending.search(/\r?\n\r?\n/)) >= 0) {
-        const frame = pending.slice(0, boundary);
-        pending = pending.slice(boundary).replace(/^\r?\n\r?\n/, "");
-        inspect(frame);
-        if (terminal) break;
-      }
-      if (terminal) break;
-    }
-    pending += decoder.decode();
     if (jsonResponse) {
+      const chunks = [];
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        countBytes(value);
+        chunks.push(value);
+        if (value.byteLength) watch?.progress();
+      }
       try {
-        message = JSON.parse(pending);
+        message = JSON.parse(decoder.decode(Buffer.concat(chunks, bytes)));
       } catch {
         throw failure("The selected model returned an incomplete JSON message.");
       }
@@ -180,7 +173,10 @@ async function bufferAnthropicMessage(response, { maxBytes = 32 * 1024 * 1024, w
         throw failure("The selected model returned no usable output.");
       return message;
     }
-    if (!terminal && pending.trim()) inspect(pending);
+    for await (const frame of readFrames(reader, true, countBytes)) {
+      inspect(decoder.decode(frame));
+      if (terminal) break;
+    }
     if (!terminal || !message)
       throw failure(
         "The selected model response was interrupted before completion. Retry once; the conversation is preserved."

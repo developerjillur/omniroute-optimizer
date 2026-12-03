@@ -1,0 +1,13 @@
+diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/normalizeState.ts b/src/app/(dashboard)/dashboard/tools/agent-bridge/normalizeState.ts
+index 0988d869b004b583a10abf5fe04d9d10b9158adb..922018b9dce95ec1166cf7e73ccadb6d6dc3e482 100644
+--- a/src/app/(dashboard)/dashboard/tools/agent-bridge/normalizeState.ts
++++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/normalizeState.ts
+@@ -3,7 +3,7 @@ import type {
+   AgentBridgeServerState,
+   AgentStateEntry,
+   AgentMappingsMap,
+-} from "./AgentBridgePageClient";
++} from "./types";
+
+ function defaultServerState(): AgentBridgeServerState {
+   return {

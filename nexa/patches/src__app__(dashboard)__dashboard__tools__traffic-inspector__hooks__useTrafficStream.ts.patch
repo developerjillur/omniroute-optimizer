@@ -1,53 +1,101 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts b/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts
-index ebf5acde4fd30522199ee339839da32e755a0408..e744a1e7e91978459431b74c36c6f039fcd4a811 100644
+index ebf5acde4fd30522199ee339839da32e755a0408..49e00e275867fc337ea08a57bfe961845ed774cf 100644
 --- a/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts
 +++ b/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts
-@@ -5,7 +5,7 @@ import type { InterceptedRequest, ListFilters, WsEvent } from "@/mitm/inspector/
- import { matchesTrafficFilter } from "@/lib/inspector/matchesTrafficFilter";
+@@ -6,5 +6,5 @@ import { matchesTrafficFilter } from "@/lib/inspector/matchesTrafficFilter";
  import type { FiltersState } from "./useTrafficFilters";
- 
+
 -const WS_PATH = "/api/tools/traffic-inspector/ws";
-+const STREAM_PATH = "/api/tools/traffic-inspector/events";
++const STREAM_PATH = "/api/tools/traffic-inspector/events?view=latest";
  const INITIAL_BACKOFF_MS = 500;
  const MAX_BACKOFF_MS = 30_000;
- const BACKOFF_MULTIPLIER = 2;
-@@ -32,7 +32,7 @@ export function useTrafficStream(
-   const [paused, setPaused] = useState(false);
+@@ -33,10 +33,11 @@ export function useTrafficStream(
    const [pendingCount, setPendingCount] = useState(0);
- 
+
 -  const wsRef = useRef<WebSocket | null>(null);
 +  const wsRef = useRef<EventSource | null>(null);
    const backoffRef = useRef(INITIAL_BACKOFF_MS);
    const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
    const mountedRef = useRef(true);
-@@ -56,13 +56,11 @@ export function useTrafficStream(
- 
+   const pausedRef = useRef(false);
+-  const pendingRef = useRef<InterceptedRequest[]>([]);
++  const rowsRef = useRef<InterceptedRequest[]>([]);
++  const displayedAtPause = useRef(new Set<string>());
+   const filtersRef = useRef(filters);
+   // connectRef breaks the circular dep between connect's closure and onclose
+@@ -57,11 +58,9 @@ export function useTrafficStream(
      const connect = () => {
        if (!mountedRef.current) return;
 -      if (wsRef.current && wsRef.current.readyState < WebSocket.CLOSING) {
 +      if (wsRef.current && wsRef.current.readyState < EventSource.CLOSED) {
          wsRef.current.close();
        }
- 
+
 -      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
 -      const url = `${proto}//${window.location.host}${WS_PATH}`;
 -      const ws = new WebSocket(url);
 +      const ws = new EventSource(STREAM_PATH);
        wsRef.current = ws;
- 
-       ws.onopen = () => {
-@@ -105,7 +103,8 @@ export function useTrafficStream(
+
+@@ -81,30 +80,36 @@ export function useTrafficStream(
+         }
+
+-        if (pausedRef.current) {
+-          if (event.type === "new") {
+-            pendingRef.current.push(event.data);
+-            setPendingCount(pendingRef.current.length);
+-          }
+-          if (event.type === "update") {
+-            const idx = pendingRef.current.findIndex((r) => r.id === event.data.id);
+-            if (idx !== -1) pendingRef.current[idx] = event.data;
+-          }
+-          return;
+-        }
+-
++        let rows = rowsRef.current;
+         if (event.type === "snapshot") {
+-          setRequests(event.data.filter(applyFilter));
+-        } else if (event.type === "new") {
+-          if (applyFilter(event.data)) {
+-            setRequests((prev) => [event.data, ...prev].slice(0, 1000));
+-          }
+-        } else if (event.type === "update") {
+-          setRequests((prev) => prev.map((r) => (r.id === event.data.id ? event.data : r)));
++          rows = event.data.filter(applyFilter).slice(-1000).reverse();
+         } else if (event.type === "clear") {
+-          setRequests([]);
++          rows = [];
++        } else {
++          const row = event.data;
++          const index = rows.findIndex((existing) => existing.id === row.id);
++          if (index < 0) {
++            if (!applyFilter(row)) return;
++            rows = [row, ...rows].slice(0, 1000);
++          } else if (applyFilter(row)) {
++            rows = rows.slice();
++            rows[index] = row;
++          } else {
++            rows = rows.filter((existing) => existing.id !== row.id);
++          }
++        }
++        rowsRef.current = rows;
++        if (pausedRef.current) {
++          // The visible table stays frozen. Keep only rows the live table can
++          // actually display when it resumes, including reconnects and clears.
++          setPendingCount(
++            rows.reduce((count, row) => count + Number(!displayedAtPause.current.has(row.id)), 0)
++          );
++        } else {
++          setRequests(rows);
          }
        };
- 
+
 -      ws.onclose = () => {
 +      ws.onerror = () => {
 +        ws.close();
          if (!mountedRef.current) return;
          setConnected(false);
-         const delay = Math.min(backoffRef.current, MAX_BACKOFF_MS);
-@@ -115,10 +114,6 @@ export function useTrafficStream(
-           connectRef.current();
+@@ -116,8 +121,4 @@ export function useTrafficStream(
          }, delay);
        };
 -
@@ -55,5 +103,32 @@ index ebf5acde4fd30522199ee339839da32e755a0408..e744a1e7e91978459431b74c36c6f039
 -        ws.close();
 -      };
      };
- 
-     // Store in ref for reconnect callback
+
+@@ -134,4 +135,5 @@ export function useTrafficStream(
+
+   const pause = useCallback(() => {
++    if (!pausedRef.current) displayedAtPause.current = new Set(rowsRef.current.map((row) => row.id));
+     pausedRef.current = true;
+     setPaused(true);
+@@ -141,15 +143,14 @@ export function useTrafficStream(
+     pausedRef.current = false;
+     setPaused(false);
+-    if (pendingRef.current.length > 0) {
+-      const pending = pendingRef.current.filter(applyFilter);
+-      pendingRef.current = [];
+-      setPendingCount(0);
+-      setRequests((prev) => [...pending, ...prev].slice(0, 1000));
+-    }
++    displayedAtPause.current.clear();
++    setPendingCount(0);
++    rowsRef.current = rowsRef.current.filter(applyFilter);
++    setRequests(rowsRef.current);
+   }, [applyFilter]);
+
+   const clear = useCallback(() => {
++    rowsRef.current = [];
++    displayedAtPause.current.clear();
+     setRequests([]);
+-    pendingRef.current = [];
+     setPendingCount(0);
+   }, []);

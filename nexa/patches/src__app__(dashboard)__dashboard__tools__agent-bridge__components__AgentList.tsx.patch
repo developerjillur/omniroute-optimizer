@@ -1,0 +1,15 @@
+diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentList.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentList.tsx
+index 7d04de3d70573109681452add8fc747a15a6bc1b..fe4ba4c44b0a4d5485bde2c24d86b461d138fbc6 100644
+--- a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentList.tsx
++++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentList.tsx
+@@ -12,8 +12,8 @@ import type {
+   AgentStateEntry,
+   AgentMappingsMap,
+   AgentBridgeServerState,
+-} from "../AgentBridgePageClient";
+-import type { MappingRow } from "./ModelMappingTable";
++  MappingRow,
++} from "../types";
+
+ interface AgentListProps {
+   targets: MitmTargetView[];

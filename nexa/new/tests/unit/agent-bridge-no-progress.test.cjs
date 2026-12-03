@@ -90,6 +90,14 @@ test(
         clearInterval(repeat);
         aborted.add(mode);
       });
+      if (req.url.split("?")[0] === "/v1/messages/count_tokens") {
+        if (mode === "count-headers") return;
+        res.writeHead(200, { "content-type": "application/json" });
+        if (mode === "count-body") res.write('{"input_tokens":');
+        else if (mode === "count-invalid") res.end('{"input_tokens":null}');
+        else res.end('{"input_tokens":37}');
+        return;
+      }
       if (mode === "upstream-504") {
         res.writeHead(504, { "content-type": "application/json" });
         res.end(JSON.stringify({ type: "error", error: { type: "api_error", message: "Upstream timed out" } }));
@@ -141,6 +149,7 @@ test(
           OMNIROUTE_BASE_URL: "http://127.0.0.1:" + routerPort,
           ROUTER_API_KEY: "fixture",
           MITM_CLAUDE_PROGRESS_TIMEOUT_MS: "1000",
+          MITM_COUNT_TOKENS_TIMEOUT_MS: "1000",
           MITM_IDLE_TIMEOUT_MS: "500",
           INSPECTOR_INTERNAL_INGEST_TOKEN: "",
         },
@@ -202,7 +211,7 @@ test(
             port: proxyPort,
             ca,
             servername: "api.anthropic.com",
-            path: "/v1/messages?beta=true",
+            path: mode.startsWith("count-") ? "/v1/messages/count_tokens?beta=true" : "/v1/messages?beta=true",
             method: "POST",
             headers: {
               host: "api.anthropic.com",
@@ -225,6 +234,22 @@ test(
         );
         req.once("close", () => clearTimeout(timer));
         req.end(JSON.stringify(payload));
+      });
+    }
+    await t.test("native counts relay JSON and preserve errors before headers", async () => {
+      const reply = await request("count-ok", false);
+      assert.equal(reply.status, 200);
+      assert.deepEqual(JSON.parse(reply.body), { input_tokens: 37 });
+      const invalid = await request("count-invalid", false);
+      assert.equal(invalid.status, 502);
+      assert.equal(JSON.parse(invalid.body).error.code, "agent_bridge_invalid_token_count");
+    });
+    for (const mode of ["count-headers", "count-body"]) {
+      await t.test(mode + " receives a bounded count error without a partial 200", async () => {
+        const reply = await request(mode, false);
+        assert.equal(reply.status, 504);
+        assert.equal(reply.headers["x-should-retry"], "false");
+        assert.equal(JSON.parse(reply.body).error.code, "agent_bridge_count_timeout");
       });
     }
     await t.test("router deadline reaches the parent without implicit SDK retries", async () => {
@@ -278,7 +303,7 @@ test(
       socket.destroy();
     }
   });
-  for (const mode of ["headers", "heartbeat", "buffered", "partial", "child"])
+  for (const mode of ["headers", "heartbeat", "buffered", "partial", "child", "count-headers", "count-body"])
       assert.ok(aborted.has(mode), mode + " upstream was cancelled");
   },
 );

@@ -58,13 +58,21 @@ async function collect(input, failure = () => {}) {
   return text;
 }
 
-test("recovery only applies to mapped Claude messages on Neon and Carbon", () => {
+test("recovery applies to routed Claude child messages across model families", () => {
   assert.ok(checkpoint());
   assert.equal(recoveryFor("claude-code", "/v1/messages", body), null);
   assert.equal(recoveryFor("claude-code", "/v1/messages", body, "private/path"), null);
   assert.ok(checkpoint({ ...body, model: "agy/gemini-4-carbon-high" }));
+  for (const model of ["codex/gpt-6.1-sol", "openai/gpt-4o", "agy/gemini-4-neon-xhigh", "custom-future/any-chat", "local-combo"]) {
+    const result = checkpoint({ ...body, model });
+    assert.ok(result, model);
+    assert.match(interruptBody(result).error.message, /Write.*tool_a/);
+  }
   for (const args of [
     ["kiro", "/v1/messages", body],
+    ["claude-code", "/v1/messages", { ...body, model: "anthropic/claude-opus-5" }],
+    ["claude-code", "/v1/messages", { ...body, model: "claude-fable-5" }],
+    ["claude-code", "/v1/messages", { ...body, model: "" }],
     ["claude-code", "/v1/messages/count_tokens", body],
     ["claude-code", "/v1/messages", { ...body, model: "cc/claude-fable-5" }],
   ])

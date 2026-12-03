@@ -1,0 +1,33 @@
+diff --git a/tests/unit/db-wal-passive-scheduler.test.ts b/tests/unit/db-wal-passive-scheduler.test.ts
+index 87018dcca837512eeb35d440524ba33982da5ae6..7a1ce60b6f242e3f17bb74857385fdb1e4e17fe1 100644
+--- a/tests/unit/db-wal-passive-scheduler.test.ts
++++ b/tests/unit/db-wal-passive-scheduler.test.ts
+@@ -112,21 +112,13 @@ test("the PASSIVE tick measures the WAL size so the log and the guard reflect re
+
+ test("the size guard restarts the WAL instead of truncating or only warning", () => {
+   const body = fnBody(readSource(WAL_PATH), "startWalPassiveScheduler");
+-  assert.match(body, /walBeforeBytes > guardMaxBytes/);
+-  assert.match(
+-    body,
+-    /runCheckpointNow\(db, "RESTART"/,
+-    "guard breach must RESTART the WAL (issue #13973); TRUNCATE rewrites the mapped wal-index"
+-  );
+-  assert.equal(
+-    body.includes('runCheckpointNow(db, "TRUNCATE"'),
+-    false,
+-    "the size guard must not TRUNCATE a live process"
+-  );
+-  assert.ok(
+-    body.indexOf("walBeforeBytes > guardMaxBytes") < body.indexOf("if (stats.busy)"),
+-    "the guard must be evaluated on busy ticks too (the busy branch must not hide it)"
+-  );
++  const guard = fnBody(readSource(WAL_PATH), "restartLargeActiveWal");
++  const call = "restartLargeActiveWal(db, walBeforeBytes, guardMaxBytes, stats)";
++  assert.ok(body.includes(call), "the tick passes both retained size and frame counts");
++  assert.match(guard, /runCheckpointNow\(db, "RESTART"/);
++  assert.doesNotMatch(body + guard, /runCheckpointNow\(db, "TRUNCATE"/);
++  assert.ok(body.indexOf(call) < body.indexOf("if (stats.busy)"),
++    "maintenance must still account for a busy tick");
+ });
+
+ test("the WAL size guard rejects sub-1MB values that would floor to a 0-byte guard", () => {

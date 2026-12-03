@@ -1,0 +1,61 @@
+diff --git a/tests/unit/messages-count-tokens-key-policy.test.ts b/tests/unit/messages-count-tokens-key-policy.test.ts
+index 9523baa827b4ee280360b6d28f15adfdd421fd61..af7ee31507f98fab3e37ad5f10e448ef5ac75d77 100644
+--- a/tests/unit/messages-count-tokens-key-policy.test.ts
++++ b/tests/unit/messages-count-tokens-key-policy.test.ts
+@@ -34,7 +34,7 @@ async function resetStorage() {
+ }
+
+ async function seedConnection(provider: string, apiKey: string, priority: number) {
+-  return providersDb.createProviderConnection({
++  const connection = await providersDb.createProviderConnection({
+     provider,
+     authType: "apikey",
+     name: `${provider}-${apiKey}`,
+@@ -44,6 +44,8 @@ async function seedConnection(provider: string, apiKey: string, priority: number
+     priority,
+     providerSpecificData: {},
+   });
++  assert.ok(connection, "test provider connection must exist");
++  return connection;
+ }
+
+ async function seedKey(permissions: Record<string, unknown>) {
+@@ -176,3 +178,38 @@ test("count_tokens with an unrestricted key keeps the provider count (unchanged)
+     upstream.restore();
+   }
+ });
++
++test("a silent provider is aborted once and the route returns the same local count", async (t) => {
++  const before = await (await POST(countRequest(null))).json();
++  assert.equal(before.source, "local");
++  await seedConnection("anthropic", "sk-ant-timeout", 1);
++  const previous = process.env.COUNT_TOKENS_TIMEOUT_MS;
++  process.env.COUNT_TOKENS_TIMEOUT_MS = "80";
++  let calls = 0;
++  let aborted = false;
++  t.mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit) => {
++    calls++;
++    const signal = init.signal;
++    assert.ok(signal);
++    return new Promise<Response>((_resolve, reject) => {
++      signal.addEventListener(
++        "abort",
++        () => {
++          aborted = true;
++          reject(signal.reason);
++        },
++        { once: true }
++      );
++    });
++  });
++  try {
++    const response = await POST(countRequest(null));
++    assert.equal(response.status, 200);
++    assert.deepEqual(await response.json(), before);
++    assert.equal(calls, 1);
++    assert.equal(aborted, true);
++  } finally {
++    if (previous === undefined) delete process.env.COUNT_TOKENS_TIMEOUT_MS;
++    else process.env.COUNT_TOKENS_TIMEOUT_MS = previous;
++  }
++});

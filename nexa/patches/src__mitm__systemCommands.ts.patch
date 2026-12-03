@@ -1,0 +1,16 @@
+diff --git a/src/mitm/systemCommands.ts b/src/mitm/systemCommands.ts
+index 9441a3f24168dca576bb224306d66838407307d1..c41245775f123dc14660eae80554ae2f1523c5df 100644
+--- a/src/mitm/systemCommands.ts
++++ b/src/mitm/systemCommands.ts
+@@ -45,9 +45,9 @@ export function isSudoAvailable(): boolean {
+   }
+ }
+
+-export function execFileText(command: string, args: string[]): Promise<string> {
++export function execFileText(command: string, args: string[], timeout?: number): Promise<string> {
+   return new Promise((resolve, reject) => {
+-    execFile(command, args, { encoding: "utf8" }, (error, stdout, stderr) => {
++    execFile(command, args, { encoding: "utf8", timeout }, (error, stdout, stderr) => {
+       if (error) {
+         // Node's execFile already sets error.message to "Command failed: <cmd>"
+         // (for non-zero exit) or "spawn <cmd> ENOENT" (for missing binary).

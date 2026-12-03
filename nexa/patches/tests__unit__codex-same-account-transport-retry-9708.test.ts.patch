@@ -1,0 +1,44 @@
+diff --git a/tests/unit/codex-same-account-transport-retry-9708.test.ts b/tests/unit/codex-same-account-transport-retry-9708.test.ts
+index 3c4c6897ad1e7ea14e85eff81761649f31565d70..e9982f179afca4cb26b916054ada3a5ebe016417 100644
+--- a/tests/unit/codex-same-account-transport-retry-9708.test.ts
++++ b/tests/unit/codex-same-account-transport-retry-9708.test.ts
+@@ -4,6 +4,11 @@ import fs from "node:fs";
+ import os from "node:os";
+ import path from "node:path";
+
++// Transport policy imports database-backed quota settings when the module loads.
++const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-9708-codex-retry-"));
++process.env.DATA_DIR = TEST_DATA_DIR;
++process.env.API_KEY_SECRET ||= "codex-9708-test-secret";
++
+ const {
+   isRetryablePreOutputTransportError,
+   shouldRetrySameAccountTransport,
+@@ -13,10 +18,6 @@ const {
+   SAME_ACCOUNT_TRANSPORT_RETRY_MAX,
+ } = await import("../../src/sse/services/sameAccountTransportRetry.ts");
+
+-const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-9708-codex-retry-"));
+-process.env.DATA_DIR = TEST_DATA_DIR;
+-process.env.API_KEY_SECRET ||= "codex-9708-test-secret";
+-
+ const core = await import("../../src/lib/db/core.ts");
+ const providersDb = await import("../../src/lib/db/providers.ts");
+ const quotaCache = await import("../../src/domain/quotaCache.ts");
+@@ -257,6 +258,8 @@ test("#9708: getProviderCredentials does not report all-quota 429 when a sibling
+     lastErrorType: "server_error",
+   });
+
++  assert.ok(quotaA && typeof quotaA.id === "string");
++  assert.ok(quotaB && typeof quotaB.id === "string");
+   quotaCache.setQuotaCache(quotaA.id, "codex", {
+     session: { remainingPercentage: 0, resetAt },
+   });
+@@ -265,6 +268,7 @@ test("#9708: getProviderCredentials does not report all-quota 429 when a sibling
+   });
+
+   const result = await auth.getProviderCredentials("codex");
++  assert.ok(result && "allRateLimited" in result && "lastErrorCode" in result && "lastError" in result);
+   assert.equal(result.allRateLimited, true);
+   assert.notEqual(result.lastErrorCode, 429);
+   assert.equal(result.lastErrorCode, 503);

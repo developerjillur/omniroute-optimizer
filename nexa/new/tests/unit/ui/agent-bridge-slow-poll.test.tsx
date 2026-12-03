@@ -99,3 +99,42 @@ it("releases a timed-out poll so the following poll can recover", async () => {
     clock.mockRestore();
   }
 });
+
+it("pauses automatic requests in hidden tabs, resumes once visible and refreshes manual diagnostics", async () => {
+  vi.useFakeTimers();
+  const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  try {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        urls.push(url);
+        return { ok: true, json: async () => ({ server: { running: true } }) };
+      })
+    );
+    const { result, unmount } = renderHook(() =>
+      useAgentBridgeState({
+        initialData: normalizeAgentBridgeState({}),
+        pollingInterval: 5000,
+      })
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15000);
+    });
+    expect(urls).toHaveLength(0);
+    visibility.mockReturnValue("visible");
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(urls).toEqual(["/api/tools/agent-bridge/state"]);
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(urls[1]).toBe("/api/tools/agent-bridge/state?refresh=1");
+    unmount();
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(urls).toHaveLength(2);
+  } finally {
+    visibility.mockRestore();
+  }
+});

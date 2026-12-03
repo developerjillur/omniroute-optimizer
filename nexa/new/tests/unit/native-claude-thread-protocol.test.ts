@@ -159,3 +159,69 @@ test("nested and escaped JSON ids never become a thread owner", async () => {
   await observeNativeClaudeThreadResponse(new Response(body), (id) => ids.push(id)).text();
   assert.deepEqual(ids, ["msg_root"]);
 });
+
+test("thread ownership survives a fragmented delimiter after an oversized tool frame", async () => {
+  const start = 'data: {"type":"message_start","message":{"id":"msg_after_tool"}}\n\n';
+  const stop = 'data: {"type":"message_stop"}\n\n';
+  const tool =
+    "data: " +
+    JSON.stringify({
+      type: "content_block_delta",
+      index: 0,
+      delta: { type: "input_json_delta", partial_json: "ক".repeat(70_000) },
+    });
+  for (const [left, right] of [
+    ["\n", "\n"],
+    ["\r", "\n\r\n"],
+    ["\r\n", "\r\n"],
+    ["\r\n\r", "\n"],
+  ]) {
+    for (const completed of [true, false]) {
+      const chunks = [start, tool + left, right + (completed ? stop : "")];
+      const response = new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (const part of chunks) controller.enqueue(new TextEncoder().encode(part));
+            controller.close();
+          },
+        }),
+        { headers: { "content-type": "text/event-stream" } }
+      );
+      const ids: string[] = [];
+      const output = await observeNativeClaudeThreadResponse(response, (id) => ids.push(id)).text();
+      assert.equal(output, chunks.join(""));
+      assert.deepEqual(ids, completed ? ["msg_after_tool"] : []);
+    }
+  }
+});
+
+test("a large buffered turn records only its complete top-level message ID when it arrives last", async () => {
+  const body = JSON.stringify({
+    model: "claude-fable-5-2",
+    content: [{ id: "msg_tool", type: "text", text: "x".repeat(96_000) + '"id":"msg_embedded"' }],
+    unrelated: "id",
+    id: "msg_at_the_tail",
+  });
+  for (const [input, expected] of [
+    [body, ["msg_at_the_tail"]],
+    [body.slice(0, -1), []],
+    [body + "trailing data", []],
+    [body.replace(',"id":"msg_at_the_tail"', ""), []],
+  ] as const) {
+    const ids: string[] = [];
+    const bytes = new TextEncoder().encode(input);
+    let offset = 0;
+    const source = new ReadableStream<Uint8Array>({
+      pull(c) {
+        if (offset >= bytes.length) return c.close();
+        c.enqueue(bytes.subarray(offset, offset + 113));
+        offset += 113;
+      },
+    });
+    assert.equal(
+      await observeNativeClaudeThreadResponse(new Response(source), (id) => ids.push(id)).text(),
+      input
+    );
+    assert.deepEqual(ids, expected);
+  }
+});

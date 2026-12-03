@@ -1,5 +1,5 @@
 diff --git a/src/sse/handlers/chat.ts b/src/sse/handlers/chat.ts
-index 27fea6110b98019d909fb56f6b12472716824146..ba4e8a0ed88772998334268150ca37b7e5809519 100644
+index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e2285dc603a6 100644
 --- a/src/sse/handlers/chat.ts
 +++ b/src/sse/handlers/chat.ts
 @@ -1,5 +1,15 @@
@@ -18,7 +18,15 @@ index 27fea6110b98019d909fb56f6b12472716824146..ba4e8a0ed88772998334268150ca37b7
  import { randomUUID } from "crypto";
  import { resolveChatRequestBody } from "./requestBody";
  import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
-@@ -153,6 +163,9 @@ import {
+@@ -15,6 +25,7 @@ import { isDetailedLoggingEnabled } from "@/lib/db/detailedLogs";
+ import { resolvePreviousResponseState } from "@/lib/db/responsesContinuationStore";
+ import { normalizeResponsesPreviousResponseIdMode } from "@omniroute/open-sse/utils/responsesStatePolicy.ts";
+ import { FORMATS } from "@omniroute/open-sse/translator/formats.ts";
++import { acceptsInlineToolAdditions } from "@omniroute/open-sse/translator/helpers/claudeDeferredTools.ts";
+ import { resolveRoutingModel, RoutingModelOps } from "./resolveRoutingModel";
+ import { resolveApiKeyForcedModel } from "./apiKeyForcedModel";
+ import {
+@@ -153,6 +164,9 @@ import {
    resolveConversationId,
  } from "@omniroute/open-sse/services/conversationTracker.ts";
  import { isRequestShapeError } from "../services/requestShape";
@@ -28,7 +36,33 @@ index 27fea6110b98019d909fb56f6b12472716824146..ba4e8a0ed88772998334268150ca37b7
  import {
    classifyProviderBreakerResult,
    isAntigravityMissingProjectError,
-@@ -1740,6 +1753,31 @@ async function handleSingleModelChat(
+@@ -890,7 +904,7 @@ async function handleChatImplementation(
+     log,
+     method: request.method,
+     model: modelStr,
+-    signal,
++    signal: signal ?? undefined,
+     stream: body?.stream === true,
+     tokenVault: getActiveRequestTokenVault() ?? null,
+   });
+@@ -1179,6 +1193,7 @@ async function handleChatImplementation(
+       if (modelInfo?.errorType === "model_not_found") return "model_not_in_catalog";
+       const provider = comboCheckProvider(modelString, modelInfo, target?.providerId);
+       const resolvedModel = modelInfo.model || modelString;
++      if (!provider) return true;
+       const githubGate = await ghComboGate(comboPreselectedCredentials, provider, resolvedModel);
+       if (githubGate !== null) return githubGate;
+       const restrictions = resolveConnectionRestrictions(apiKeyInfo, target, true);
+@@ -1219,7 +1234,7 @@ async function handleChatImplementation(
+       // OAuth selection must happen atomically with occupancy reservation in the
+       // actual dispatch. Availability preflight may finish well before a combo
+       // target runs, so caching OAuth credentials here would reintroduce a race.
+-      if ("authType" in creds && creds.authType !== "oauth") {
++      if (creds && "authType" in creds && creds.authType !== "oauth") {
+         comboPreselectedCredentials.set(getComboCredentialCacheKey(modelString, target), creds);
+       }
+       return true;
+@@ -1740,6 +1755,38 @@ async function handleSingleModelChat(
    });
    const modelPolicyRejection = await resolvedModelGate([`${provider}/${model}`]);
    if (modelPolicyRejection) return modelPolicyRejection;
@@ -43,8 +77,15 @@ index 27fea6110b98019d909fb56f6b12472716824146..ba4e8a0ed88772998334268150ca37b7
 +    nativeThreadContinuation && provider === "claude"
 +      ? getNativeClaudeThreadOwner(nativeThreadSessionId, body.thread?.previous_message_id)
 +      : null;
-+  const threadReplayMessage =
-+    'No thread state is available for the requested `previous_message_id` on an eligible owning account. Replay the full conversation with `thread: {"type": "create"}` to start a new Thread.';
++  // A translated model cannot own an Anthropic Thread. The native client
++  // interprets 400/unsupported as a stateless replay for this model and session.
++  // 404/not-found asks it to create another server-side Thread.
++  const statelessThreadReplay =
++    nativeThreadContinuation &&
++    !(targetFormat === FORMATS.CLAUDE && acceptsInlineToolAdditions(provider));
++  const threadReplayMessage = statelessThreadReplay
++    ? "Message threads are not supported on this route. Replay the full conversation without a thread, including system instructions and tools."
++    :     'No thread state is available for the requested `previous_message_id` on an eligible owning account. Replay the full conversation with `thread: {"type": "create"}` to start a new Thread.';
 +  const threadReplayResponse = () =>
 +    new Response(
 +      JSON.stringify({
@@ -52,18 +93,18 @@ index 27fea6110b98019d909fb56f6b12472716824146..ba4e8a0ed88772998334268150ca37b7
 +        error: {
 +          type: "invalid_request_error",
 +          message: threadReplayMessage,
-+          details: { error_code: "thread_not_found" },
++          details: { error_code: statelessThreadReplay ? "thread_unsupported_request" : "thread_not_found" },
 +        },
 +      }),
-+      { status: 404, headers: { "Content-Type": "application/json" } }
++      { status: statelessThreadReplay ? 400 : 404, headers: { "Content-Type": "application/json" } }
 +    );
    const forceLiveComboTest = runtimeOptions.forceLiveComboTest === true;
    // #14780: a probe must not leave a conversation on a signed-in account. Decided here,
    // once the target's provider is final, so every probe path and combo target is covered.
-@@ -1768,6 +1806,39 @@ async function handleSingleModelChat(
+@@ -1768,6 +1815,39 @@ async function handleSingleModelChat(
      );
    }
- 
+
 +  if (nativeThreadContinuation) {
 +    // Only the owning Anthropic account has this server-side Thread. Other
 +    // providers need the client's full transcript, system and tools after a model
@@ -100,7 +141,28 @@ index 27fea6110b98019d909fb56f6b12472716824146..ba4e8a0ed88772998334268150ca37b7
    const bypassReason = forceLiveComboTest
      ? "combo live test"
      : hasForcedConnection
-@@ -1898,6 +1969,13 @@ async function handleSingleModelChat(
+@@ -1853,8 +1933,8 @@ async function handleSingleModelChat(
+
+   // 3. Credential retry loop
+   let requestRetryAttempt = 0;
+-  let requestRetryLastError = null;
+-  let requestRetryLastStatus = null;
++  let requestRetryLastError: string | null = null;
++  let requestRetryLastStatus: number | null = null;
+   let requestRetryLastCooldownMs = 0;
+   // Bug #3758: per-request counter bounding the early-close (STREAM_EARLY_EOF)
+   // re-attempt to exactly one for the whole request. Declared outside both retry
+@@ -1882,9 +1962,6 @@ async function handleSingleModelChat(
+   let pendingFallback: { reason: string; previousConnectionId: string } | null = null;
+   let pendingStreamRetryConnectionId: string | null = null;
+   // An intention to rotate is not yet a completed account switch.
+-  const noteAccountFallback = (reason: string, previousConnectionId: string): void => {
+-    pendingFallback = { reason, previousConnectionId };
+-  };
+   const routingTelemetry = () => ({
+     accountFallbacks,
+     accountFallbackReasons,
+@@ -1898,6 +1975,13 @@ async function handleSingleModelChat(
    const occupancySessionKey =
      runtimeOptions.sessionAffinityKey ?? runtimeOptions.sessionId ?? `request:${randomUUID()}`;
    let initialPreselectedCredentials = runtimeOptions.preselectedCredentials;
@@ -114,10 +176,21 @@ index 27fea6110b98019d909fb56f6b12472716824146..ba4e8a0ed88772998334268150ca37b7
    // ANTIGRAVITY_ACCOUNT_LEASE_ENABLED (#10011 re-land): off ⇒ every `agy.*` branch is inert
    // and selection/dispatch behave exactly as before. `attempted` survives a loop restart.
    const agy = agyLease.startAntigravityLeaseRequest(provider, runtimeOptions.correlationId);
-@@ -2007,6 +2085,23 @@ async function handleSingleModelChat(
+@@ -1916,8 +2000,8 @@ async function handleSingleModelChat(
+
+   requestAttemptLoop: while (true) {
+     const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
+-    let lastError = requestRetryLastError;
+-    let lastStatus = requestRetryLastStatus;
++    let lastError: string | null = requestRetryLastError;
++    let lastStatus: number | null = requestRetryLastStatus;
+     let lastCooldownMs = requestRetryLastCooldownMs;
+     let preselectedCredentials = initialPreselectedCredentials;
+     initialPreselectedCredentials = null;
+@@ -2007,6 +2091,23 @@ async function handleSingleModelChat(
        const museUnavailable = museOwner && muse.museOwnerUnavailable(museOwner, credentials);
        if (museUnavailable) return museUnavailable;
- 
+
 +      if (
 +        nativeThreadContinuation &&
 +        (!credentials || credentials.connectionId !== nativeThreadOwner)
@@ -138,7 +211,25 @@ index 27fea6110b98019d909fb56f6b12472716824146..ba4e8a0ed88772998334268150ca37b7
        if (credentials && "leaseUnavailable" in credentials && credentials.leaseUnavailable) {
          excludedConnectionIds.add(agyLease.trackAntigravityLeaseBusy(agy, credentials));
          if (!hasForcedConnection) continue;
-@@ -2481,6 +2576,19 @@ async function handleSingleModelChat(
+@@ -2217,7 +2318,7 @@ async function handleSingleModelChat(
+         agyLease.release(leaseId);
+         return effectivePolicyRejection;
+       }
+-      let injectedHandoff = null;
++      let injectedHandoff: ReturnType<typeof getHandoff> = null;
+       const handoffSessionId = scopeHandoffSessionId(runtimeOptions.sessionId, apiKeyInfo?.id);
+       if (
+         comboStrategy === "context-relay" &&
+@@ -2437,7 +2538,7 @@ async function handleSingleModelChat(
+       const rotationAttributionOn = isRotationAttributionEnabled();
+       void safeLogEvents({
+         result,
+-        proxyInfo: mergeAppliedProxySink(proxyInfo, appliedProxySink),
++        proxyInfo: mergeAppliedProxySink(proxyInfo, appliedProxySink) ?? null,
+         proxyLatency,
+         provider,
+         model,
+@@ -2481,6 +2582,19 @@ async function handleSingleModelChat(
          releaseOAuthSession();
          return successResponse;
        }
@@ -158,10 +249,10 @@ index 27fea6110b98019d909fb56f6b12472716824146..ba4e8a0ed88772998334268150ca37b7
        // Custom JSON API node: the business call may already have taken effect. Surface
        // its failure as-is — no account cooldown, no replay on this or another connection.
        if (isNoReplayResponse(result.response)) {
-@@ -2547,6 +2655,18 @@ async function handleSingleModelChat(
+@@ -2547,6 +2661,18 @@ async function handleSingleModelChat(
          return muse.museFailureResponse(museOwner, result);
        }
- 
+
 +      if (
 +        nativeThreadContinuation &&
 +        isNativeClaudeThreadReplayError(result.status, result.error)
@@ -177,3 +268,56 @@ index 27fea6110b98019d909fb56f6b12472716824146..ba4e8a0ed88772998334268150ca37b7
        // A hard-lease rejection must not mutate account state or retry.
        if (
          runtimeOptions.managedLease &&
+@@ -2671,7 +2797,7 @@ async function handleSingleModelChat(
+         ) {
+           // Retry spent and nothing emitted yet: one hop to a sibling (routing only, no mark).
+           log.warn("STREAM", `${provider}/${model} early-EOF retry exhausted — trying one sibling`);
+-          noteAccountFallback("stream_early_eof", credentials.connectionId);
++          pendingFallback = { reason: "stream_early_eof", previousConnectionId: credentials.connectionId };
+           earlyEofOriginal = withRoutingTelemetry(result.response, credentials.connectionId);
+           excludedConnectionIds.add(credentials.connectionId);
+           continue;
+@@ -2717,7 +2843,7 @@ async function handleSingleModelChat(
+               // best-effort: selection also excludes this connection for the current retry.
+             }
+           }
+-          noteAccountFallback("stream_readiness", credentials.connectionId);
++          pendingFallback = { reason: "stream_readiness", previousConnectionId: credentials.connectionId };
+           excludedConnectionIds.add(credentials.connectionId);
+           lastError = classificationError;
+           lastStatus = result.status;
+@@ -2767,7 +2893,7 @@ async function handleSingleModelChat(
+               // best-effort: selection also excludes this connection for the current retry.
+             }
+           }
+-          noteAccountFallback("pre_response_timeout", credentials.connectionId);
++          pendingFallback = { reason: "pre_response_timeout", previousConnectionId: credentials.connectionId };
+           excludedConnectionIds.add(credentials.connectionId);
+           lastError = result.error;
+           lastStatus = result.status;
+@@ -2790,7 +2916,7 @@ async function handleSingleModelChat(
+           "AUTH",
+           `Account ${accountId}... at local concurrency cap, trying fallback account`
+         );
+-        noteAccountFallback("capacity", credentials.connectionId);
++        pendingFallback = { reason: "capacity", previousConnectionId: credentials.connectionId };
+         excludedConnectionIds.add(credentials.connectionId);
+         lastError = result.error;
+         lastStatus = result.status;
+@@ -3066,12 +3192,12 @@ async function handleSingleModelChat(
+             // best-effort: selection also excludes this connection for the current retry.
+           }
+         }
+-        noteAccountFallback(
+-          typeof result.status === "number" && result.status >= 100 && result.status <= 599
++        pendingFallback = {
++          reason: typeof result.status === "number" && result.status >= 100 && result.status <= 599
+             ? "http_" + result.status
+             : "upstream_error",
+-          credentials.connectionId
+-        );
++          previousConnectionId: credentials.connectionId,
++        };
+         excludedConnectionIds.add(credentials.connectionId);
+         lastError = result.error;
+         lastStatus = result.status;

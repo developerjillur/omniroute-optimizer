@@ -8,12 +8,16 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("next/link", () => ({
   default: ({ children, href }: React.ComponentProps<"a">) => <a href={href}>{children}</a>,
 }));
-vi.mock("@/shared/components", () => ({
-  Button: ({ children, ...props }: React.ComponentProps<"button">) => (
+vi.mock("@/shared/components/Button", () => ({
+  default: ({ children, ...props }: React.ComponentProps<"button">) => (
     <button {...props}>{children}</button>
   ),
-  Input: (props: React.ComponentProps<"input">) => <input {...props} />,
-  Modal: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
+}));
+vi.mock("@/shared/components/Input", () => ({
+  default: (props: React.ComponentProps<"input">) => <input {...props} />,
+}));
+vi.mock("@/shared/components/Modal", () => ({
+  default: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
     isOpen ? <div role="dialog">{children}</div> : null,
 }));
 vi.mock(

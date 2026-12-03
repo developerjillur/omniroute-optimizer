@@ -10,6 +10,13 @@ const configured = Number(process.env.MITM_ROUTER_TIMEOUT_MS);
 const isConfigured = Number.isInteger(configured) && configured >= 1000 && configured <= 1_290_000;
 const timeoutMs = isConfigured ? configured : 540000;
 const nativeBufferedTimeoutMs = isConfigured ? configured : 1_290_000;
+const configuredCountMs = Number(process.env.MITM_COUNT_TOKENS_TIMEOUT_MS);
+const tokenCountTimeoutMs =
+  Number.isSafeInteger(configuredCountMs) &&
+  configuredCountMs >= 1000 &&
+  configuredCountMs <= 1_290_000
+    ? configuredCountMs
+    : 30_000;
 const dispatchers = new Map();
 
 function transportCode(error) {
@@ -47,4 +54,76 @@ async function fetchRouter(url, options, { buffered = false, nativeThinking = fa
   }
 }
 
-module.exports = { fetchRouter, timeoutMs, nativeBufferedTimeoutMs };
+// The token-count API has one small JSON result. Finish reading it before
+// sending any headers so a partial count can never look like a successful 200.
+async function fetchRouterTokenCount(url, options) {
+  const timeout = AbortSignal.timeout(tokenCountTimeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+  let reader;
+  function invalid() {
+    return Object.assign(
+      new Error("The local router returned an incomplete or invalid token count."),
+      {
+        code: "agent_bridge_invalid_token_count",
+        statusCode: 502,
+        retryable: false,
+      }
+    );
+  }
+  try {
+    const response = await fetchRouter(url, { ...options, signal });
+    reader = response.body?.getReader();
+    const chunks = [];
+    let bytes = 0;
+    if (reader) {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > 65536) throw invalid();
+        chunks.push(value);
+      }
+    }
+    const data = Buffer.concat(chunks, bytes);
+    if (response.ok) {
+      let count;
+      try {
+        count = JSON.parse(data.toString("utf8")).input_tokens;
+      } catch {
+        throw invalid();
+      }
+      if (!Number.isSafeInteger(count) || count < 0) throw invalid();
+    }
+    return new Response(bytes ? data : null, {
+      status: response.status,
+      headers: response.headers,
+    });
+  } catch (error) {
+    if (timeout.aborted && !options.signal?.aborted) {
+      throw Object.assign(
+        new Error("The local router did not finish the token count before its deadline."),
+        {
+          code: "agent_bridge_count_timeout",
+          statusCode: 504,
+          retryable: false,
+        }
+      );
+    }
+    if (reader && !signal.aborted && !String(error?.code || "").startsWith("agent_bridge_"))
+      throw invalid();
+    throw error;
+  } finally {
+    if (reader) {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+  }
+}
+
+module.exports = {
+  fetchRouter,
+  fetchRouterTokenCount,
+  timeoutMs,
+  nativeBufferedTimeoutMs,
+  tokenCountTimeoutMs,
+};

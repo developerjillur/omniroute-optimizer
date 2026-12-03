@@ -1,0 +1,51 @@
+diff --git a/open-sse/executors/antigravityOutputCap.ts b/open-sse/executors/antigravityOutputCap.ts
+index d5e82908ccb2ffc3b18fb5bd2998aff910c97851..374e351c6cb564e410ed9b607820665f716769dd 100644
+--- a/open-sse/executors/antigravityOutputCap.ts
++++ b/open-sse/executors/antigravityOutputCap.ts
+@@ -1,3 +1,4 @@
++import { getFreshAntigravityModelsForConnection } from "../../src/lib/db/models.ts";
+ import { getExplicitModelOutputCap } from "@/lib/modelCapabilities";
+ import { isDiscoverableAntigravityModelId } from "../config/antigravityModelAliases";
+ 
+@@ -36,7 +37,10 @@ export const MAX_ANTIGRAVITY_OUTPUT_TOKENS = 16384;
+  * ceiling either starves the first group or lets an oversized request
+  * through to the second, so the number has to come from the model.
+  */
+-export function resolveAntigravityOutputCap(modelId: string | null | undefined): number {
++export function resolveAntigravityOutputCap(
++  modelId: string | null | undefined,
++  connectionOutputCap?: number
++): number {
+   const id = typeof modelId === "string" ? modelId.trim() : "";
+   if (!id) return MAX_ANTIGRAVITY_OUTPUT_TOKENS;
+   // MODEL_SPECS is provider-neutral: other providers may continue serving old
+@@ -46,8 +50,8 @@ export function resolveAntigravityOutputCap(modelId: string | null | undefined):
+   try {
+     const declared = getExplicitModelOutputCap({ provider: "antigravity", model: id });
+     return typeof declared === "number" && Number.isFinite(declared) && declared > 0
+-      ? declared
+-      : MAX_ANTIGRAVITY_OUTPUT_TOKENS;
++      ? Math.min(declared, connectionOutputCap ?? declared)
++      : connectionOutputCap ?? MAX_ANTIGRAVITY_OUTPUT_TOKENS;
+   } catch {
+     // DB not available (build phase, transient error) -- fall through to the
+     // conservative fallback, the same guard cleanModelName uses above for
+@@ -55,3 +59,18 @@ export function resolveAntigravityOutputCap(modelId: string | null | undefined):
+     return MAX_ANTIGRAVITY_OUTPUT_TOKENS;
+   }
+ }
++
++/** Dynamic tiers may exist only in the selected connection's discovery snapshot. */
++export async function readAntigravityConnectionOutputCap(
++  modelId: string,
++  connectionId?: string
++): Promise<number | undefined> {
++  if (!connectionId || !isDiscoverableAntigravityModelId(modelId)) return;
++  try {
++    const catalog = await getFreshAntigravityModelsForConnection(connectionId);
++    const cap = catalog.find((entry) => entry.id === modelId)?.outputTokenLimit;
++    if (typeof cap === "number" && Number.isSafeInteger(cap) && cap > 0) return cap;
++  } catch {
++    // Preserve the existing per-model or conservative fallback when storage is unavailable.
++  }
++}

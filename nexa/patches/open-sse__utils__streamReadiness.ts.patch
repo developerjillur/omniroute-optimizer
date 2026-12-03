@@ -1,5 +1,5 @@
 diff --git a/open-sse/utils/streamReadiness.ts b/open-sse/utils/streamReadiness.ts
-index 19855d94f57f9dc51a3f1ef3e5a050f29987d410..7e2d28955af5e8a1282f7be6ac659386a6e350f4 100644
+index 19855d94f57f9dc51a3f1ef3e5a050f29987d410..d48accc0f387bf9c63505d2003558a78129236ba 100644
 --- a/open-sse/utils/streamReadiness.ts
 +++ b/open-sse/utils/streamReadiness.ts
 @@ -514,6 +514,10 @@ export type StreamContentWatcher = {
@@ -13,7 +13,7 @@ index 19855d94f57f9dc51a3f1ef3e5a050f29987d410..7e2d28955af5e8a1282f7be6ac659386
  };
  
  /**
-@@ -546,9 +550,29 @@ export function createStreamContentWatcher(
+@@ -546,9 +550,32 @@ export function createStreamContentWatcher(
    let error = false;
    let progress = 0;
    let compaction = 0;
@@ -28,6 +28,9 @@ index 19855d94f57f9dc51a3f1ef3e5a050f29987d410..7e2d28955af5e8a1282f7be6ac659386
 +      try {
 +        const event: unknown = JSON.parse(trimmed.slice(5).trim());
 +        if (!isRecord(event)) continue;
++        const gemini = isRecord(event.response) ? event.response : event;
++        const candidate = Array.isArray(gemini.candidates) ? gemini.candidates[0] : undefined;
++        if (isRecord(candidate) && candidate.finishReason === "MAX_TOKENS") legitEmpty = true;
 +        if (event.type === "message_stop") {
 +          claudeMessageStop = true;
 +          continue;
@@ -43,7 +46,7 @@ index 19855d94f57f9dc51a3f1ef3e5a050f29987d410..7e2d28955af5e8a1282f7be6ac659386
      if (!sse && SSE_FIELD_LINE.test(frame)) sse = true;
      if (!error && frameHasStructuredStreamError(frame)) error = true;
      if (!content && hasUsefulStreamContent(frame, { contentProbe })) content = true;
-@@ -598,6 +622,8 @@ export function createStreamContentWatcher(
+@@ -598,6 +625,8 @@ export function createStreamContentWatcher(
      sawNormalStopTerminal: () => normalStop,
      sawSseFrame: () => sse,
      sawError: () => error,

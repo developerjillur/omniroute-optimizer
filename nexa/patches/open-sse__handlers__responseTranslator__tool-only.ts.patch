@@ -1,8 +1,16 @@
 diff --git a/open-sse/handlers/responseTranslator.ts b/open-sse/handlers/responseTranslator.ts
-index 65c69f38fb394ace988ba6330edfe7cc9c5f4964..4173ab369a464d38f5574595018c00ecd8427443 100644
+index 65c69f38fb394ace988ba6330edfe7cc9c5f4964..dbc86d6269c6f94f5f2eb45c9442c6a45f00903a 100644
 --- a/open-sse/handlers/responseTranslator.ts
 +++ b/open-sse/handlers/responseTranslator.ts
-@@ -866,7 +866,7 @@ function convertOpenAINonStreamingToClaude(
+@@ -848,6 +848,7 @@ function convertOpenAINonStreamingToClaude(
+ 
+   let hasTextOrReasoning = false;
+ 
++  const exhausted = openAIFinishReasonToClaudeStopReason(choiceObj.finish_reason) === "max_tokens";
+   const reasoningText = resolveReasoningText(messageObj);
+   // `requestedThinking === false` (client explicitly opted out): mirror the
+   // streaming translator's gate. When ordinary content is present, reasoning
+@@ -866,7 +867,7 @@ function convertOpenAINonStreamingToClaude(
      });
    }
  
@@ -11,23 +19,23 @@ index 65c69f38fb394ace988ba6330edfe7cc9c5f4964..4173ab369a464d38f5574595018c00ec
    const hasToolCalls = Array.isArray(messageObj.tool_calls) && messageObj.tool_calls.length > 0;
  
    if (typeof messageObj.refusal === "string" && messageObj.refusal) {
-@@ -878,8 +878,8 @@ function convertOpenAINonStreamingToClaude(
+@@ -878,8 +879,8 @@ function convertOpenAINonStreamingToClaude(
    } else if (messageObj.content !== undefined && messageObj.content !== null) {
      hasTextOrReasoning = true;
      const resolvedText = toString(messageObj.content);
 -    // #15764: no placeholder text block next to tool_use when the text is empty.
 -    if (resolvedText !== "" || !hasToolCalls) {
 +    // Omit blank text beside tool_use, including whitespace-only content.
-+    if (resolvedText.trim() !== "" || !hasToolCalls) {
++    if (resolvedText.trim() !== "" || (!hasToolCalls && !exhausted)) {
        content.push({
          type: "text",
          text: resolvedText === "" ? "(empty response)" : resolvedText,
-@@ -895,7 +895,7 @@ function convertOpenAINonStreamingToClaude(
+@@ -895,7 +896,7 @@ function convertOpenAINonStreamingToClaude(
        type: "text",
        text: reasoningText,
      });
 -  } else if (!hasTextOrReasoning) {
-+  } else if (!hasTextOrReasoning && !hasToolCalls) {
++  } else if (!hasTextOrReasoning && !hasToolCalls && !exhausted) {
      content.push({
        type: "text",
        text: "(empty response)",

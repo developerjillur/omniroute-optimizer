@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 405,
-    "patches": 241,
-    "new": 158,
+    "total": 409,
+    "patches": 244,
+    "new": 159,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 267,
+    "needsReview": 271,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 2
   },
@@ -234,6 +234,22 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "open-sse/config/providers/registry/vertex/partner/index.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__executors__antigravity.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/executors/antigravity.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__executors__antigravityOutputCap.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/executors/antigravityOutputCap.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -590,6 +606,14 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "open-sse/translator/response/claude-to-openai.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__translator__response__gemini-to-claude.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/translator/response/gemini-to-claude.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -3073,6 +3097,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "tests/unit/nexa-dependency-security.test.mjs",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/nexa-gemini-bridge-budget.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/nexa-gemini-bridge-budget.test.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

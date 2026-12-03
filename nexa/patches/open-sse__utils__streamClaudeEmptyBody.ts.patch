@@ -1,8 +1,8 @@
 diff --git a/open-sse/utils/streamClaudeEmptyBody.ts b/open-sse/utils/streamClaudeEmptyBody.ts
-index 6a9f23e9f32c1b3979984d8a02656f2fa832ffde..3ad05864414a300f2bee4307e8529333af18dfd7 100644
+index 6a9f23e9f32c1b3979984d8a02656f2fa832ffde..5cbe501aa7f507919b03ccb2c5e50001736b8de7 100644
 --- a/open-sse/utils/streamClaudeEmptyBody.ts
 +++ b/open-sse/utils/streamClaudeEmptyBody.ts
-@@ -16,28 +16,22 @@
+@@ -16,28 +16,27 @@
   * here already scoped to a Claude-format response).
   */
  type ClaudeEmptyLifecycleLike = {
@@ -22,13 +22,17 @@ index 6a9f23e9f32c1b3979984d8a02656f2fa832ffde..3ad05864414a300f2bee4307e8529333
    sawAnyUpstreamPayload: boolean
  ): boolean {
    if (lifecycle.hasError || lifecycle.hasContentBlock) return false;
--  if (
++  // Refusal and token exhaustion may complete before a visible content block.
+   if (
 -    sawAnyUpstreamPayload &&
 -    lifecycle.hasMessageStop &&
 -    CLEAN_EMPTY_STOP_REASONS.has(lifecycle.stopReason || "")
 -  ) {
-+  // A refusal is a completed native stop, not an empty transport failure.
-+  if (lifecycle.stopReason === "refusal" && lifecycle.hasMessageDelta && lifecycle.hasMessageStop)
++    (lifecycle.stopReason === "refusal" ||
++      (lifecycle.stopReason === "max_tokens" && lifecycle.hasMessageStart)) &&
++    lifecycle.hasMessageDelta &&
++    lifecycle.hasMessageStop
++  )
      return false;
 -  }
    const hasPartialLifecycle =

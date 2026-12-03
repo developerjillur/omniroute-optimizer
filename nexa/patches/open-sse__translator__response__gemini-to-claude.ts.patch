@@ -1,0 +1,68 @@
+diff --git a/open-sse/translator/response/gemini-to-claude.ts b/open-sse/translator/response/gemini-to-claude.ts
+index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..db321faccdc3a9372e24d918ee150875bd853b79 100644
+--- a/open-sse/translator/response/gemini-to-claude.ts
++++ b/open-sse/translator/response/gemini-to-claude.ts
+@@ -17,6 +17,29 @@ import {
+   toClaudeWebSearchResults,
+ } from "../helpers/claudeServerWebSearch.ts";
+ 
++// Retain the same tool IDs, names and arguments sent to Claude for the stream ledger.
++type LoggedClaudeTool = {
++  id: string;
++  index: number;
++  type: "function";
++  function: { name: string; arguments: string };
++};
++function recordClaudeToolUse(
++  state: { toolCalls?: Map<number, LoggedClaudeTool>; hasToolUse?: boolean },
++  index: number,
++  id: string,
++  name: string,
++  args: string
++) {
++  (state.toolCalls ??= new Map()).set(index, {
++    id,
++    index,
++    type: "function",
++    function: { name, arguments: args },
++  });
++  state.hasToolUse = true;
++}
++
+ function normalizeToolName(name: string, toolNameMap: unknown, clientTools: unknown): string {
+   return restoreDeclaredToolName(name, toolNameMap, clientTools);
+ }
+@@ -277,7 +300,7 @@ export function geminiToClaudeResponse(chunk, state) {
+         });
+         results.push({ type: "content_block_stop", index: idx });
+ 
+-        if (!state.hasToolUse) state.hasToolUse = true;
++        recordClaudeToolUse(state, idx, toolId, restoredToolName, argsStr);
+         continue;
+       }
+ 
+@@ -328,13 +351,14 @@ export function geminiToClaudeResponse(chunk, state) {
+               index: idx,
+               content_block: { type: "tool_use", id: tc.id, name: restoredToolName, input: {} },
+             });
++            const argsStr = JSON.stringify(tc.args || {});
+             results.push({
+               type: "content_block_delta",
+               index: idx,
+-              delta: { type: "input_json_delta", partial_json: JSON.stringify(tc.args || {}) },
++              delta: { type: "input_json_delta", partial_json: argsStr },
+             });
+             results.push({ type: "content_block_stop", index: idx });
+-            if (!state.hasToolUse) state.hasToolUse = true;
++            recordClaudeToolUse(state, idx, tc.id, restoredToolName, argsStr);
+           }
+         }
+ 
+@@ -493,6 +517,7 @@ export function geminiToClaudeResponse(chunk, state) {
+       stopReason = "end_turn";
+     }
+ 
++    state.finishReason = normalizeOpenAICompatibleFinishReason(reason);
+     results.push({
+       type: "message_delta",
+       delta: { stop_reason: stopReason, stop_sequence: null },

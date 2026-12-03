@@ -1,0 +1,13 @@
+diff --git a/open-sse/handlers/chatCore/nonStreamingSse.ts b/open-sse/handlers/chatCore/nonStreamingSse.ts
+index 743ba81a9188acd5ed1b6550cd7878824e728dd7..a3f7bbad7f8e0417c3669f33bfdaa19b7c1aad1d 100644
+--- a/open-sse/handlers/chatCore/nonStreamingSse.ts
++++ b/open-sse/handlers/chatCore/nonStreamingSse.ts
+@@ -33,7 +33,7 @@ export function parseNonStreamingSSEPayload(
+         : format === FORMATS.CLAUDE
+           ? parseSSEToClaudeResponse(rawBody, fallbackModel)
+           : format === FORMATS.GEMINI || format === FORMATS.ANTIGRAVITY
+-            ? parseSSEToGeminiResponse(rawBody, fallbackModel)
++            ? parseSSEToGeminiResponse(rawBody, fallbackModel, preferredFormat === FORMATS.GEMINI || preferredFormat === FORMATS.ANTIGRAVITY)
+             : parseSSEToOpenAIResponse(rawBody, fallbackModel);
+     if (parsed && typeof parsed === "object") {
+       return {

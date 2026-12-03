@@ -1,8 +1,8 @@
 diff --git a/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts b/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts
-index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..0e8cd4b0977d3193fdd4b82deb11343d1222a8f5 100644
+index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..7baa240f25d0b1c7fb85b8137addc3614baeed53 100644
 --- a/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts
 +++ b/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts
-@@ -28,6 +28,7 @@
+@@ -28,6 +28,7 @@ import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts
  import { restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
  import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
  import { extractUsageFromResponse } from "../usageExtractor.ts";
@@ -10,7 +10,7 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..0e8cd4b0977d3193fdd4b82deb11343d
  import { cacheCreationFields } from "../../utils/cacheWriteUsage.ts";
  import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
  import { createErrorResult, formatProviderError, readErrorBodyText } from "../../utils/error.ts";
-@@ -172,6 +173,7 @@
+@@ -172,6 +173,7 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
    const ct = typeof r.completion_tokens === "number" ? r.completion_tokens : 0;
    return {
      ...cacheCreationFields(raw),
@@ -18,7 +18,7 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..0e8cd4b0977d3193fdd4b82deb11343d
      prompt_tokens: pt,
      completion_tokens: ct,
      total_tokens: typeof r.total_tokens === "number" ? r.total_tokens : pt + ct,
-@@ -261,6 +263,60 @@
+@@ -261,6 +263,60 @@ function parseRetryAfterMs(response: Response): number | null {
    return null;
  }
  
@@ -79,7 +79,7 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..0e8cd4b0977d3193fdd4b82deb11343d
  function finishOk(
    input: ProviderLegInput,
    params: {
-@@ -284,6 +340,10 @@
+@@ -284,6 +340,10 @@ function finishOk(
      requestUrl?: string;
    }
  ): NonStreamingProviderLegResult {
@@ -90,7 +90,27 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..0e8cd4b0977d3193fdd4b82deb11343d
    const failed = bufferedResponsesFailure(input, params, { legError, extractUsage, buildReceipt });
    if (failed) return failed;
    // F-02: restore + sanitize + translate is the only success tail.
-@@ -957,6 +1017,17 @@
+@@ -898,7 +958,7 @@ export async function runNonStreamingProviderLeg(
+     const sseStatus = parsed.status ?? 502;
+     const receipt = buildReceipt(input, {
+       httpStatus: sseStatus,
+-      errorType: "invalid_sse_payload",
++      errorType: parsed.code ?? "invalid_sse_payload",
+       usage: null,
+       termination: "provider_error",
+       latencyMs: Date.now() - startMs,
+@@ -912,8 +972,8 @@ export async function runNonStreamingProviderLeg(
+       parsed.message,
+       new Error(parsed.message),
+       null,
+-      "invalid_sse_payload",
+-      "invalid_sse_payload"
++      parsed.code ?? "invalid_sse_payload",
++      parsed.type ?? "invalid_sse_payload"
+     );
+     return {
+       kind: "error",
+@@ -957,6 +1017,17 @@ export async function runNonStreamingProviderLeg(
    const responsePayloadFormat = parsed.responsePayloadFormat;
    const looksLikeSSE = parsed.looksLikeSSE;
  

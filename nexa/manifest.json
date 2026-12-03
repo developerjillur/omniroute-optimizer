@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 415,
-    "patches": 248,
+    "total": 417,
+    "patches": 250,
     "new": 161,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 277,
+    "needsReview": 279,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 2
   },
@@ -371,6 +371,22 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/handlers/chatCore/nonStreamingResponse.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__handlers__chatCore__nonStreamingResponseParse.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/handlers/chatCore/nonStreamingResponseParse.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__handlers__chatCore__nonStreamingSse.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/handlers/chatCore/nonStreamingSse.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

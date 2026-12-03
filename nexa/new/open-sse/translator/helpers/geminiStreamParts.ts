@@ -55,17 +55,23 @@ export function getGeminiStreamError(value: unknown) {
   };
 }
 
-/** Normalize Google's status enum and numeric code for the shared public SSE error formatter. */
-export function normalizeGeminiStreamErrorEnvelope(payload: unknown): unknown {
-  if (!payload || typeof payload !== "object") return payload;
+/** Only Google-native numeric code / status envelopes belong to this parser. */
+export function getGeminiEnvelopeError(payload: unknown) {
+  if (!payload || typeof payload !== "object") return null;
   const outer = payload as Record<string, unknown>;
   const response =
     outer.response && typeof outer.response === "object"
       ? (outer.response as Record<string, unknown>)
       : outer;
   const error = response.error ?? outer.error;
-  if (!error || typeof error !== "object") return payload;
+  if (!error || typeof error !== "object") return null;
   const record = error as Record<string, unknown>;
-  if (typeof record.code !== "number" && typeof record.status !== "string") return payload;
-  return { error: getGeminiStreamError(record) };
+  if (typeof record.code !== "number" && typeof record.status !== "string") return null;
+  return getGeminiStreamError(record);
+}
+
+/** Normalize Google's status enum and numeric code for the shared public SSE error formatter. */
+export function normalizeGeminiStreamErrorEnvelope(payload: unknown): unknown {
+  const error = getGeminiEnvelopeError(payload);
+  return error ? { error } : payload;
 }

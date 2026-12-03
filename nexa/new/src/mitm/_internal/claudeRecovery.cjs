@@ -1,4 +1,5 @@
 "use strict";
+const { isModelProgress } = require("./claudeProgress.cjs");
 
 // The request is the checkpoint. Parallel agents may share the same Claude
 // session ID, so never look up a sibling's tools by model or session.
@@ -8,7 +9,9 @@ function recoveryFor(agentId, url, body, childId) {
     typeof childId !== "string" ||
     !identifier.test(childId) ||
     url.split("?")[0] !== "/v1/messages" ||
-    !/^(?:agy|antigravity)\/gemini-4-(?:neon|carbon)(?:-[a-z0-9]+)*$/.test(body?.model) ||
+    !/^(?:agy|antigravity)\/gemini-4-(?:neon|carbon)(?:-[a-z0-9]+)*$/.test(
+      body?.model,
+    ) ||
     !Array.isArray(body.messages)
   )
     return null;
@@ -44,7 +47,8 @@ function confirmedSteps(messages) {
         if (!name) continue;
         const step = { tool: name, id: block.tool_use_id };
         if (block.is_error === true) lastFailure = step;
-        else if (block.is_error === undefined || block.is_error === false) lastConfirmed = step;
+        else if (block.is_error === undefined || block.is_error === false)
+          lastConfirmed = step;
         pending.delete(block.tool_use_id);
       }
     }
@@ -55,7 +59,7 @@ function confirmedSteps(messages) {
 function interruptBody(
   checkpoint,
   detail = "The routed model connection was interrupted.",
-  type = "api_error"
+  type = "api_error",
 ) {
   const { agentId, lastConfirmed, lastFailure } = checkpoint();
   const confirmed = lastConfirmed
@@ -126,7 +130,7 @@ async function readCompleteJson(response) {
   }
 }
 
-async function* protectStream(reader, checkpoint, onFailure) {
+async function* readFrames(reader, allowTrailing) {
   let parts = [];
   let bytes = 0;
   let lineBytes = 0;
@@ -139,77 +143,121 @@ async function* protectStream(reader, checkpoint, onFailure) {
     parts.push(part);
   }
 
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      const chunk = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
-      let start = 0;
-      let frameStart = 0;
-      while (start < chunk.length) {
-        const lf = chunk.indexOf(10, start);
-        const end = lf < 0 ? chunk.length : lf;
-        if (end > start) {
-          lineBytes += end - start;
-          lastByte = chunk[end - 1];
-        }
-        if (lf < 0) break;
-        if (lineBytes === 0 || (lineBytes === 1 && lastByte === 13)) {
-          append(chunk.subarray(frameStart, lf + 1));
-          const frame = parts.length === 1 ? parts[0] : Buffer.concat(parts, bytes);
-          parts = [];
-          bytes = 0;
-          frameStart = lf + 1;
-          // Anthropic's named events avoid parsing the tool arguments a second
-          // time. Some upstreams omit the event field and send only data.
-          const header = frame.subarray(0, 256).toString("utf8");
-          const kind = /^event:[ \t]*([^\r\n ]+)/m.exec(header)?.[1];
-          if (!kind || kind === "error" || kind === "message_stop") {
-            const data = frame
-              .toString("utf8")
-              .split(/\r?\n/)
-              .filter((s) => s.startsWith("data:"))
-              .map((s) => s.slice(5).trimStart())
-              .join("\n");
-            let event;
-            if (data && data !== "[DONE]") event = JSON.parse(data);
-            if (event?.type === "error" || kind === "error") {
-              const type = event?.error?.type;
-              // Client errors and quota errors carry their own recovery semantics.
-              if (
-                [
-                  "authentication_error",
-                  "permission_error",
-                  "invalid_request_error",
-                  "rate_limit_error",
-                ].includes(type)
-              ) {
-                yield frame;
-              } else {
-                onFailure();
-                yield errorFrame(interruptBody(checkpoint));
-              }
-              return;
-            }
-            if (event?.type === "message_stop") {
-              yield frame;
-              return;
-            }
-          }
-          yield frame;
-        }
-        lineBytes = 0;
-        lastByte = -1;
-        start = lf + 1;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const chunk = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+    let start = 0;
+    let frameStart = 0;
+    while (start < chunk.length) {
+      const lf = chunk.indexOf(10, start);
+      const end = lf < 0 ? chunk.length : lf;
+      if (end > start) {
+        lineBytes += end - start;
+        lastByte = chunk[end - 1];
       }
-      append(chunk.subarray(frameStart));
+      if (lf < 0) break;
+      if (lineBytes === 0 || (lineBytes === 1 && lastByte === 13)) {
+        append(chunk.subarray(frameStart, lf + 1));
+        const frame =
+          parts.length === 1 ? parts[0] : Buffer.concat(parts, bytes);
+        parts = [];
+        bytes = 0;
+        frameStart = lf + 1;
+        yield frame;
+      }
+      lineBytes = 0;
+      lastByte = -1;
+      start = lf + 1;
     }
-  } catch {
-    // Transport errors can contain local URLs and credentials. The client gets
-    // the acknowledged tool reference, never the raw transport exception.
+    append(chunk.subarray(frameStart));
+  }
+  // Preserve trailing bytes on ordinary pass-through. A reconnectable child
+  // still requires a complete message_stop before accepting a successful end.
+  if (allowTrailing && bytes)
+    yield parts.length === 1 ? parts[0] : Buffer.concat(parts, bytes);
+}
+
+function framePayload(frame) {
+  const data = frame
+    .toString("utf8")
+    .split(/\r?\n/)
+    .filter((s) => s.startsWith("data:"))
+    .map((s) => s.slice(5).trimStart())
+    .join("\n");
+  if (data && data !== "[DONE]") return JSON.parse(data);
+}
+
+async function* protectStream(reader, checkpoint, onFailure, watch) {
+  let forwarded = false;
+  try {
+    for await (const frame of readFrames(reader, !checkpoint)) {
+      const header = frame.subarray(0, 256).toString("utf8");
+      const kind = /^event:[ \t]*([^\r\n ]+)/m.exec(header)?.[1];
+      let event;
+      if (
+        !kind ||
+        [
+          "error",
+          "message_stop",
+          "content_block_start",
+          "content_block_delta",
+          "message_delta",
+        ].includes(kind)
+      ) {
+        try {
+          event = framePayload(frame);
+        } catch (error) {
+          if (checkpoint) throw error;
+        }
+      }
+      if (watch && isModelProgress(event)) watch.progress();
+      // A stream with only transport heartbeats can still return an HTTP error
+      // and tell the SDK to suppress its automatic second attempt.
+      if (
+        watch &&
+        !forwarded &&
+        (kind === "ping" ||
+          event?.type === "ping" ||
+          (!kind && !event && /^[:\r\n]/.test(header)))
+      )
+        continue;
+      forwarded = true;
+      if (checkpoint && (event?.type === "error" || kind === "error")) {
+        const type = event?.error?.type;
+        // Client and quota errors retain their recovery semantics.
+        if (
+          [
+            "authentication_error",
+            "permission_error",
+            "invalid_request_error",
+            "rate_limit_error",
+          ].includes(type)
+        ) {
+          yield frame;
+        } else {
+          onFailure();
+          yield errorFrame(interruptBody(checkpoint));
+        }
+        return;
+      }
+      yield frame;
+      if (event?.type === "message_stop" || event?.type === "error") return;
+    }
+    if (!checkpoint) return;
+  } catch (error) {
+    if (watch?.error) throw watch.error;
+    if (!checkpoint) throw error;
+    // Keep the transport exception private; only disclose the confirmed step.
   }
   onFailure();
   yield errorFrame(interruptBody(checkpoint));
 }
 
-module.exports = { recoveryFor, interruptBody, protectStream, readCompleteJson };
+module.exports = {
+  recoveryFor,
+  interruptBody,
+  errorFrame,
+  protectStream,
+  readCompleteJson,
+};

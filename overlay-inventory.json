@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 739,
-  "totalNexaBytes": 3222738,
+  "trackedNexaFiles": 743,
+  "totalNexaBytes": 3242203,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -1273,9 +1273,9 @@
     {
       "path": "nexa/new/src/mitm/_internal/anthropicBuffered.cjs",
       "mode": "100644",
-      "bytes": 8386,
-      "sha256": "6db7d592c0ae2a25330fdb79dcf38b74e93a18aee134a55f1c86cc10ebeea199",
-      "gitBlobSha": "2849bd0aaa72dce5a3e3108ab494b0f9096f44b5"
+      "bytes": 8580,
+      "sha256": "7496bcf219c7ccc3da94d7b495daf4fe8f0d284c7732a6c3f8a661b8cc0bcd53",
+      "gitBlobSha": "f1f6a7fd5a29b1166891300781e7ca973a2a252c"
     },
     {
       "path": "nexa/new/src/mitm/_internal/claudeModels.cjs",
@@ -1292,11 +1292,25 @@
       "gitBlobSha": "5ce699f6767fd9341ab8014f0a39c5701409537a"
     },
     {
+      "path": "nexa/new/src/mitm/_internal/claudeProgress.cjs",
+      "mode": "100644",
+      "bytes": 2352,
+      "sha256": "b31436a69fcd801ecea1aa761d84b9d917b20430788a785abd7c2967d1d44880",
+      "gitBlobSha": "a1b50cefd4da3acd5d1fc7f3f1d8decfe077a0c3"
+    },
+    {
       "path": "nexa/new/src/mitm/_internal/claudeRecovery.cjs",
       "mode": "100644",
-      "bytes": 7477,
-      "sha256": "4541e03e286919e94d6b6d6d9d11c07c5344e84fe71f2dec8c37780dc07c9aab",
-      "gitBlobSha": "ecc46385fe57d27b2ba0203ece4f623c5fe5f2a2"
+      "bytes": 8359,
+      "sha256": "f2ca4a9f936538e31b717240d7b8c385ee085b6f110d0740009b353b2f4d5510",
+      "gitBlobSha": "c72db4e26509fc4af10d9f07351a84c40e783d56"
+    },
+    {
+      "path": "nexa/new/src/mitm/_internal/claudeStreamFallback.cjs",
+      "mode": "100644",
+      "bytes": 2313,
+      "sha256": "0e4f7d0225060ecb817c84dd7bb3c307483df7fd19c759bc708e1f8ce4b84be3",
+      "gitBlobSha": "5f728862e5be207fa5fb71f03a452514085b8dd9"
     },
     {
       "path": "nexa/new/src/mitm/_internal/claudeTerminalProfile.cjs",
@@ -1481,6 +1495,13 @@
       "gitBlobSha": "c0b33f0ef3f6437b8dbe770e6d990e4a3a6fb34a"
     },
     {
+      "path": "nexa/new/tests/unit/agent-bridge-no-progress.test.cjs",
+      "mode": "100644",
+      "bytes": 9096,
+      "sha256": "1000686100153373bc952783ce34034b878fe3920ce65df32ae676b7f28a37c8",
+      "gitBlobSha": "df20cb4944e9b89d9fdd536aa96980b1e1fa4690"
+    },
+    {
       "path": "nexa/new/tests/unit/agent-bridge-production-ready.test.ts",
       "mode": "100644",
       "bytes": 1770,
@@ -1654,6 +1675,13 @@
       "bytes": 4715,
       "sha256": "d96613e860bd5689a7b528bde04a9d441cf66de75ff7e925dc559e7b2fa14601",
       "gitBlobSha": "40836cb35a4de7f818255d6568ca422082e59fdb"
+    },
+    {
+      "path": "nexa/new/tests/unit/claude-stream-fallback.test.cjs",
+      "mode": "100644",
+      "bytes": 1894,
+      "sha256": "f1fac1fb4cacbeefc9b8c333a0ef83562e670ecc45954f46fafaf7db4759d466",
+      "gitBlobSha": "c595498dbdbcc68bec4ea2cc32ba92b33ba773cc"
     },
     {
       "path": "nexa/new/tests/unit/claude-usage-effort.test.ts",
@@ -4094,9 +4122,9 @@
     {
       "path": "nexa/patches/src__mitm__server.cjs.patch",
       "mode": "100644",
-      "bytes": 27096,
-      "sha256": "f312227513c150f1ec31fc1424046b94e21a9525d3f936db8b11ee6eb21529c8",
-      "gitBlobSha": "2c4039411bf053fa58301e291b464699b7d715bb"
+      "bytes": 29830,
+      "sha256": "241366490b67d8e036f55187964c5662c0082f04f34e62675d5782e7a4a92f3e",
+      "gitBlobSha": "05ce1637df0045f4f6d73a153b85bf50cd072a5a"
     },
     {
       "path": "nexa/patches/src__mitm__stopDnsTeardown.ts.patch",

@@ -1,4 +1,5 @@
 "use strict";
+const { isModelProgress } = require("./claudeProgress.cjs");
 
 function shouldBufferNativeThinking(body, agentId) {
   return (
@@ -31,7 +32,7 @@ function hasUsableContent(message) {
 }
 
 /** Accumulate one native response, preserving opaque signatures and tool JSON. */
-async function bufferAnthropicMessage(response, { maxBytes = 32 * 1024 * 1024 } = {}) {
+async function bufferAnthropicMessage(response, { maxBytes = 32 * 1024 * 1024, watch } = {}) {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 32 * 1024 * 1024)
     throw new RangeError("Buffered response limit must be 1..33554432 bytes");
   if (!response.body) throw failure("The selected model returned no response body.");
@@ -69,6 +70,7 @@ async function bufferAnthropicMessage(response, { maxBytes = 32 * 1024 * 1024 } 
     } catch {
       throw failure("The selected model returned an invalid event.");
     }
+    if (watch && isModelProgress(event)) watch.progress();
     if (event.type === "error") {
       const error = event.error || {};
       const status =
@@ -146,7 +148,10 @@ async function bufferAnthropicMessage(response, { maxBytes = 32 * 1024 * 1024 } 
           "agent_bridge_response_too_large"
         );
       pending += decoder.decode(value, { stream: true });
-      if (jsonResponse) continue;
+      if (jsonResponse) {
+        if (value.byteLength) watch?.progress();
+        continue;
+      }
       let boundary;
       while ((boundary = pending.search(/\r?\n\r?\n/)) >= 0) {
         const frame = pending.slice(0, boundary);

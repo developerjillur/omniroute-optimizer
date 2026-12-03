@@ -1,0 +1,22 @@
+diff --git a/tests/unit/translator/claude-web-search-codex-responses.test.ts b/tests/unit/translator/claude-web-search-codex-responses.test.ts
+index 02eb90a154d71710600fa74ad6f1c6df4bf931eb..967b6a568c448521a97c6ae0aeb9b7a7e46dd73d 100644
+--- a/tests/unit/translator/claude-web-search-codex-responses.test.ts
++++ b/tests/unit/translator/claude-web-search-codex-responses.test.ts
+@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
+ // Claude Code's built-in WebSearch on the Claude -> Codex (openai-responses) lane.
+ //
+ // Claude Code issues a Messages sub-request whose ONLY tool is the Anthropic server
+-// tool `{ type: "web_search_20250305", name: "web_search", max_uses: 8 }`, and reads
++// tool `{ type: "web_search_20250305", name: "web_search" }`, and reads
+ // results exclusively from Anthropic blocks: `server_tool_use` (name "web_search",
+ // input.query) followed by `web_search_tool_result` (tool_use_id, content[]).
+ //
+@@ -22,7 +22,7 @@ const { translateRequest, translateResponse, initState } =
+   await import("../../../open-sse/translator/index.ts");
+ const { FORMATS } = await import("../../../open-sse/translator/formats.ts");
+ 
+-const CLAUDE_SERVER_TOOL = { type: "web_search_20250305", name: "web_search", max_uses: 8 };
++const CLAUDE_SERVER_TOOL = { type: "web_search_20250305", name: "web_search" };
+ 
+ function claudeWebSearchBody(extraTools: unknown[] = []) {
+   return {

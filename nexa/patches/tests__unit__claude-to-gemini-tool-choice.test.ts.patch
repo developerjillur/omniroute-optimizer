@@ -1,0 +1,32 @@
+diff --git a/tests/unit/claude-to-gemini-tool-choice.test.ts b/tests/unit/claude-to-gemini-tool-choice.test.ts
+index abe6834175c6a0823d65e8123d774df9563c5ef1..7f40f3e5adfd6ba2b9ee7de3bc1fc75ae94f6565 100644
+--- a/tests/unit/claude-to-gemini-tool-choice.test.ts
++++ b/tests/unit/claude-to-gemini-tool-choice.test.ts
+@@ -86,18 +86,13 @@ test("tool_choice none also drops the native web search tool", () => {
+   assert.equal(translate({ type: "none" }, search).tools, undefined);
+ });
+ 
+-test("forcing the sole native web search tool does not throw or set toolConfig", () => {
+-  const search = [{ type: "web_search_20250305", name: "web_search" }];
+-  const result = translate({ type: "tool", name: "web_search" }, search);
+-
+-  assert.equal(result.toolConfig, undefined);
+-  assert.notEqual(result.tools?.[0].googleSearch, undefined);
+-});
+-
+-test("forcing a dropped native web search tool next to custom tools keeps the old behaviour", () => {
+-  const mixed = [{ type: "web_search_20250305", name: "web_search" }, ...TOOLS];
+-  const result = translate({ type: "tool", name: "web_search" }, mixed);
+-
+-  assert.equal(result.toolConfig, undefined);
+-  assert.equal(result.tools?.[0].functionDeclarations?.length, 2);
++test("a required hosted search fails explicitly because grounding is automatic", () => {
++  const search = { type: "web_search_20250305", name: "web_search" };
++  for (const tools of [[search], [search, ...TOOLS]]) {
++    assert.throws(
++      () => translate({ type: "tool", name: "web_search" }, tools),
++      (error: Error & { statusCode?: number; errorType?: string }) =>
++        error.statusCode === 400 && error.errorType === "unsupported_feature"
++    );
++  }
+ });

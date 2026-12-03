@@ -1,0 +1,73 @@
+diff --git a/tests/unit/translator/claude-web-search-to-gemini-grounding.test.ts b/tests/unit/translator/claude-web-search-to-gemini-grounding.test.ts
+index ec7c9db0fa03a2203d9c181e4757f6f72fdffe18..b14190b80359c10c4e1a24f48c82a3af14801992 100644
+--- a/tests/unit/translator/claude-web-search-to-gemini-grounding.test.ts
++++ b/tests/unit/translator/claude-web-search-to-gemini-grounding.test.ts
+@@ -4,15 +4,9 @@ import assert from "node:assert/strict";
+ const { translateRequest } = await import("../../../open-sse/translator/index.ts");
+ const { FORMATS } = await import("../../../open-sse/translator/formats.ts");
+ 
+-// Claude Code's WebSearch sends an Anthropic server tool —
+-// `{ type: "web_search_20250305", name: "web_search", max_uses: 8 }` — as the ONLY
+-// tool. When OmniRoute routes that to a Gemini/Antigravity target, Google Search
+-// grounding must be enabled on the upstream request (`{ googleSearch: {} }`).
+-//
+-// Claude has no direct CLAUDE→ANTIGRAVITY translator, so the hub runs
+-// claude-to-openai → openai-to-gemini; the direct CLAUDE→GEMINI path skips the hub.
+-// Both lanes have to end at `{ googleSearch: {} }`.
+-
++// An unrestricted Claude server search can use native Google grounding on both
++// the direct Gemini and routed Antigravity paths. Provider-specific controls
++// requiring a different contract are covered by nexa-translated-tool-capabilities.
+ type Envelope = { request?: { tools?: unknown; toolConfig?: unknown }; tools?: unknown };
+ 
+ function antigravityBody(model = "gemini-3.8-flash", tools: unknown[]) {
+@@ -24,8 +18,8 @@ function antigravityBody(model = "gemini-3.8-flash", tools: unknown[]) {
+   };
+ }
+ 
+-const WEB_SEARCH_20250305 = { type: "web_search_20250305", name: "web_search", max_uses: 8 };
+-const WEB_SEARCH_20260209 = { type: "web_search_20260209", name: "web_search", max_uses: 8 };
++const WEB_SEARCH_20250305 = { type: "web_search_20250305", name: "web_search" };
++const WEB_SEARCH_20260209 = { type: "web_search_20260209", name: "web_search" };
+ 
+ const READ_TOOL = {
+   name: "Read",
+@@ -194,24 +188,19 @@ test("CLAUDE -> OPENAI_RESPONSES converts natively even when the server tool is
+   );
+ });
+ 
+-test("CLAUDE -> OPENAI (chat completions) is untouched: the server tool stays a plain function", () => {
+-  const result = translateRequest(
+-    FORMATS.CLAUDE,
+-    FORMATS.OPENAI,
+-    "gpt-5",
+-    antigravityBody("gpt-5", [WEB_SEARCH_20250305]),
+-    true,
+-    null,
+-    "openai"
+-  ) as Envelope;
+-
+-  const tools = result.tools as Array<{ type: string; function: { name: string } }>;
+-  assert.equal(tools.length, 1);
+-  assert.equal(tools[0].type, "function");
+-  assert.equal(tools[0].function.name, "web_search");
+-  assert.equal(
+-    tools.some((tool) => "googleSearch" in tool),
+-    false,
+-    "a chat-completions target must never receive Google Search grounding"
++test("Chat Completions refuses a sole hosted search without a native search adapter", () => {
++  assert.throws(
++    () =>
++      translateRequest(
++        FORMATS.CLAUDE,
++        FORMATS.OPENAI,
++        "gpt-5",
++        antigravityBody("gpt-5", [WEB_SEARCH_20250305]),
++        true,
++        null,
++        "openai"
++      ),
++    (error: Error & { statusCode?: number; errorType?: string }) =>
++      error.statusCode === 400 && error.errorType === "unsupported_feature"
+   );
+ });

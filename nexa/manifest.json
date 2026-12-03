@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 424,
-    "patches": 255,
-    "new": 163,
+    "total": 430,
+    "patches": 259,
+    "new": 165,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 286,
+    "needsReview": 292,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 2
   },
@@ -606,6 +606,14 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "open-sse/translator/helpers/schemaCoercion.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__translator__request__claude-to-gemini.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/translator/request/claude-to-gemini.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -1803,6 +1811,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__claude-to-gemini-tool-choice.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/claude-to-gemini-tool-choice.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__cli-helper__config-generator.test.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -2059,6 +2075,22 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__translator__claude-web-search-codex-responses.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/translator/claude-web-search-codex-responses.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__translator__claude-web-search-to-gemini-grounding.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/translator/claude-web-search-to-gemini-grounding.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__ui__agent-card-risk-modal.test.tsx.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -2199,6 +2231,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "open-sse/services/usage/antigravityCacheIdentity.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/open-sse/translator/helpers/claudeToolCapabilities.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "open-sse/translator/helpers/claudeToolCapabilities.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },
@@ -3281,6 +3321,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "tests/unit/nexa-native-gemini-tools.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/nexa-translated-tool-capabilities.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/nexa-translated-tool-capabilities.test.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

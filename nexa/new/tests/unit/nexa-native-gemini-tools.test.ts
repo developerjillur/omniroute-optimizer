@@ -332,3 +332,69 @@ test("translated SSE forwards a native error event with its original status afte
     }
   }
 });
+
+test("buffered native failures take precedence over earlier text, tools and a trailing done marker", async () => {
+  const { parseNonStreamingResponseBody } =
+    await import("../../open-sse/handlers/chatCore/nonStreamingResponseParse.ts");
+  const { runNonStreamingProviderLeg } =
+    await import("../../open-sse/handlers/chatCore/nonStreamingProviderLeg.ts");
+  const { baseInput } = await import("./_helpers/nonStreamingProviderLegFixtures.ts");
+  for (const [status, code] of [
+    [429, "RESOURCE_EXHAUSTED"],
+    [503, "UNAVAILABLE"],
+  ] as const) {
+    const error = {
+      code: status,
+      status: code,
+      message: "fixture buffered error",
+      details: [{ private: "opaque-fixture-detail" }],
+    };
+    for (const chunk of [{ error }, { response: { error } }]) {
+      const data =
+        wire([candidate({ text: "unfinished" }, call("t1", "unfinished")), chunk, finish("STOP")]) +
+        "data: [DONE]\n\n";
+      const buffered = await executor.collectStreamToResponse(
+        new Response(data),
+        model,
+        "http://fixture",
+        {},
+        {}
+      );
+      const body = await buffered.response.json();
+      assert.equal(buffered.response.status, status);
+      assert.equal(body.error.code, code);
+      assert.ok(!body.choices);
+      assert.doesNotMatch(JSON.stringify(body), /opaque-fixture-detail|unfinished/);
+      const parsed = await parseNonStreamingResponseBody({
+        providerResponse: new Response(data, { headers: { "content-type": "text/event-stream" } }),
+        upstreamStream: true,
+        providerHeaders: {},
+        finalBody: {},
+        targetFormat: "antigravity",
+        model,
+      });
+      assert.equal(parsed.kind, "invalid_sse");
+      assert.equal(parsed.status, status);
+      assert.equal(parsed.code, code);
+      assert.equal(parsed.message, "fixture buffered error");
+      const outcome = await runNonStreamingProviderLeg(
+        baseInput({
+          provider: "antigravity",
+          model,
+          targetFormat: "antigravity",
+          sourceFormat: "claude",
+          executeProviderRequest: async () => ({
+            response: new Response(data, { headers: { "content-type": "text/event-stream" } }),
+            url: "http://fixture",
+            headers: {},
+            transformedBody: {},
+          }),
+        })
+      );
+      assert.equal(outcome.kind, "error");
+      assert.equal(outcome.receipt.httpStatus, status);
+      assert.equal(outcome.result.errorCode, code);
+      assert.equal(outcome.receipt.termination, "provider_error");
+    }
+  }
+});

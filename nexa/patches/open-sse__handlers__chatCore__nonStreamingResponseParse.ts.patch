@@ -1,0 +1,46 @@
+diff --git a/open-sse/handlers/chatCore/nonStreamingResponseParse.ts b/open-sse/handlers/chatCore/nonStreamingResponseParse.ts
+index 0142625dd8ec0e5ee5d54ebe436950ad98f6651b..45d0ee391bbd46074d8317ffabd3af0507a15816 100644
+--- a/open-sse/handlers/chatCore/nonStreamingResponseParse.ts
++++ b/open-sse/handlers/chatCore/nonStreamingResponseParse.ts
+@@ -11,6 +11,8 @@
+  * block. Pure with respect to handler state (only buffering debug/warn logs as a side effect).
+  */
+ 
++import { FORMATS } from "../../translator/formats.ts";
++import { sanitizeErrorMessage } from "../../utils/error.ts";
+ import { normalizePayloadForLog } from "@/lib/logPayloads";
+ import { extractSSEErrorFrame } from "../sseParser.ts";
+ import { readNonStreamingResponseBody } from "./nonStreamingResponseBody.ts";
+@@ -50,6 +52,8 @@ export type NonStreamingParseResult =
+       message: string;
+       /** HTTP status (400-599) the upstream error frame carried; absent means 502. */
+       status?: number;
++      code?: string;
++      type?: string;
+       looksLikeSSE: true;
+       normalizedProviderPayload: unknown;
+     }
+@@ -139,6 +143,23 @@ function parseBufferedEventStream(
+ 
+   // #18460 follow-up — carry the parser's cut-stream verdict onto the upstream Response
+   // (internal marker, never serialized) so a combo can fail over to its next target.
++  const providerError = parsedFromSSE.body.error;
++  if (
++    (parsedFromSSE.format === FORMATS.GEMINI || parsedFromSSE.format === FORMATS.ANTIGRAVITY) &&
++    isJsonRecord(providerError) && typeof providerError.status === "number" &&
++    typeof providerError.message === "string"
++  ) {
++    return {
++      kind: "invalid_sse",
++      status: providerError.status,
++      message: sanitizeErrorMessage(providerError.message) || "Gemini upstream failure",
++      code: typeof providerError.code === "string" ? providerError.code : undefined,
++      type: typeof providerError.type === "string" ? providerError.type : undefined,
++      looksLikeSSE: true,
++      normalizedProviderPayload,
++    };
++  }
++
+   if (isTruncatedStreamBody(parsedFromSSE.body)) markTruncatedStreamResponse(providerResponse);
+ 
+   return {

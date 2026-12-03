@@ -1,20 +1,30 @@
 diff --git a/open-sse/executors/antigravity/sseCollect.ts b/open-sse/executors/antigravity/sseCollect.ts
-index 7db4f000cf05170f4196553c807fffc7d1607d14..361ed0c105f231bf72238929c5e7017b7b7450aa 100644
+index 7db4f000cf05170f4196553c807fffc7d1607d14..17a2c6d13c89d4869652cf5464fad50f950dcfd7 100644
 --- a/open-sse/executors/antigravity/sseCollect.ts
 +++ b/open-sse/executors/antigravity/sseCollect.ts
-@@ -1,9 +1,11 @@
+@@ -1,9 +1,12 @@
  // Pure SSE-payload -> collected-stream parsing for the Antigravity executor.
  // Extracted verbatim from antigravity.ts (no host state, no fetch/auth).
-+import { claimGeminiCallId, hasGeminiPromptBlock } from "../../translator/helpers/geminiStreamParts.ts";
++import { claimGeminiCallId, getGeminiEnvelopeError, hasGeminiPromptBlock } from "../../translator/helpers/geminiStreamParts.ts";
  import { normalizeOpenAICompatibleFinishReasonString } from "../../utils/finishReason.ts";
  import { stripObfuscationZeroWidth } from "../../utils/zeroWidth.ts";
  
  export type AntigravityCollectedStream = {
 +  seenProviderCallIds?: Set<string>;
++  upstreamError?: NonNullable<ReturnType<typeof getGeminiEnvelopeError>>;
    textContent: string;
    finishReason: string;
    toolCalls: Array<{
-@@ -85,11 +87,22 @@ export function processAntigravitySSEPayload(
+@@ -79,17 +82,31 @@ export function processAntigravitySSEPayload(
+   if (!payload || payload === "[DONE]") return;
+   try {
+     const parsed = JSON.parse(payload);
++    const error = getGeminiEnvelopeError(parsed);
++    if (error) collected.upstreamError ??= error;
++    if (collected.upstreamError) return;
+     const markdown =
+       typeof parsed?.markdown === "string"
+         ? parsed.markdown
          : typeof parsed?.response?.markdown === "string"
            ? parsed.response.markdown
            : null;
@@ -40,7 +50,7 @@ index 7db4f000cf05170f4196553c807fffc7d1607d14..361ed0c105f231bf72238929c5e7017b
        for (const part of candidate.content.parts) {
          // Native function calls: Gemini 3.x responds to functionDeclarations with a
          // native functionCall part (usually carrying a thoughtSignature), NOT the
-@@ -97,12 +110,12 @@ export function processAntigravitySSEPayload(
+@@ -97,12 +114,12 @@ export function processAntigravitySSEPayload(
          // stream empty on every tools request → synthetic 502 "Provider returned
          // empty content" (Chatwit Captain Copilot / reply suggestion outage).
          if (part.functionCall && typeof part.functionCall.name === "string") {
@@ -57,7 +67,7 @@ index 7db4f000cf05170f4196553c807fffc7d1607d14..361ed0c105f231bf72238929c5e7017b
              index: collected.toolCalls.length,
              type: "function",
              function: {
-@@ -116,31 +129,19 @@ export function processAntigravitySSEPayload(
+@@ -116,31 +133,19 @@ export function processAntigravitySSEPayload(
          if (typeof part.text === "string" && !part.thought) {
            const textualToolCall = parseAntigravityTextualToolCall(part.text);
            if (textualToolCall) {

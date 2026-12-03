@@ -1,0 +1,28 @@
+diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/page.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/page.tsx
+index dec2e6078689747e70a63976acd7c5fc6ddbaf48..bf5076a5aa584282bf40ca555e79962ad61fe9f3 100644
+--- a/src/app/(dashboard)/dashboard/tools/agent-bridge/page.tsx
++++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/page.tsx
+@@ -1,4 +1,4 @@
+-import { getProviderConnections } from "@/lib/db/providers";
++import { getProviderConnectionsCount } from "@/lib/db/providers";
+ import { ALL_TARGETS } from "@/mitm/targets/index";
+ import AgentBridgePageClient from "./AgentBridgePageClient";
+ import type { AgentBridgePageData } from "./AgentBridgePageClient";
+@@ -12,8 +12,7 @@ export default async function AgentBridgePage() {
+   // Check if any providers are configured (D15)
+   let hasProviders = false;
+   try {
+-    const connections = await getProviderConnections();
+-    hasProviders = Array.isArray(connections) && connections.length > 0;
++    hasProviders = getProviderConnectionsCount() > 0;
+   } catch {
+     // If DB not ready yet, show empty state gracefully
+     hasProviders = false;
+@@ -45,6 +44,7 @@ export default async function AgentBridgePage() {
+       `http://127.0.0.1:${process.env.DASHBOARD_PORT ?? process.env.PORT ?? 20128}`;
+     const res = await fetch(`${base}/api/tools/agent-bridge/state`, {
+       cache: "no-store",
++      signal: AbortSignal.timeout(3000),
+       headers: { "x-internal-fetch": "1" },
+     });
+     if (res.ok) {

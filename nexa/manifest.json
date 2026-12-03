@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 421,
-    "patches": 253,
-    "new": 162,
+    "total": 424,
+    "patches": 255,
+    "new": 163,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 283,
+    "needsReview": 286,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 2
   },
@@ -894,6 +894,22 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard.tsx",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__app__(dashboard)__dashboard__tools__agent-bridge__hooks__useAgentBridgeState.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/(dashboard)/dashboard/tools/agent-bridge/hooks/useAgentBridgeState.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__app__(dashboard)__dashboard__tools__agent-bridge__page.tsx.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/(dashboard)/dashboard/tools/agent-bridge/page.tsx",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -3337,6 +3353,14 @@
       "layer": "new",
       "class": "nexa-specific",
       "target": "tests/unit/traffic-inspector-event-stream.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/ui/agent-bridge-slow-poll.test.tsx",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/ui/agent-bridge-slow-poll.test.tsx",
       "conflictRisk": "none",
       "upstreamPR": null
     },

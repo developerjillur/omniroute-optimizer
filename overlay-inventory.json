@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 621,
-  "totalNexaBytes": 2917069,
+  "trackedNexaFiles": 624,
+  "totalNexaBytes": 2924550,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -902,9 +902,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 109743,
-      "sha256": "4c16b9c6754d7f1ab41c2391638890f0c59c645ff01081e46b1b04823e598d06",
-      "gitBlobSha": "88e2882f4da2d893442d8f7ce99a9ab7b4a48786"
+      "bytes": 110639,
+      "sha256": "3c6136396d809c70c9c27a9bbe169e2998c2c04eff80c1894963e24e973f7108",
+      "gitBlobSha": "3ea1faa2e29710b1a0738c74de0097641bcc9086"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -2006,6 +2006,13 @@
       "gitBlobSha": "04662186c6b85d0c1a0fc7fe9207b01c43060967"
     },
     {
+      "path": "nexa/new/tests/unit/ui/agent-bridge-slow-poll.test.tsx",
+      "mode": "100644",
+      "bytes": 3424,
+      "sha256": "f9b28b48ed520161356cd48009b8b530b4c80141130588442aea5dbd4340b8f8",
+      "gitBlobSha": "6578adbfc358d0c13066a6bf74e2ce8e0852c0af"
+    },
+    {
       "path": "nexa/new/tests/unit/ui/agent-bridge-stop-password.test.tsx",
       "mode": "100644",
       "bytes": 4191,
@@ -2823,6 +2830,20 @@
       "bytes": 837,
       "sha256": "b36434e12385f5396681d55f71165152504bf29f18beead07e051eab0a931add",
       "gitBlobSha": "e42c99fae8686b3775fcf881ab38cece01eb1118"
+    },
+    {
+      "path": "nexa/patches/src__app__(dashboard)__dashboard__tools__agent-bridge__hooks__useAgentBridgeState.ts.patch",
+      "mode": "100644",
+      "bytes": 1672,
+      "sha256": "5104e85164a3be237949cb65ec7d26618eb3de0ba27f966265783d41f60c1bba",
+      "gitBlobSha": "45f6f0623f0a3c7ae44ef0da3022c4a934b766f2"
+    },
+    {
+      "path": "nexa/patches/src__app__(dashboard)__dashboard__tools__agent-bridge__page.tsx.patch",
+      "mode": "100644",
+      "bytes": 1489,
+      "sha256": "1f8d9d66b9842d4abcade90d4a60961ad00f009e8c5e7940341a406ac6e3da93",
+      "gitBlobSha": "183e1f92375b4c2f21771ff59f35f57e798c6ce7"
     },
     {
       "path": "nexa/patches/src__app__(dashboard)__dashboard__tools__traffic-inspector__hooks__useSessionRecorder.ts.patch",

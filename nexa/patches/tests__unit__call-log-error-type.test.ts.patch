@@ -1,0 +1,21 @@
+diff --git a/tests/unit/call-log-error-type.test.ts b/tests/unit/call-log-error-type.test.ts
+index 60673b39f0212a4163f0ee4f7dbd3363b0b1619a..077f5427012d9279e724e008f2289823f7c7bb84 100644
+--- a/tests/unit/call-log-error-type.test.ts
++++ b/tests/unit/call-log-error-type.test.ts
+@@ -9,6 +9,7 @@ import { toBigQueryRow } from "../../src/lib/logExport/destinations/bigquery.ts"
+ import {
+   ERROR_TYPE_CONTRACT,
+   ERROR_TYPE_CONTRACT_VERSION,
++  CALL_LOG_LIFECYCLE_TYPES,
+   PROVIDER_ERROR_TYPES,
+   classifyProviderError,
+ } from "../../open-sse/services/errorClassifier.ts";
+@@ -97,7 +98,7 @@ test("error type contract version is 1 and vocabulary syncs with PROVIDER_ERROR_
+   assert.equal(ERROR_TYPE_CONTRACT_VERSION, 1);
+   assert.deepEqual(
+     [...ERROR_TYPE_CONTRACT].sort(),
+-    [...Object.values(PROVIDER_ERROR_TYPES), "unknown"].sort()
++    [...Object.values(PROVIDER_ERROR_TYPES), ...CALL_LOG_LIFECYCLE_TYPES, "unknown"].sort()
+   );
+   assert.ok(Object.isFrozen(ERROR_TYPE_CONTRACT));
+ });

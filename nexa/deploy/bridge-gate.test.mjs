@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inspectCompiledCountRoute, inspectCompiledBridgeLifecycle } from "./bridge-gate.mjs";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { inspectCompiledCountRoute, inspectCompiledBridgeLifecycle, inspectUpstreamDnsShim } from "./bridge-gate.mjs";
 
 const route =
   "f?.countTokens?.({model:b.model,body:d,credentials:c,clientHeaders:Object.fromEntries(a.headers.entries()),signal:a.signal,log:r})";
@@ -80,4 +83,19 @@ test("count route without headers or cancellation still fails the contract", () 
   );
   assert.equal(inspectCompiledCountRoute(route.replace("signal:a.signal,", "")), false);
   assert.equal(inspectCompiledCountRoute('R.c("server/chunks/route-123.js")'), false);
+});
+
+test("live diagnostics distinguish missing, custom and version-matched upstream DNS shims", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-dns-inspect-"));
+  const shim = path.join(dir, "bridge-upstream-dns.cjs");
+  t.after(() => {
+    fs.rmSync(shim, { force: true });
+    fs.rmdirSync(dir);
+  });
+  assert.equal(inspectUpstreamDnsShim(dir).state, "missing");
+  fs.writeFileSync(shim, "custom resolver");
+  assert.equal(inspectUpstreamDnsShim(dir).state, "different");
+  assert.equal(fs.readFileSync(shim, "utf8"), "custom resolver");
+  fs.copyFileSync(new URL("./bridge-upstream-dns.cjs", import.meta.url), shim);
+  assert.equal(inspectUpstreamDnsShim(dir).state, "matched");
 });

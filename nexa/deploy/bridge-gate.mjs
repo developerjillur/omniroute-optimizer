@@ -329,6 +329,23 @@ export async function verifyClientRouting(dataDir = path.join(os.homedir(), ".om
     : { ok: true, bridgeEnabled: false };
 }
 
+export function inspectUpstreamDnsShim(dataDir) {
+  const hash = (file) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+  const expectedSha256 = hash(new URL("./bridge-upstream-dns.cjs", import.meta.url));
+  let installedSha256;
+  try {
+    installedSha256 = hash(path.join(dataDir, "bridge-upstream-dns.cjs"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    return { state: "missing", expectedSha256 };
+  }
+  return {
+    state: installedSha256 === expectedSha256 ? "matched" : "different",
+    expectedSha256,
+    installedSha256,
+  };
+}
+
 export async function verifyLive(dataDir = path.join(os.homedir(), ".omniroute-local")) {
   const nativeIngress = verifyNativeIngress();
   const dir = path.join(dataDir, "mitm");
@@ -348,6 +365,7 @@ export async function verifyLive(dataDir = path.join(os.homedir(), ".omniroute-l
   return {
     ok: true,
     bridgeEnabled: true,
+    upstreamDnsShim: inspectUpstreamDnsShim(dataDir),
     backendTlsVerified: true,
     ingressTlsVerified: true,
     targetAgent: "claude-code",

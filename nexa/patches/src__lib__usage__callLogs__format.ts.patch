@@ -1,0 +1,41 @@
+diff --git a/src/lib/usage/callLogs/format.ts b/src/lib/usage/callLogs/format.ts
+index 2f8dcf5bccd2984538f7e9ce4a1851ecf32c66f5..1f33872f3d93b5d44c93f097e6d0f7f59a489d63 100644
+--- a/src/lib/usage/callLogs/format.ts
++++ b/src/lib/usage/callLogs/format.ts
+@@ -185,7 +185,7 @@ export function buildRequestSummary(
+ 
+ // #10670: per-call error family at the single write point. Reuses the
+ // production classifier (chatCore.ts:3974, auth.ts:2598) so the persisted
+-// vocabulary is ERROR_TYPE_CONTRACT (PROVIDER_ERROR_TYPES + "unknown").
++// vocabulary includes provider errors and journal-only lifecycle outcomes.
+ // - Successes (0 < status < 400) are null. The classifier never returns a
+ //   family below 400, so this only skips the call.
+ // - status 0 (no upstream response) is null without error text, otherwise a
+@@ -200,10 +200,10 @@ export function buildRequestSummary(
+ // Statuses the journal names when the routing classifier abstains. The
+ // classifier's verdict drives pauses and locks, so it stays silent on some
+ // refusals; the journal drives none, so a bare status is enough to name the
+-// family. Bounded to statuses no ambiguous code can join: a code that can
+-// mean several things (400, 404 of a resource, 499) stays "unknown".
++// family. For ambiguous statuses, require a recognized message.
+ const CALL_LOG_STATUS_FALLBACK: Record<number, ErrorTypeContract> = {
+   403: "forbidden",
++  408: "request_timeout",
+   410: "model_not_found",
+ };
+ 
+@@ -216,6 +216,14 @@ export function classifyCallLogError(
+   if (status === 0 ? errorText.length === 0 : status < 400) return null;
+   const verdict = classifyProviderError(status, errorText, provider);
+   if (verdict !== null) return verdict;
++  if (status === 499 && /^(?:request aborted$|client disconnected(?:$|:| before ))/i.test(errorText))
++    return "client_aborted";
++  if (status === 404 && /no thread state (?:is available|was found) for the requested `previous_message_id`/i.test(errorText))
++    return "thread_state_unavailable";
++  if (status === 400 && /the requested `previous_message_id` has already been continued/i.test(errorText))
++    return "thread_already_continued";
++  if (status === 400 && /(?:output_config\.effort requires a model that supports per-turn effort|the following domains are not accessible to our user agent|fallback_credit_token:.*not belong to this organization)/i.test(errorText))
++    return "request_rejected";
+   return CALL_LOG_STATUS_FALLBACK[status] ?? "unknown";
+ }
+ 

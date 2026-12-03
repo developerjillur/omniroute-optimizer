@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 415,
-    "patches": 248,
-    "new": 161,
+    "total": 419,
+    "patches": 251,
+    "new": 162,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 277,
+    "needsReview": 281,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 2
   },
@@ -1333,6 +1333,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__lib__usage__callLogs__format.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/lib/usage/callLogs/format.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__lib__usage__comboForecast.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -1691,6 +1699,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__call-log-error-type.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/call-log-error-type.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__call-log-file-rotation.test.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -1983,6 +1999,14 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "tests/unit/session-affinity-edge-cases.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__stream-claude-empty-end-turn.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/stream-claude-empty-end-turn.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -3129,6 +3153,14 @@
       "layer": "new",
       "class": "nexa-specific",
       "target": "tests/unit/native-usage-fidelity.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/nexa-claude-response-parity.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/nexa-claude-response-parity.test.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

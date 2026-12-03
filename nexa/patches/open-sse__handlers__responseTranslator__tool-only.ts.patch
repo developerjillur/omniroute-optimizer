@@ -1,16 +1,26 @@
 diff --git a/open-sse/handlers/responseTranslator.ts b/open-sse/handlers/responseTranslator.ts
-index 65c69f38fb394ace988ba6330edfe7cc9c5f4964..dbc86d6269c6f94f5f2eb45c9442c6a45f00903a 100644
+index 65c69f38fb394ace988ba6330edfe7cc9c5f4964..e09ea683606d25ec6c4036e0e53c1228d7ddef5c 100644
 --- a/open-sse/handlers/responseTranslator.ts
 +++ b/open-sse/handlers/responseTranslator.ts
-@@ -848,6 +848,7 @@ function convertOpenAINonStreamingToClaude(
+@@ -848,6 +848,8 @@ function convertOpenAINonStreamingToClaude(
  
    let hasTextOrReasoning = false;
  
-+  const exhausted = openAIFinishReasonToClaudeStopReason(choiceObj.finish_reason) === "max_tokens";
++  const mappedStopReason = openAIFinishReasonToClaudeStopReason(choiceObj.finish_reason);
++  const permitsEmpty = mappedStopReason === "max_tokens" || mappedStopReason === "refusal";
    const reasoningText = resolveReasoningText(messageObj);
    // `requestedThinking === false` (client explicitly opted out): mirror the
    // streaming translator's gate. When ordinary content is present, reasoning
-@@ -866,7 +867,7 @@ function convertOpenAINonStreamingToClaude(
+@@ -858,7 +860,7 @@ function convertOpenAINonStreamingToClaude(
+   // `requestedThinking === undefined` (legacy callers that do not pass it)
+   // keeps the original "always a thinking block" relay.
+   const suppressThinking = requestedThinking === false;
+-  if (reasoningText && !suppressThinking) {
++  if (reasoningText && !suppressThinking && mappedStopReason !== "refusal") {
+     hasTextOrReasoning = true;
+     content.push({
+       type: "thinking",
+@@ -866,60 +868,65 @@ function convertOpenAINonStreamingToClaude(
      });
    }
  
@@ -18,24 +28,92 @@ index 65c69f38fb394ace988ba6330edfe7cc9c5f4964..dbc86d6269c6f94f5f2eb45c9442c6a4
 +  // Tool calls are complete output without an accompanying text block.
    const hasToolCalls = Array.isArray(messageObj.tool_calls) && messageObj.tool_calls.length > 0;
  
-   if (typeof messageObj.refusal === "string" && messageObj.refusal) {
-@@ -878,8 +879,8 @@ function convertOpenAINonStreamingToClaude(
-   } else if (messageObj.content !== undefined && messageObj.content !== null) {
+-  if (typeof messageObj.refusal === "string" && messageObj.refusal) {
+-    hasTextOrReasoning = true;
+-    if (typeof messageObj.content === "string" && messageObj.content) {
+-      content.push({ type: "text", text: messageObj.content });
++  // Compatible providers can send visible content in ordered parts. Keep only
++  // public text/refusal fields, never stringify unknown blocks or expose reasoning.
++  const parts = messageObj.content;
++  if (Array.isArray(parts)) {
++    for (const item of parts) {
++      const part = toRecord(item);
++      const value = part.type === "text" || part.type === "output_text"
++        ? part.text
++        : part.type === "refusal" ? part.refusal : undefined;
++      if (typeof value === "string" && value.trim()) {
++        content.push({ type: "text", text: value });
++        hasTextOrReasoning = true;
++      }
+     }
++  } else if (typeof parts === "string" && parts.trim()) {
++    content.push({ type: "text", text: parts });
++    hasTextOrReasoning = true;
++  }
++
++  if (typeof messageObj.refusal === "string" && messageObj.refusal) {
+     content.push({ type: "text", text: messageObj.refusal });
+-  } else if (messageObj.content !== undefined && messageObj.content !== null) {
      hasTextOrReasoning = true;
-     const resolvedText = toString(messageObj.content);
+-    const resolvedText = toString(messageObj.content);
 -    // #15764: no placeholder text block next to tool_use when the text is empty.
 -    if (resolvedText !== "" || !hasToolCalls) {
-+    // Omit blank text beside tool_use, including whitespace-only content.
-+    if (resolvedText.trim() !== "" || (!hasToolCalls && !exhausted)) {
-       content.push({
-         type: "text",
-         text: resolvedText === "" ? "(empty response)" : resolvedText,
-@@ -895,7 +896,7 @@ function convertOpenAINonStreamingToClaude(
-       type: "text",
-       text: reasoningText,
-     });
+-      content.push({
+-        type: "text",
+-        text: resolvedText === "" ? "(empty response)" : resolvedText,
+-      });
+-    }
+-  } else if (suppressThinking && reasoningText) {
+-    // Reasoning-ONLY response with thinking opted out (requestedThinking===false):
+-    // no ordinary content, reasoning suppressed above. Relay the reasoning text as
+-    // an ordinary text block so the response is not empty (no 502) and no thinking
+-    // block leaks — mirrors the streaming translator's finish-time fallback.
++  } else if (parts == null && suppressThinking && reasoningText && !permitsEmpty) {
++    // Keep the existing reasoning-only fallback for clients that opted out.
++    content.push({ type: "text", text: reasoningText });
+     hasTextOrReasoning = true;
+-    content.push({
+-      type: "text",
+-      text: reasoningText,
+-    });
 -  } else if (!hasTextOrReasoning) {
-+  } else if (!hasTextOrReasoning && !hasToolCalls && !exhausted) {
-     content.push({
-       type: "text",
-       text: "(empty response)",
+-    content.push({
+-      type: "text",
+-      text: "(empty response)",
+-    });
++  }
++  if (!hasTextOrReasoning && !hasToolCalls && !permitsEmpty) {
++    content.push({ type: "text", text: "(empty response)" });
+   }
+ 
+-  if (Array.isArray(messageObj.tool_calls)) {
++  if (!permitsEmpty && Array.isArray(messageObj.tool_calls)) {
++    const seenIds = new Set<string>();
++    const emittedIds = new Set<string>();
+     for (const tool of messageObj.tool_calls) {
+       const toolObj = toRecord(tool);
+       const fn = toRecord(toolObj.function);
+       // An id-less call gets a random id; a timestamp collides across calls.
+       const rawId = toString(toolObj.id) || undefined;
++      if (rawId && seenIds.has(rawId)) continue;
++      if (rawId) seenIds.add(rawId);
++      const normalizedId = sanitizeToolId(rawId);
++      // Different provider IDs can normalize to the same Claude spelling.
++      const id = emittedIds.has(normalizedId) ? sanitizeToolId(undefined) : normalizedId;
++      emittedIds.add(id);
+       const name = restoreDeclaredToolName(toString(fn.name), toolNameMap ?? null, clientTools);
+       const schema = findToolCallSchema(name, toolSchemas);
+       content.push({
+         type: "tool_use",
+-        id: sanitizeToolId(rawId),
++        id,
+         name,
+         input: parseToolUseInput(name, fn.arguments, schema),
+       });
+     }
+   }
+ 
+-  const mappedStopReason = openAIFinishReasonToClaudeStopReason(choiceObj.finish_reason);
+   // #18270: some OpenAI-compatible upstreams report finish_reason "stop" together
+   // with tool_calls. Claude requires stop_reason "tool_use" whenever tool_use
+   // blocks are present, otherwise the agent loop stops after a single turn.

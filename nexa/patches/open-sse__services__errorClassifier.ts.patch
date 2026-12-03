@@ -1,5 +1,5 @@
 diff --git a/open-sse/services/errorClassifier.ts b/open-sse/services/errorClassifier.ts
-index e8be8edf77053e7f044bff169ca37f9462daa9cd..3e8cd9105fcd2bafa7d3dc49057420f4cfaf825e 100644
+index e8be8edf77053e7f044bff169ca37f9462daa9cd..a318f75b1cfc502870bed77af22e776181bc07df 100644
 --- a/open-sse/services/errorClassifier.ts
 +++ b/open-sse/services/errorClassifier.ts
 @@ -15,8 +15,9 @@ import { getProviderCategory, getRegistryEntry } from "../config/providerRegistr
@@ -23,7 +23,28 @@ index e8be8edf77053e7f044bff169ca37f9462daa9cd..3e8cd9105fcd2bafa7d3dc49057420f4
      // #14160: same exemption for the Claude wire shape on trusted first-party APIs.
      if (
        (trustedEmptyStop && NORMAL_STOP_CLAUDE_STOP.has(stopReason)) ||
-@@ -396,6 +399,7 @@ function responseBodyToString(responseBody: unknown): string {
+@@ -136,12 +139,18 @@ export const PROVIDER_ERROR_TYPES = {
+ export type ProviderErrorType = (typeof PROVIDER_ERROR_TYPES)[keyof typeof PROVIDER_ERROR_TYPES];
+ 
+ // Versioned vocabulary persisted in `call_logs.error_type`: every provider error
+-// family plus the explicit `unknown` for a failure the classifier could not place.
++// family, journal-only outcomes, and `unknown` for an unclassified failure.
+ // Derived from PROVIDER_ERROR_TYPES so the two cannot drift. Bump the version when
+ // a value is removed or renamed (adding a family is backwards compatible).
+-export type ErrorTypeContract = ProviderErrorType | "unknown";
++// Local request lifecycle signals belong in the journal only. They must
++// never become provider cooldown, retry, or account-rotation signals.
++export const CALL_LOG_LIFECYCLE_TYPES = [
++  "client_aborted", "thread_state_unavailable", "thread_already_continued", "request_timeout",
++] as const;
++export type ErrorTypeContract = ProviderErrorType | (typeof CALL_LOG_LIFECYCLE_TYPES)[number] | "unknown";
+ export const ERROR_TYPE_CONTRACT: readonly ErrorTypeContract[] = Object.freeze([
+   ...Object.values(PROVIDER_ERROR_TYPES),
++  ...CALL_LOG_LIFECYCLE_TYPES,
+   "unknown",
+ ]);
+ export const ERROR_TYPE_CONTRACT_VERSION = 1;
+@@ -396,6 +405,7 @@ function responseBodyToString(responseBody: unknown): string {
  // not provider/model health. Keep every expression bounded to avoid ReDoS on
  // upstream-controlled error bodies.
  const RESOURCE_NOT_FOUND_PATTERNS = [

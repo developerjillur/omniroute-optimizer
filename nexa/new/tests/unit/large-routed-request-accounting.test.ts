@@ -7,11 +7,13 @@ test("accounting never stringifies all the inline image data for a normal usage 
   const body = { messages: [{ content: [{ type: "image", source: { data: "A".repeat(1 << 20) } }] }] };
   const stringify = JSON.stringify;
   let fullSerializations = 0;
-  JSON.stringify = function (...args: Parameters<typeof JSON.stringify>) {
-    const encoded = Reflect.apply(stringify, JSON, args);
-    if (encoded && encoded.length >= 1 << 20) fullSerializations++;
-    return encoded;
-  };
+  JSON.stringify = new Proxy(stringify, {
+    apply(target, receiver, args) {
+      const encoded = Reflect.apply(target, receiver, args);
+      if (encoded && encoded.length >= 1 << 20) fullSerializations++;
+      return encoded;
+    },
+  });
   try {
     assert.equal(isInputTokenCountPlausible(29000, body), true);
     assert.equal(fullSerializations, 0);

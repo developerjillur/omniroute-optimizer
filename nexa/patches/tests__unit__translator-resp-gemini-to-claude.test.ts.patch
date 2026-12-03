@@ -1,0 +1,23 @@
+diff --git a/tests/unit/translator-resp-gemini-to-claude.test.ts b/tests/unit/translator-resp-gemini-to-claude.test.ts
+index f4b4ff8c4c8b9ef4dc582d1ab80192dedd582481..8025259b0675ca8d684738c75c1b4efbd0ff63d7 100644
+--- a/tests/unit/translator-resp-gemini-to-claude.test.ts
++++ b/tests/unit/translator-resp-gemini-to-claude.test.ts
+@@ -240,7 +240,7 @@ test("Gemini -> Claude stream: stores thoughtSignature from a standalone part pr
+   assert.equal(getGeminiThoughtSignature("conn-claude-1:toolu_sig_1"), "sig-claude-1");
+ });
+ 
+-test("Gemini -> Claude stream: response wrapper is supported and promptFeedback-only chunk is ignored", () => {
++test("Gemini -> Claude stream: response wrapper is supported and blocked prompt feedback terminates as a refusal", () => {
+   const wrapped = geminiToClaudeResponse(
+     {
+       response: {
+@@ -254,7 +254,8 @@ test("Gemini -> Claude stream: response wrapper is supported and promptFeedback-
+ 
+   assert.equal(wrapped[0].type, "message_start");
+   assert.equal(wrapped[2].delta.text, "wrapped");
+-  assert.equal(geminiToClaudeResponse({ promptFeedback: { blockReason: "SAFETY" } }, {}), null);
++  const blocked = geminiToClaudeResponse({ promptFeedback: { blockReason: "SAFETY" } }, {});
++  assert.equal(blocked.find((event) => event.type === "message_delta")?.delta.stop_reason, "refusal");
+ });
+ 
+ test("Gemini -> Claude stream: input_tokens excludes cached tokens", () => {

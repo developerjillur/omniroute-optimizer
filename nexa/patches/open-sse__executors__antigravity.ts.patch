@@ -1,5 +1,5 @@
 diff --git a/open-sse/executors/antigravity.ts b/open-sse/executors/antigravity.ts
-index bfe801b910b80d176bea621ab0700f4abd1dde5f..0c6eda4027518c6e142a70557e8e94529d29880d 100644
+index bfe801b910b80d176bea621ab0700f4abd1dde5f..04b807cf9a76346bebaa40fb26527b457d572a10 100644
 --- a/open-sse/executors/antigravity.ts
 +++ b/open-sse/executors/antigravity.ts
 @@ -35,7 +35,7 @@ import { setConnectionRateLimitUntil } from "@/lib/db/providers";
@@ -30,7 +30,20 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..0c6eda4027518c6e142a70557e8e9452
    const finalMax = Number(generationConfig.maxOutputTokens);
    if (Number.isFinite(finalMax) && finalMax > cap) {
      generationConfig.maxOutputTokens = cap;
-@@ -971,7 +972,11 @@ export class AntigravityExecutor extends BaseExecutor {
+@@ -951,9 +952,10 @@ export class AntigravityExecutor extends BaseExecutor {
+       sessionId: identity.sessionId,
+       ...(safetySettings !== undefined && { safetySettings }),
+       toolConfig:
+-        Array.isArray(normalizedRequest?.tools) && normalizedRequest.tools.length > 0
++        normalizedRequest?.toolConfig ??
++        (Array.isArray(normalizedRequest?.tools) && normalizedRequest.tools.length > 0
+           ? { functionCallingConfig: { mode: "VALIDATED" } }
+-          : normalizedRequest?.toolConfig,
++          : undefined),
+     };
+ 
+     // Note: sanitizeAntigravityGeminiRequest() applies a Claude-only field whitelist
+@@ -971,7 +973,11 @@ export class AntigravityExecutor extends BaseExecutor {
            // and no identity rewrite, but empty system parts are rejected the same way.
            dropEmptyAntigravitySystemParts(rawTransformedRequest);
  
@@ -43,3 +56,12 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..0c6eda4027518c6e142a70557e8e9452
      // Identity labels join (never replace) the caller's own labels (#16618).
      const callerLabels = asRecord((transformedRequest as Record<string, unknown>).labels);
      (transformedRequest as Record<string, unknown>).labels = {
+@@ -1310,7 +1316,7 @@ export class AntigravityExecutor extends BaseExecutor {
+                     tool_calls: collected.toolCalls,
+                   }
+                 : { role: "assistant", content: collected.textContent },
+-            finish_reason: timedOut
++            finish_reason: timedOut && collected.finishReason !== "content_filter"
+               ? "length"
+               : collected.toolCalls.length > 0
+                 ? "tool_calls"

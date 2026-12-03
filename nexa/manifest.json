@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 409,
-    "patches": 244,
-    "new": 159,
+    "total": 415,
+    "patches": 248,
+    "new": 161,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 271,
+    "needsReview": 277,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 2
   },
@@ -262,6 +262,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/open-sse__executors__antigravity__sseCollect.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/executors/antigravity/sseCollect.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/open-sse__executors__base.ts.patch",
       "layer": "patch",
       "class": "upstream-candidate",
@@ -427,6 +435,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/handlers/sseParser.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__handlers__sseParser__geminiResponse.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/handlers/sseParser/geminiResponse.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -614,6 +630,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/translator/response/gemini-to-claude.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__translator__response__gemini-to-openai.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/translator/response/gemini-to-openai.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -1971,6 +1995,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__translator-resp-gemini-to-claude.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/translator-resp-gemini-to-claude.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__ui__agent-card-risk-modal.test.tsx.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -2111,6 +2143,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "open-sse/services/usage/antigravityCacheIdentity.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/open-sse/translator/helpers/geminiStreamParts.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "open-sse/translator/helpers/geminiStreamParts.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },
@@ -3169,6 +3209,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "tests/unit/nexa-model-test-connection.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/nexa-native-gemini-tools.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/nexa-native-gemini-tools.test.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

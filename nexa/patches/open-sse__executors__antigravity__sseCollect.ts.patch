@@ -1,0 +1,94 @@
+diff --git a/open-sse/executors/antigravity/sseCollect.ts b/open-sse/executors/antigravity/sseCollect.ts
+index 7db4f000cf05170f4196553c807fffc7d1607d14..361ed0c105f231bf72238929c5e7017b7b7450aa 100644
+--- a/open-sse/executors/antigravity/sseCollect.ts
++++ b/open-sse/executors/antigravity/sseCollect.ts
+@@ -1,9 +1,11 @@
+ // Pure SSE-payload -> collected-stream parsing for the Antigravity executor.
+ // Extracted verbatim from antigravity.ts (no host state, no fetch/auth).
++import { claimGeminiCallId, hasGeminiPromptBlock } from "../../translator/helpers/geminiStreamParts.ts";
+ import { normalizeOpenAICompatibleFinishReasonString } from "../../utils/finishReason.ts";
+ import { stripObfuscationZeroWidth } from "../../utils/zeroWidth.ts";
+ 
+ export type AntigravityCollectedStream = {
++  seenProviderCallIds?: Set<string>;
+   textContent: string;
+   finishReason: string;
+   toolCalls: Array<{
+@@ -85,11 +87,22 @@ export function processAntigravitySSEPayload(
+         : typeof parsed?.response?.markdown === "string"
+           ? parsed.response.markdown
+           : null;
+-    if (markdown) {
++    const response = parsed?.response ?? parsed;
++    const candidate = response?.candidates?.[0];
++    const previouslyFiltered = collected.finishReason === "content_filter";
++    const blocked = !candidate && hasGeminiPromptBlock(response?.promptFeedback ?? parsed?.promptFeedback);
++    const reason = candidate?.finishReason
++      ? normalizeOpenAICompatibleFinishReasonString(String(candidate.finishReason).toLowerCase())
++      : null;
++    const filtered = previouslyFiltered || blocked || reason === "content_filter";
++    if (filtered) {
++      collected.finishReason = "content_filter";
++      collected.toolCalls.length = 0;
++    }
++    if (markdown && !previouslyFiltered) {
+       collected.textContent += markdown;
+     }
+-    const candidate = parsed?.response?.candidates?.[0];
+-    if (candidate?.content?.parts) {
++    if (candidate?.content?.parts && !previouslyFiltered) {
+       for (const part of candidate.content.parts) {
+         // Native function calls: Gemini 3.x responds to functionDeclarations with a
+         // native functionCall part (usually carrying a thoughtSignature), NOT the
+@@ -97,12 +110,12 @@ export function processAntigravitySSEPayload(
+         // stream empty on every tools request → synthetic 502 "Provider returned
+         // empty content" (Chatwit Captain Copilot / reply suggestion outage).
+         if (part.functionCall && typeof part.functionCall.name === "string") {
++          if (filtered) continue;
+           const fc = part.functionCall;
++          const id = claimGeminiCallId(collected, fc.id, fc.name, collected.toolCalls.length);
++          if (id === null) continue;
+           collected.toolCalls.push({
+-            id:
+-              typeof fc.id === "string" && fc.id.length > 0
+-                ? fc.id
+-                : `${fc.name}-${Date.now()}-${collected.toolCalls.length}`,
++            id,
+             index: collected.toolCalls.length,
+             type: "function",
+             function: {
+@@ -116,31 +129,19 @@ export function processAntigravitySSEPayload(
+         if (typeof part.text === "string" && !part.thought) {
+           const textualToolCall = parseAntigravityTextualToolCall(part.text);
+           if (textualToolCall) {
+-            addAntigravityTextualToolCall(collected, textualToolCall);
++            if (!filtered) addAntigravityTextualToolCall(collected, textualToolCall);
+           } else {
+             collected.textContent += part.text;
+           }
+         }
+-        // Native Gemini function calls. Non-streaming responses (and some
+-        // streaming ones) carry the tool call as `part.functionCall` rather than
+-        // the textual `[Tool call: ...]` markdown. Without this, a tool-only
+-        // response produced empty content and a 502 Provider error (#7037).
+-        if (part.functionCall && typeof part.functionCall.name === "string") {
+-          addAntigravityTextualToolCall(collected, {
+-            name: part.functionCall.name,
+-            args: part.functionCall.args ?? {},
+-          });
+-        }
+       }
+     }
+     // Preserve a tool-call finish reason: once a native `part.functionCall`
+     // (or textual tool call) has populated `toolCalls`, the candidate's own
+     // finish reason (often STOP) must not clobber it (#7037 — a tool-only
+     // response would otherwise report STOP and lose its tool-call signal).
+-    if (candidate?.finishReason && collected.toolCalls.length === 0) {
+-      collected.finishReason = normalizeOpenAICompatibleFinishReasonString(
+-        String(candidate.finishReason).toLowerCase()
+-      );
++    if (reason && !filtered && collected.toolCalls.length === 0) {
++      collected.finishReason = reason;
+     }
+     if (parsed?.response?.usageMetadata) {
+       const um = parsed.response.usageMetadata;

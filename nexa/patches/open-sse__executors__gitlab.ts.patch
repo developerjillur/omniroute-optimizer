@@ -1,0 +1,22 @@
+diff --git a/open-sse/executors/gitlab.ts b/open-sse/executors/gitlab.ts
+index 7d683bd0453cd7e281a2effc60481d0a93f7ba41..a61580f9b302dabba9c4766b9deebed53c6d0ea1 100644
+--- a/open-sse/executors/gitlab.ts
++++ b/open-sse/executors/gitlab.ts
+@@ -591,7 +591,7 @@ export class GitlabExecutor extends BaseExecutor {
+ 
+       if (response.status === 401) {
+         if (input.log) {
+-          input.log.warn(
++          input.log.warn?.(
+             "GITLAB-DUO",
+             "direct_access exchange rejected (401); falling back to public completions endpoint"
+           );
+@@ -612,7 +612,7 @@ export class GitlabExecutor extends BaseExecutor {
+       // completions fallback — mirrors the 401 branch above and the connection-test
+       // path's shouldFallbackToPublicCodeSuggestions() contract.
+       if (response.status === 403 && input.log) {
+-        input.log.warn(
++        input.log.warn?.(
+           "GITLAB-DUO",
+           isGitLabDirectAccessDisabled(response.status, bodyText)
+             ? "direct_access exchange rejected (403, direct connections disabled); falling back to public completions endpoint"

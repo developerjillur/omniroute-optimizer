@@ -1,0 +1,22 @@
+diff --git a/open-sse/executors/auggie.ts b/open-sse/executors/auggie.ts
+index ad0c519ade8d5d4704a5f1eb6544d18f3dba6d1a..eb88698eb396d234dcf0fba8ef2d6aa2345fec80 100644
+--- a/open-sse/executors/auggie.ts
++++ b/open-sse/executors/auggie.ts
+@@ -217,7 +217,7 @@ function buildAuggieArgs(model: string): string[] {
+ // (TS2769), and once the overload fails the returned ChildProcess is inferred
+ // without its stdio streams, which is where the TS18047 "possibly null" pile came
+ // from. Constraining to StdioOptions keeps the literal tuple AND matches spawn().
+-export function buildAuggieSpawnOptions<S extends StdioOptions>(
++export function buildAuggieSpawnOptions<const S extends StdioOptions>(
+   stdio: S
+ ): {
+   env: NodeJS.ProcessEnv;
+@@ -587,7 +587,7 @@ export class AuggieExecutor extends BaseExecutor {
+           finish();
+         };
+ 
+-        let child: ReturnType<typeof spawn>;
++        let child: import("node:child_process").ChildProcessWithoutNullStreams;
+         try {
+           // `shell: true` on win32 only (see buildAuggieSpawnOptions() for why).
+           // `model` is already allowlist-validated upstream, so shell interpretation

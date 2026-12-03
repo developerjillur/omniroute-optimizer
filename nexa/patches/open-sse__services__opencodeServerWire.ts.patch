@@ -1,0 +1,24 @@
+diff --git a/open-sse/services/opencodeServerWire.ts b/open-sse/services/opencodeServerWire.ts
+index e8f4ac9a26a302d9f19b6463f296fa8b79415849..a2998a720cc34b642568af4a66baeb0a75d03c83 100644
+--- a/open-sse/services/opencodeServerWire.ts
++++ b/open-sse/services/opencodeServerWire.ts
+@@ -451,9 +451,7 @@ export function normalizeTools(body: Record<string, unknown>): NormalizedTools {
+         parameters: fn.parameters ?? { type: "object", properties: {} },
+       };
+     })
+-    .filter(
+-      (tool): tool is { name: string; description: string; parameters: unknown } => tool !== null
+-    );
++    .filter((tool) => tool !== null);
+ 
+   let choice: unknown = body.tool_choice;
+   if (choice && typeof choice === "object") {
+@@ -501,7 +499,7 @@ function extractEnvelope(text: string): { tool_calls?: RawToolCall[] } | null {
+ 
+ function toToolCall(call: RawToolCall | null, allowed: Set<string>): ToolCall | null {
+   const name = call && typeof call === "object" ? call.name : null;
+-  if (!name || (allowed.size > 0 && !allowed.has(name))) return null;
++  if (!call || !name || (allowed.size > 0 && !allowed.has(name))) return null;
+   const args = call.arguments;
+   return {
+     id: newId("call_"),

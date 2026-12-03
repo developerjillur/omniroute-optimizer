@@ -1,0 +1,13 @@
+diff --git a/open-sse/handlers/chatCore/claudeCodeBridgeBody.ts b/open-sse/handlers/chatCore/claudeCodeBridgeBody.ts
+index 8434564e0b9f2594b5d73c543870953e905e5dbb..1887f25d37946153809b06e3017bcead416e3b06 100644
+--- a/open-sse/handlers/chatCore/claudeCodeBridgeBody.ts
++++ b/open-sse/handlers/chatCore/claudeCodeBridgeBody.ts
+@@ -52,7 +52,7 @@ export function buildClaudeCodeBridgeBody({
+   stream: boolean;
+   upstreamStream: boolean;
+   credentials: { providerSpecificData?: unknown } | null | undefined;
+-  reqLogger: unknown;
++  reqLogger: Parameters<typeof translateRequest>[7];
+   clientHeaders: Parameters<typeof resolveClaudeCodeCompatibleSessionId>[0];
+   isClaudeCodeSemanticPassthrough: boolean;
+   preserveCacheControl: boolean;

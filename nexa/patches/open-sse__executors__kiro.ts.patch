@@ -1,0 +1,12 @@
+diff --git a/open-sse/executors/kiro.ts b/open-sse/executors/kiro.ts
+index 51c81ae00ba68bbd6309e4e539a8467323a700eb..b447bccef79f794b31c75f60504962fd574c227c 100644
+--- a/open-sse/executors/kiro.ts
++++ b/open-sse/executors/kiro.ts
+@@ -1210,6 +1210,7 @@ export class KiroExecutor extends BaseExecutor {
+     );
+ 
+     // Pipe response body through transform stream
++    if (!response.body) throw new Error("Kiro streaming response has no body");
+     const transformedStream = response.body.pipeThrough(transformStream);
+ 
+     return new Response(transformedStream, {

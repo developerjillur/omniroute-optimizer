@@ -1,8 +1,186 @@
 diff --git a/tests/unit/translator-openai-to-gemini.test.ts b/tests/unit/translator-openai-to-gemini.test.ts
-index 6ad183e74c094294a54b56020fe9bea120e4cf76..13667ec58a090bf355e7f50b77428de0c7d0be9e 100644
+index 6ad183e74c094294a54b56020fe9bea120e4cf76..a1aacb78e203475bcd41076885ea866950543dfe 100644
 --- a/tests/unit/translator-openai-to-gemini.test.ts
 +++ b/tests/unit/translator-openai-to-gemini.test.ts
-@@ -1124,10 +1124,7 @@ for (const [name, limits, expected] of [
+@@ -39,6 +39,22 @@ test.beforeEach(() => {
+   clearGeminiThoughtSignatures();
+ });
+ 
++function getSchemaObject(schema: unknown, ...path: string[]): UnknownRecord {
++  let value = schema;
++  for (const field of path) {
++    assert.ok(
++      value && typeof value === "object" && !Array.isArray(value),
++      `expected schema object before ${field}`
++    );
++    value = (value as UnknownRecord)[field];
++  }
++  assert.ok(
++    value && typeof value === "object" && !Array.isArray(value),
++    `expected schema object at ${path.join(".") || "root"}`
++  );
++  return value as UnknownRecord;
++}
++
+ function getFunctionCall(part: unknown) {
+   assert.ok(part && typeof part === "object", "expected Gemini functionCall part");
+   const functionCall = (part as UnknownRecord).functionCall;
+@@ -157,17 +173,26 @@ test("OpenAI -> Gemini helper cleans complex JSON Schema structures for Gemini c
+     required: ["mode", "payload", "missingRoot"],
+   });
+ 
+-  assert.equal(cleaned.properties.mode.type, "string");
+-  assert.deepEqual(cleaned.properties.mode.enum, ["fast"]);
+-  assert.equal(cleaned.properties.retries.enum, undefined);
+-  assert.equal(cleaned.properties.payload.type, "object");
+-  assert.equal(cleaned.properties.payload.properties.id.type, "string");
+-  assert.equal("minLength" in cleaned.properties.payload.properties.id, false);
+-  assert.deepEqual(cleaned.properties.payload.required, ["id"]);
+-  assert.deepEqual(cleaned.properties.payload.properties.nested.required.sort(), ["a", "b"]);
+-  assert.deepEqual(cleaned.required.sort(), ["mode", "payload"]);
+-  assert.deepEqual(cleaned.properties.emptyObject.required, ["reason"]);
+-  assert.equal(cleaned.properties.emptyObject.properties.reason.type, "string");
++  const properties = getSchemaObject(cleaned, "properties");
++  const mode = getSchemaObject(properties.mode);
++  const payload = getSchemaObject(properties.payload);
++  const id = getSchemaObject(payload.properties, "id");
++  const nestedRequired = getSchemaObject(payload.properties, "nested").required;
++  const rootRequired = getSchemaObject(cleaned).required;
++  const emptyObject = getSchemaObject(properties.emptyObject);
++  assert.equal(mode.type, "string");
++  assert.deepEqual(mode.enum, ["fast"]);
++  assert.equal(getSchemaObject(properties.retries).enum, undefined);
++  assert.equal(payload.type, "object");
++  assert.equal(id.type, "string");
++  assert.equal("minLength" in id, false);
++  assert.deepEqual(payload.required, ["id"]);
++  assert.ok(Array.isArray(nestedRequired));
++  assert.deepEqual(nestedRequired.slice().sort(), ["a", "b"]);
++  assert.ok(Array.isArray(rootRequired));
++  assert.deepEqual(rootRequired.slice().sort(), ["mode", "payload"]);
++  assert.deepEqual(emptyObject.required, ["reason"]);
++  assert.equal(getSchemaObject(emptyObject.properties, "reason").type, "string");
+ });
+ 
+ test("OpenAI -> Gemini helper inlines local refs and preserves only additionalProperties=true", () => {
+@@ -197,14 +222,17 @@ test("OpenAI -> Gemini helper inlines local refs and preserves only additionalPr
+     required: ["shipping"],
+   });
+ 
+-  assert.equal(cleaned.$defs, undefined);
+-  assert.equal(cleaned.properties.shipping.$ref, undefined);
+-  assert.equal(cleaned.properties.shipping.properties.street.type, "string");
+-  assert.equal(cleaned.properties.shipping.properties.street.minLength, undefined);
+-  assert.deepEqual(cleaned.properties.shipping.required, ["street"]);
+-  assert.equal(cleaned.properties.shipping.additionalProperties, undefined);
+-  assert.equal(cleaned.properties.metadata.additionalProperties, undefined);
+-  assert.equal(cleaned.properties.options.additionalProperties, undefined);
++  const properties = getSchemaObject(cleaned, "properties");
++  const shipping = getSchemaObject(properties.shipping);
++  const street = getSchemaObject(shipping.properties, "street");
++  assert.equal(getSchemaObject(cleaned).$defs, undefined);
++  assert.equal(shipping.$ref, undefined);
++  assert.equal(street.type, "string");
++  assert.equal(street.minLength, undefined);
++  assert.deepEqual(shipping.required, ["street"]);
++  assert.equal(shipping.additionalProperties, undefined);
++  assert.equal(getSchemaObject(properties.metadata).additionalProperties, undefined);
++  assert.equal(getSchemaObject(properties.options).additionalProperties, undefined);
+ });
+ 
+ test("OpenAI -> Gemini request maps messages, merged system instructions, tools and response schema", () => {
+@@ -278,6 +306,7 @@ test("OpenAI -> Gemini request maps messages, merged system instructions, tools
+   const systemInstruction = (result as GeminiRequestWithSystem).systemInstruction;
+   assert.equal(systemInstruction.role, "system");
+   assert.deepEqual(systemInstruction.parts, [{ text: "Rule A" }, { text: "Rule B" }]);
++  assert.ok(result.contents);
+   assert.equal(result.contents[0].role, "user");
+   assert.deepEqual(result.contents[0].parts, [
+     { text: "What is the weather?" },
+@@ -344,6 +373,7 @@ test("OpenAI -> Gemini request preserves custom safety settings and handles syst
+ 
+   assert.deepEqual(result.safetySettings, customSafety);
+   assert.equal((result as any).systemInstruction, undefined);
++  assert.ok(result.contents);
+   assert.equal(result.contents.length, 1);
+   assert.equal(result.contents[0].role, "user");
+   assert.deepEqual(result.contents[0].parts, [{ text: "Only rules" }]);
+@@ -390,6 +420,7 @@ test("OpenAI -> Cloud Code Gemini adds thinking config and normalizes namespaced
+   assert.equal((result as any).tools[0].functionDeclarations[0].name, "weather");
+   assert.equal((result as any)._toolNameMap.get("weather"), "ns:weather");
+ 
++  assert.ok(result.contents);
+   const modelTurn = result.contents.find((content) => content.role === "model");
+   assert.ok(modelTurn, "expected a model turn");
+   assert.equal(getFunctionCall(modelTurn.parts[0]).name, "weather");
+@@ -454,6 +485,7 @@ test("OpenAI -> Gemini request sanitizes long MCP tool names and strips unsuppor
+   assert.match(sanitizedToolName, /_[a-f0-9]{8}$/);
+   assert.equal((result as any)._toolNameMap.get(sanitizedToolName), longToolName);
+ 
++  assert.ok(result.contents);
+   const modelTurn = result.contents.find((content) => content.role === "model");
+   assert.ok(modelTurn, "expected a model turn");
+   assert.equal(getFunctionCall(modelTurn.parts[0]).name, sanitizedToolName);
+@@ -692,6 +724,8 @@ test("OpenAI -> Antigravity wraps Gemini requests in a Cloud Code envelope", ()
+   assert.equal((result._toolNameMap as Map<string, string>).get("weather"), "weather");
+   assert.equal(result.userAgent, "antigravity");
+   assert.equal(result.requestType, "agent");
++  assert.ok(typeof result.requestId === "string");
++  assert.ok(typeof result.request.sessionId === "string");
+   assert.match(result.requestId, /^agent\/\d+\/[0-9a-f]{8}$/);
+   assert.match(result.request.sessionId, /^-?\d+$/);
+   assert.equal(result.enabledCreditTypes, undefined);
+@@ -742,6 +776,7 @@ test("OpenAI -> Antigravity Gemini omits signature-less historical tool calls an
+     { projectId: "proj-antigravity-gemini" } as any
+   );
+ 
++  assert.ok(result.request.contents);
+   const modelTurn = result.request.contents.find((content) => content.role === "model");
+   assert.ok(
+     !modelTurn ||
+@@ -824,6 +859,7 @@ test("OpenAI -> Antigravity preserves multiple signature-less historical tool re
+   );
+ 
+   // With skip_thought_signature_validator bypass: native functionCall + functionResponse expected
++  assert.ok(result.request.contents);
+   const modelTurn = result.request.contents.find(
+     (c) => c.role === "model" && c.parts.some((p) => p.functionCall)
+   );
+@@ -876,6 +912,7 @@ test("OpenAI -> Antigravity preserves signed Gemini tool calls in native form",
+     false,
+     "signed tool calls must stay native, not context text"
+   );
++  assert.ok(result.request.contents);
+   assert.ok(
+     result.request.contents.some((content) => content.parts.some((part) => part.functionCall)),
+     "signed historical call must be emitted as native functionCall"
+@@ -915,6 +952,7 @@ test("OpenAI -> Antigravity escapes signature-less tool response context content
+ 
+   // With skip_thought_signature_validator bypass: native functionResponse is emitted
+   // The legacy XML escaping is no longer needed since we send native functionResponse
++  assert.ok(result.request.contents);
+   const toolResponseTurn = result.request.contents.find(
+     (c) => c.role === "user" && c.parts.some((p) => p.functionResponse)
+   );
+@@ -964,6 +1002,9 @@ test("OpenAI -> Antigravity maps Claude-family models to Gemini-compatible schem
+ 
+   assert.equal(result.project, "proj-claude");
+   assert.equal(result.userAgent, "antigravity");
++  assert.ok(typeof result.requestId === "string");
++  assert.ok(result.request.systemInstruction);
++  assert.ok(result.request.contents);
+   assert.match(result.requestId, /^agent\/\d+\/[0-9a-f]{8}$/);
+   assert.equal(result.enabledCreditTypes, undefined);
+   assert.equal(result.request.systemInstruction.parts[0].text, ANTIGRAVITY_DEFAULT_SYSTEM);
+@@ -1047,6 +1088,7 @@ test("OpenAI -> Antigravity Claude path sanitizes tool names for Gemini schema",
+     /^mcp_filesystem_read_multiple_files_with_validation_and__\w{8}$/
+   );
+ 
++  assert.ok(result.request.contents);
+   const modelTurn = result.request.contents.find(
+     (content) => content.role === "model" && content.parts.some((part) => part.functionCall)
+   );
+@@ -1124,10 +1166,7 @@ for (const [name, limits, expected] of [
  }
  
  test("OpenAI -> Antigravity Claude path applies output cap and strips thinkingConfig", () => {
@@ -14,7 +192,7 @@ index 6ad183e74c094294a54b56020fe9bea120e4cf76..13667ec58a090bf355e7f50b77428de0
    const result = openaiToAntigravityRequest(
      "claude-3-7-sonnet",
      {
-@@ -1139,7 +1136,7 @@ test("OpenAI -> Antigravity Claude path applies output cap and strips thinkingCo
+@@ -1139,7 +1178,7 @@ test("OpenAI -> Antigravity Claude path applies output cap and strips thinkingCo
      { projectId: "proj-claude-thinking" } as any
    );
  
@@ -23,7 +201,7 @@ index 6ad183e74c094294a54b56020fe9bea120e4cf76..13667ec58a090bf355e7f50b77428de0
    // thinkingConfig must be stripped for Claude — Cloud Code Claude endpoint
    // does not understand the Gemini-shape thinkingConfig field.
    assert.equal((result as any).request?.generationConfig.thinkingConfig, undefined);
-@@ -1163,7 +1160,7 @@ test("OpenAI -> Antigravity Claude path preserves lower requested output and str
+@@ -1163,7 +1202,7 @@ test("OpenAI -> Antigravity Claude path preserves lower requested output and str
  
    const claudeRequest = result.request as Record<string, unknown> | undefined;
    const claudeGenConfig = claudeRequest?.generationConfig as Record<string, unknown> | undefined;
@@ -32,7 +210,7 @@ index 6ad183e74c094294a54b56020fe9bea120e4cf76..13667ec58a090bf355e7f50b77428de0
    assert.equal(claudeGenConfig?.thinkingConfig, undefined);
    assert.equal(claudeRequest?.max_tokens, undefined);
    assert.equal(claudeRequest?.thinking, undefined);
-@@ -1192,7 +1189,8 @@ test("OpenAI -> Antigravity Gemini path preserves thinkingConfig (only Claude is
+@@ -1192,7 +1231,8 @@ test("OpenAI -> Antigravity Gemini path preserves thinkingConfig (only Claude is
    const geminiGenConfig = geminiRequest?.generationConfig as Record<string, unknown> | undefined;
    const thinkingConfig = geminiGenConfig?.thinkingConfig as Record<string, unknown> | undefined;
    assert.ok(thinkingConfig, "thinkingConfig must be preserved for Gemini models on Antigravity");
@@ -42,3 +220,19 @@ index 6ad183e74c094294a54b56020fe9bea120e4cf76..13667ec58a090bf355e7f50b77428de0
    assert.equal(thinkingConfig.includeThoughts, true);
  });
  
+@@ -1662,6 +1702,7 @@ test("native-mode assistant tool_calls produce functionCall parts, not text labe
+     { signaturelessToolCallMode: "native" }
+   );
+ 
++  assert.ok(result.contents);
+   const modelTurn = result.contents.find(
+     (c) => c.role === "model" && c.parts?.some((p) => p.functionCall)
+   );
+@@ -1823,6 +1864,7 @@ test("registered OPENAI->GEMINI translator keeps native functionCall+thoughtSign
+   storeGeminiThoughtSignature(buildGeminiThoughtSignatureKey(ns, toolId), "SIG_3688_HAPPY_PATH");
+ 
+   const translate = getRequestTranslator(FORMATS.OPENAI, FORMATS.GEMINI);
++  assert.ok(translate, "expected a registered OpenAI to Gemini request translator");
+   const result = translate(
+     "gemini-2.5-pro-preview",
+     {

@@ -1,0 +1,13 @@
+diff --git a/open-sse/translator/response/openai-to-claude.ts b/open-sse/translator/response/openai-to-claude.ts
+index ae5445188f12e2c3ced3b7aca6a285e48c6d398a..eba7f78d99695f0067071e0b3ad7cd33ba895792 100644
+--- a/open-sse/translator/response/openai-to-claude.ts
++++ b/open-sse/translator/response/openai-to-claude.ts
+@@ -279,7 +279,7 @@ const EARLY_EOF_MESSAGE = "Upstream stream ended without a terminal marker";
+ function flushTruncatedClaudeStream(state) {
+   if (!state.messageStartSent || state.claudeFinishEmitted || state.upstreamError) return null;
+   state.claudeFinishEmitted = true;
+-  const results = [];
++  const results: Record<string, unknown>[] = [];
+   stopThinkingBlock(state, results);
+   stopTextBlock(state, results);
+   for (const [, toolInfo] of state.toolCalls) {

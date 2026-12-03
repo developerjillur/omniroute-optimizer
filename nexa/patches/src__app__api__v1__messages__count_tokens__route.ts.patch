@@ -1,16 +1,36 @@
 diff --git a/src/app/api/v1/messages/count_tokens/route.ts b/src/app/api/v1/messages/count_tokens/route.ts
-index 4017357730b4a368d7e8d71a788ec2b4e0b44962..940756d5562c9257b24bfb3b1aa24ffb4bb3adb3 100644
+index 4017357730b4a368d7e8d71a788ec2b4e0b44962..e95a29db42a9b601a3fa101b3ea201bfff2a792b 100644
 --- a/src/app/api/v1/messages/count_tokens/route.ts
 +++ b/src/app/api/v1/messages/count_tokens/route.ts
-@@ -13,6 +13,7 @@ import { resolveApiKeyUpstreamScope } from "@/shared/utils/apiKeyUpstreamScope";
+@@ -13,8 +13,27 @@ import { resolveApiKeyUpstreamScope } from "@/shared/utils/apiKeyUpstreamScope";
  import { isCredentialDiagnosticSentinel } from "@/sse/services/credentialSentinel";
  import { safeResolveProxy } from "@/sse/handlers/chatHelpers";
  import * as log from "@/sse/utils/logger";
 +import { estimateTokens } from "@omniroute/open-sse/services/contextManager.ts";
  import { isInputTokenCountPlausible } from "@omniroute/open-sse/utils/usageTracking.ts";
  
++type CredentialSelection = Awaited<ReturnType<typeof getProviderCredentials>>;
++
++type SelectedConnection = Extract<
++  CredentialSelection,
++  { connectionId: string; apiKey: unknown; accessToken: unknown }
++>;
++
++function hasSelectedConnection(selected: CredentialSelection): selected is SelectedConnection {
++  return Boolean(
++    selected &&
++      !isCredentialDiagnosticSentinel(selected) &&
++      "connectionId" in selected &&
++      typeof selected.connectionId === "string" &&
++      "apiKey" in selected &&
++      "accessToken" in selected
++  );
++}
++
  /**
-@@ -49,16 +50,18 @@ export async function POST(request) {
+  * Handle CORS preflight
+  */
+@@ -49,16 +68,18 @@ export async function POST(request) {
    const tokenizerContext: TokenizerContext = {
      model: typeof body.model === "string" ? body.model : undefined,
    };
@@ -32,7 +52,7 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..940756d5562c9257b24bfb3b1aa24ffb
      }
  
      // The provider-side count sends the whole conversation upstream, so it must
-@@ -67,7 +70,7 @@ export async function POST(request) {
+@@ -67,7 +88,7 @@ export async function POST(request) {
      // local estimate — never another connection's credential.
      const keyScope = await resolveApiKeyUpstreamScope(request, requestedModel, modelInfo);
      if (!keyScope.permitted) {
@@ -41,25 +61,36 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..940756d5562c9257b24bfb3b1aa24ffb
      }
  
      const credentials = await getProviderCredentials(
-@@ -77,7 +80,7 @@ export async function POST(request) {
+@@ -76,8 +97,8 @@ export async function POST(request) {
+       keyScope.allowedConnections,
        modelInfo.model
      );
-     if (!credentials || isCredentialDiagnosticSentinel(credentials)) {
+-    if (!credentials || isCredentialDiagnosticSentinel(credentials)) {
 -      return estimated;
++    if (!hasSelectedConnection(credentials)) {
 +      return localResponse();
      }
  
      const executor = await getExecutor(modelInfo.provider);
-@@ -93,6 +96,8 @@ export async function POST(request) {
+@@ -92,7 +113,16 @@ export async function POST(request) {
+       executor?.countTokens?.({
          model: modelInfo.model,
          body,
-         credentials,
+-        credentials,
++        credentials: {
++          ...credentials,
++          apiKey: credentials.apiKey ?? undefined,
++          accessToken: credentials.accessToken ?? undefined,
++          refreshToken:
++            "refreshToken" in credentials ? credentials.refreshToken ?? undefined : undefined,
++          expiresAt: "expiresAt" in credentials ? credentials.expiresAt ?? undefined : undefined,
++        },
 +        clientHeaders: Object.fromEntries(request.headers.entries()),
 +        signal: request.signal,
          log,
        })
      );
-@@ -102,9 +107,9 @@ export async function POST(request) {
+@@ -102,9 +132,9 @@ export async function POST(request) {
        !Number.isFinite(counted.input_tokens) ||
        !isInputTokenCountPlausible(counted.input_tokens, body) ||
        // A provider count of 0 for a non-empty request is bogus (#15763).
@@ -71,7 +102,7 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..940756d5562c9257b24bfb3b1aa24ffb
      }
  
      return new Response(
-@@ -137,7 +142,7 @@ export async function POST(request) {
+@@ -137,7 +167,7 @@ export async function POST(request) {
        "COUNT_TOKENS",
        `Falling back to estimate for ${requestedModel}: ${error instanceof Error ? error.message : String(error)}`
      );
@@ -80,7 +111,7 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..940756d5562c9257b24bfb3b1aa24ffb
    }
  }
  
-@@ -154,7 +159,7 @@ function safeStringify(value) {
+@@ -154,7 +184,7 @@ function safeStringify(value) {
  // conversations carry most of their tokens in `tool_use` inputs, `tool_result`
  // content, and `thinking` blocks — counting only `text` (as before) reported
  // near-zero for those messages and silently broke Claude Code's auto-compaction
@@ -89,7 +120,7 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..940756d5562c9257b24bfb3b1aa24ffb
  function estimateContentBlockTokens(part, tokenizerContext: TokenizerContext) {
    if (!part || typeof part !== "object") return 0;
    let tokens = 0;
-@@ -162,11 +167,19 @@ function estimateContentBlockTokens(part, tokenizerContext: TokenizerContext) {
+@@ -162,11 +192,19 @@ function estimateContentBlockTokens(part, tokenizerContext: TokenizerContext) {
      case "text":
        if (typeof part.text === "string") tokens += countTextTokens(part.text, tokenizerContext);
        break;
@@ -109,7 +140,7 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..940756d5562c9257b24bfb3b1aa24ffb
      case "tool_result":
        tokens += estimateToolResultTokens(part.content, tokenizerContext);
        break;
-@@ -181,14 +194,14 @@ function estimateContentBlockTokens(part, tokenizerContext: TokenizerContext) {
+@@ -181,14 +219,14 @@ function estimateContentBlockTokens(part, tokenizerContext: TokenizerContext) {
  }
  
  // A `tool_result` content can be a plain string or an array of nested blocks
@@ -127,7 +158,7 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..940756d5562c9257b24bfb3b1aa24ffb
        }
      }
      return tokens;
-@@ -223,11 +236,13 @@ function estimateInputTokens(body, tokenizerContext: TokenizerContext = {}): num
+@@ -223,11 +261,13 @@ function estimateInputTokens(body, tokenizerContext: TokenizerContext = {}): num
      }
    }
  

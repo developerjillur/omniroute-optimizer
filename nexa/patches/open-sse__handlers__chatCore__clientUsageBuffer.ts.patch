@@ -1,0 +1,13 @@
+diff --git a/open-sse/handlers/chatCore/clientUsageBuffer.ts b/open-sse/handlers/chatCore/clientUsageBuffer.ts
+index 6742dc83093b2e745f0e6c90f7eccab5252dd455..ef1ac04e18c4b53aab4200e789a1e6cf9afb32ef 100644
+--- a/open-sse/handlers/chatCore/clientUsageBuffer.ts
++++ b/open-sse/handlers/chatCore/clientUsageBuffer.ts
+@@ -101,7 +101,7 @@ export function applyClientUsageBuffer(
+     const contentLength = JSON.stringify(
+       translatedResponse?.choices?.[0]?.message?.content || ""
+     ).length;
+-    if (contentLength > 0) {
++    if (translatedResponse && contentLength > 0) {
+       const estimated = deps.estimateUsage(body, contentLength, clientResponseFormat);
+       translatedResponse.usage = deps.filterUsageForFormat(estimated, clientResponseFormat);
+     }

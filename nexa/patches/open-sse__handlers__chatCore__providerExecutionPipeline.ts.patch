@@ -1,0 +1,46 @@
+diff --git a/open-sse/handlers/chatCore/providerExecutionPipeline.ts b/open-sse/handlers/chatCore/providerExecutionPipeline.ts
+index 68547b3ab0c67c2fb40bd190a33153bfb0329482..db9889a4a2426f5139548e75eca035e1e8866e85 100644
+--- a/open-sse/handlers/chatCore/providerExecutionPipeline.ts
++++ b/open-sse/handlers/chatCore/providerExecutionPipeline.ts
+@@ -181,6 +181,12 @@ export interface ProviderExecutionPipelineInput {
+ const LEASE_MISMATCH_STATUS = 409;
+ const LEASE_MISMATCH_CODE = "LEASE_CONNECTION_MISMATCH";
+ 
++function hasRotationConnection(value: unknown): value is Record<string, unknown> & { connectionId: string } {
++  if (!value || typeof value !== "object" || !("connectionId" in value)) return false;
++  return typeof value.connectionId === "string" && value.connectionId.length > 0 &&
++    !("allRateLimited" in value && value.allRateLimited);
++}
++
+ function currentConnectionId(connection: PipelineConnectionContext): string {
+   return connection.getCurrentConnectionId() ?? connection.initialConnectionId;
+ }
+@@ -544,7 +550,7 @@ export async function runProviderExecutionPipeline(
+               codexFailoverOptions
+             )
+       ).catch(() => null);
+-      if (nextCreds && !nextCreds.allRateLimited && nextCreds.connectionId) {
++      if (hasRotationConnection(nextCreds)) {
+         await state.onAuditAccountRotation?.({
+           action: "codex.account_rotation",
+           failedConnectionId: failedId,
+@@ -552,7 +558,7 @@ export async function runProviderExecutionPipeline(
+           attempt: attempts + 1,
+           retryAfterMs,
+         });
+-        connection.replaceCredentials(nextCreds as Record<string, unknown>);
++        connection.replaceCredentials(nextCreds);
+         attempts += 1;
+         continue;
+       }
+@@ -576,8 +582,8 @@ export async function runProviderExecutionPipeline(
+             excludeConnectionIds: [...excludedIds],
+           })
+           .catch(() => null);
+-        if (nextCreds && !nextCreds.allRateLimited && nextCreds.connectionId) {
+-          connection.replaceCredentials(nextCreds as Record<string, unknown>);
++        if (hasRotationConnection(nextCreds)) {
++          connection.replaceCredentials(nextCreds);
+           antigravityByopRotationPending = true;
+           continue;
+         }

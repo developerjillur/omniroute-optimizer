@@ -1,0 +1,13 @@
+diff --git a/open-sse/executors/veoaifree-web.ts b/open-sse/executors/veoaifree-web.ts
+index ce09ff1774f57d7fc763444e6baa15e7f9f82db3..b6c79ce538d526bdf03ccd9f4a4b267d2b9033dc 100644
+--- a/open-sse/executors/veoaifree-web.ts
++++ b/open-sse/executors/veoaifree-web.ts
+@@ -882,7 +882,7 @@ export class VeoAIFreeWebExecutor extends BaseExecutor {
+     if (intent === "tts") {
+       const voiceMatch = systemText.match(/voice:\s*(\S+)/);
+       const langMatch = systemText.match(/lang:\s*(\S+)/);
+-      const resp = await handleTTS(prompt, voiceMatch?.[1], langMatch?.[1], input.signal);
++      const resp = await handleTTS(prompt, voiceMatch?.[1], langMatch?.[1], input.signal ?? undefined);
+       return { response: resp, url: TTS_URL, headers: {}, transformedBody: { intent, model } };
+     }
+ 

@@ -1,0 +1,55 @@
+diff --git a/open-sse/translator/request/gemini-to-openai.ts b/open-sse/translator/request/gemini-to-openai.ts
+index 13e04374dbceaccae3255d0d0bea595339fb5d7b..7994e789cc9680b13f408df0898fd5747c0e36ce 100644
+--- a/open-sse/translator/request/gemini-to-openai.ts
++++ b/open-sse/translator/request/gemini-to-openai.ts
+@@ -1,5 +1,6 @@
+ import { register } from "../registry.ts";
+ import { geminiMediaToOpenAI } from "../helpers/mediaContentParts.ts";
++import type { GeminiContent } from "./openai-to-gemini/helpers.ts";
+ import { FORMATS } from "../formats.ts";
+ import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
+ import { createGeminiToolCallIdPairing } from "../helpers/geminiToolCallIds.ts";
+@@ -91,10 +92,11 @@ export function geminiToOpenAIRequest(model, body, stream) {
+ // functionResponse (each early-returns cleanly as a tool message, emitted
+ // first to keep tool-result-before-next-turn ordering) plus one content for
+ // the remaining non-functionResponse parts.
+-function splitCoLocatedFunctionResponses(contents) {
+-  const out = [];
++function splitCoLocatedFunctionResponses(contents: GeminiContent[]) {
++  const out: GeminiContent[] = [];
+   for (const content of contents) {
+-    if (!content || !Array.isArray(content.parts)) {
++    if (!content) continue;
++    if (!Array.isArray(content.parts)) {
+       out.push(content);
+       continue;
+     }
+@@ -124,8 +126,8 @@ function convertGeminiContent(content, toolCallIds) {
+     return null;
+   }
+ 
+-  const parts = [];
+-  const toolCalls = [];
++  const parts: Record<string, unknown>[] = [];
++  const toolCalls: Record<string, unknown>[] = [];
+ 
+   for (const part of content.parts) {
+     if (part.text !== undefined) {
+@@ -165,7 +167,7 @@ function convertGeminiContent(content, toolCallIds) {
+       tool_calls?: Array<Record<string, unknown>>;
+     } = { role: "assistant" };
+     if (parts.length > 0) {
+-      result.content = parts.length === 1 ? parts[0].text : parts;
++      result.content = parts.length === 1 && typeof parts[0].text === "string" ? parts[0].text : parts;
+     }
+     result.tool_calls = toolCalls;
+     return result;
+@@ -195,7 +197,7 @@ function convertGeminiContentWithReasoning(content, toolCallIds) {
+   }
+ 
+   let reasoningContent = "";
+-  const visibleParts = [];
++  const visibleParts: Record<string, unknown>[] = [];
+   for (const part of content.parts) {
+     if (part && part.thought === true) {
+       if (typeof part.text === "string") reasoningContent += part.text;

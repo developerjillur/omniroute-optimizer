@@ -1,0 +1,13 @@
+diff --git a/open-sse/executors/zcode.ts b/open-sse/executors/zcode.ts
+index 573d83209337abf463751734e474f28a3b71a6d1..4da42482ed5bd33d6fca0c6e7d9de0f2df9d0ef6 100644
+--- a/open-sse/executors/zcode.ts
++++ b/open-sse/executors/zcode.ts
+@@ -194,7 +194,7 @@ async function resolveRequestImages(request: JsonRecord, signal?: AbortSignal |
+       signal
+     );
+     if (
+-      !["image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp"].includes(image.mimeType)
++      !["image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp"].includes(image.mimeType ?? "")
+     )
+       throw new Error("Unsupported ZCode image media type");
+     block.mediaType = image.mimeType === "image/jpg" ? "image/jpeg" : image.mimeType;

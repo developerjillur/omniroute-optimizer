@@ -1,5 +1,5 @@
 diff --git a/open-sse/handlers/chatCore/attemptLogging.ts b/open-sse/handlers/chatCore/attemptLogging.ts
-index ad33519e88f9f9cfca25eb35813c1c18902a96bc..2c6d8f27b06638bf63fdcff93c99018d39a9be6d 100644
+index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcfe5a5df93 100644
 --- a/open-sse/handlers/chatCore/attemptLogging.ts
 +++ b/open-sse/handlers/chatCore/attemptLogging.ts
 @@ -7,6 +7,12 @@ import type {
@@ -159,7 +159,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..2c6d8f27b06638bf63fdcff93c99018d
    detailedLoggingEnabled: boolean;
 -  reqLogger: { getPipelinePayloads?: () => Record<string, unknown> | undefined } | null | undefined;
 +  reqLogger:
-+    | { getPipelinePayloads?: () => Record<string, unknown> | undefined }
++    | { getPipelinePayloads?: () => Record<string, unknown> | null | undefined }
 +    | null
 +    | undefined;
    pendingRequestId: unknown;
@@ -281,7 +281,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..2c6d8f27b06638bf63fdcff93c99018d
 +      target:
 +        [provider, finalConnectionId].filter(Boolean).join(":") ||
 +        provider ||
-+        model,
++        model || undefined,
        resourceType: "provider_warning",
        status: "warning",
        requestId: skillRequestId,

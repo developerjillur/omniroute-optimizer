@@ -1,0 +1,13 @@
+diff --git a/open-sse/executors/grok-web/tool-bridge.ts b/open-sse/executors/grok-web/tool-bridge.ts
+index bef5cc16b51bd20afed104bbb6c3e716ec177630..18f99445bb7cc36f4ab8025b5bda008ea44ef68e 100644
+--- a/open-sse/executors/grok-web/tool-bridge.ts
++++ b/open-sse/executors/grok-web/tool-bridge.ts
+@@ -316,7 +316,7 @@ export function buildGrokToolRegistry(body: Record<string, unknown>): GrokToolRe
+         parameters: record.parameters || { type: "object", properties: {} },
+       };
+     })
+-    .filter((tool): tool is GrokFunctionToolSummary => Boolean(tool));
++    .filter((tool) => tool !== null);
+   const forcedName = forcedToolChoiceName(toolChoice);
+   const visibleTools = forcedName
+     ? functionTools.filter((tool) => tool.name === forcedName)

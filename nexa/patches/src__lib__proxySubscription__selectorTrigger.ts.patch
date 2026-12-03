@@ -1,0 +1,31 @@
+diff --git a/src/lib/proxySubscription/selectorTrigger.ts b/src/lib/proxySubscription/selectorTrigger.ts
+index 6d14dcc8ad5aa38309f250659071e8c4cf14a056..c7328c1094d38cb4e4bb816a7f2e21f5085b302d 100644
+--- a/src/lib/proxySubscription/selectorTrigger.ts
++++ b/src/lib/proxySubscription/selectorTrigger.ts
+@@ -79,10 +79,7 @@ export interface RegistryRowLike {
+   username?: unknown;
+ }
+ 
+-interface SelectorGuardResult {
+-  pass: boolean;
+-  reason?: "blocked";
+-}
++type SelectorGuardResult = { pass: true } | { pass: false; reason: "blocked" };
+ 
+ /**
+  * Align a `proxy_registry` row to the `proxyEgressKey` key space:
+@@ -373,12 +370,12 @@ async function runSwitch(
+   const prevSlot = lastSwitch.get(throttleKey);
+   lastSwitch.set(throttleKey, now);
+   const guarded = await passFetchTimeGuard(hit.controlUrl);
+-  if (!guarded.pass) {
++  if (guarded.pass === false) {
+     restoreSlot(throttleKey, prevSlot);
+     await recordSelectorSwitchOutcome({
+       subscriptionId: hit.subscriptionId,
+       selector: hit.selector,
+-      result: guarded.reason ?? "blocked",
++      result: guarded.reason,
+       kind,
+     });
+     return { switched: false, reason: guarded.reason };

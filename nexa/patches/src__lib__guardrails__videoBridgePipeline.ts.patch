@@ -1,0 +1,35 @@
+diff --git a/src/lib/guardrails/videoBridgePipeline.ts b/src/lib/guardrails/videoBridgePipeline.ts
+index f00cf0524d562091885a3c82432db17127625ee9..f6ede297a7ebc7dce0908e0fbdeb0f052536fecf 100644
+--- a/src/lib/guardrails/videoBridgePipeline.ts
++++ b/src/lib/guardrails/videoBridgePipeline.ts
+@@ -623,10 +623,10 @@ export async function processVideoPart(
+     const resultCacheKey = resultCacheIdentity
+       ? buildVideoResultCacheKey(contentFingerprint, resultCacheIdentity, part)
+       : null;
+-    const cachedResult = resultCacheKey
++    const cachedResult = deps.cache && resultCacheKey
+       ? safeGetCacheEntry(deps.cache, resultCacheKey, context.log)
+       : null;
+-    if (cachedResult && isVideoResultCacheEntry(cachedResult)) {
++    if (deps.cache && resultCacheKey && cachedResult && isVideoResultCacheEntry(cachedResult)) {
+       const meta = cachedResult.metadata;
+       const matchPolicy =
+         resultCacheIdentity && matchesVideoResultCacheIdentity(meta, resultCacheIdentity);
+@@ -664,7 +664,7 @@ export async function processVideoPart(
+         };
+       }
+       safeDeleteCacheEntry(deps.cache, resultCacheKey, context.log);
+-    } else if (cachedResult) {
++    } else if (deps.cache && resultCacheKey && cachedResult) {
+       safeDeleteCacheEntry(deps.cache, resultCacheKey, context.log);
+     }
+ 
+@@ -688,7 +688,7 @@ export async function processVideoPart(
+           );
+       if (processingSignal.aborted) throw videoBridgeAbortError();
+       const resultCacheBytes = Buffer.byteLength(described.description, "utf8");
+-      if (resultCacheKey && resultCacheIdentity) {
++      if (deps.cache && resultCacheKey && resultCacheIdentity) {
+         safeSetCacheEntry(
+           deps.cache,
+           resultCacheKey,

@@ -1,0 +1,13 @@
+diff --git a/open-sse/utils/reasoningControl.ts b/open-sse/utils/reasoningControl.ts
+index 221b8b9d25eb379d1817383e6c086bc85b0ca07f..0bbf33daf106aec1b0a90c3b2453696f4587520a 100644
+--- a/open-sse/utils/reasoningControl.ts
++++ b/open-sse/utils/reasoningControl.ts
+@@ -65,7 +65,7 @@ export function detectReasoningControl(
+   for (const row of rows) {
+     const record = toRecord(row);
+     const modelId = typeof record?.id === "string" && record.id.length > 0 ? record.id : null;
+-    if (!modelId) continue;
++    if (!record || !modelId) continue;
+ 
+     const backend = readDetectedBackend(record);
+     if (!evidence.has(modelId)) {

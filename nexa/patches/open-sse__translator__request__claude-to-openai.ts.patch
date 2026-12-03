@@ -1,5 +1,5 @@
 diff --git a/open-sse/translator/request/claude-to-openai.ts b/open-sse/translator/request/claude-to-openai.ts
-index 1c07de064ccf63d48822885ac812b9262bd38be5..d67d32f5d2402806beafcac6afdbfc3da61fd41b 100644
+index 1c07de064ccf63d48822885ac812b9262bd38be5..07b693c4cc3334b50bcc4d3f3468bb82991ed559 100644
 --- a/open-sse/translator/request/claude-to-openai.ts
 +++ b/open-sse/translator/request/claude-to-openai.ts
 @@ -1,3 +1,11 @@
@@ -78,6 +78,22 @@ index 1c07de064ccf63d48822885ac812b9262bd38be5..d67d32f5d2402806beafcac6afdbfc3d
    }
  
    // Reasoning effort: map Claude-side thinking controls to OpenAI reasoning_effort.
+@@ -581,11 +618,11 @@ function convertClaudeMessage(msg, preserveCacheControl = false, preserveDocumen
+ 
+   // Array content
+   if (Array.isArray(msg.content)) {
+-    const parts = [];
+-    const toolCalls = [];
+-    const toolResults = [];
++    const parts: JsonRecord[] = [];
++    const toolCalls: JsonRecord[] = [];
++    const toolResults: JsonRecord[] = [];
+     const omittedTypes: string[] = [];
+-    let reasoningContent = null;
++    let reasoningContent: string | null = null;
+ 
+     for (const block of msg.content) {
+       switch (block.type) {
 @@ -638,6 +675,12 @@ function convertClaudeMessage(msg, preserveCacheControl = false, preserveDocumen
            }
            break;

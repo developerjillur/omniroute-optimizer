@@ -1,0 +1,37 @@
+diff --git a/open-sse/executors/ghe-copilot.ts b/open-sse/executors/ghe-copilot.ts
+index b9ef1f583ad8d4b956ad49438307e252b0a74656..841f5438d16ef62c48f497d9abdbd4f48b5fd30a 100644
+--- a/open-sse/executors/ghe-copilot.ts
++++ b/open-sse/executors/ghe-copilot.ts
+@@ -183,12 +183,12 @@ export class GheCopilotExecutor extends GithubExecutor {
+   }
+ 
+   override async refreshCopilotToken(
+-    githubAccessToken: string,
+-    log?: { info?: (cat: string, msg: string) => void; error?: (cat: string, msg: string) => void },
++    githubAccessToken: string | undefined,
++    log?: ExecutorLog | null,
+     credentials?: ProviderCredentials | null
+   ): Promise<CopilotTokenResult | null> {
+     const gheUrl = credentials?.providerSpecificData?.gheUrl as string | undefined;
+-    if (!gheUrl) return null;
++    if (!gheUrl || !githubAccessToken) return null;
+ 
+     try {
+       const baseUrl = gheUrl.replace(/\/chat\/completions\/?$/, "").replace(/\/responses\/?$/, "");
+@@ -223,7 +223,7 @@ export class GheCopilotExecutor extends GithubExecutor {
+ 
+   override async refreshGitHubToken(
+     refreshToken: string,
+-    log?: { info?: (cat: string, msg: string) => void; error?: (cat: string, msg: string) => void },
++    log?: ExecutorLog | null,
+     credentials?: ProviderCredentials | null
+   ): Promise<{
+     accessToken: string;
+@@ -238,6 +238,7 @@ export class GheCopilotExecutor extends GithubExecutor {
+       const baseUrl = gheUrl.replace(/\/chat\/completions\/?$/, "").replace(/\/responses\/?$/, "");
+       const tokenUrl = `${baseUrl}/login/oauth/access_token`;
+ 
++      if (!this.config.clientId) return null;
+       const params = new URLSearchParams({
+         grant_type: "refresh_token",
+         refresh_token: refreshToken,

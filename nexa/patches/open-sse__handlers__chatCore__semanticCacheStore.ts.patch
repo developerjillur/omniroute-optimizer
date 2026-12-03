@@ -1,0 +1,13 @@
+diff --git a/open-sse/handlers/chatCore/semanticCacheStore.ts b/open-sse/handlers/chatCore/semanticCacheStore.ts
+index 613e3e47e9c2981e842bd95ff7c1efc7606d1df0..2507d92492b05e7251dcd666d2e8422e7a4ae047 100644
+--- a/open-sse/handlers/chatCore/semanticCacheStore.ts
++++ b/open-sse/handlers/chatCore/semanticCacheStore.ts
+@@ -84,7 +84,7 @@ export function storeSemanticCacheResponse(
+     args.apiKeyId ?? undefined,
+     outputContractOf(args.body)
+   );
+-  const tokensSaved = args.usage?.prompt_tokens + args.usage?.completion_tokens || 0;
++  const tokensSaved = (args.usage?.prompt_tokens ?? 0) + (args.usage?.completion_tokens ?? 0);
+   deps.setCachedResponse(signature, args.model, args.translatedResponse, tokensSaved);
+   args.log?.debug?.("CACHE", `Stored response for ${args.model} (${tokensSaved} tokens)`);
+ 

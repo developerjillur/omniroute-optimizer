@@ -1,0 +1,28 @@
+{
+  "extends": "../../tsconfig.typecheck-core.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false
+  },
+  "files": [
+    "../../open-sse/executors/antigravity.ts",
+    "../../open-sse/handlers/chatCore.ts",
+    "../../open-sse/handlers/chatCore/contextEstimation.ts",
+    "../../open-sse/services/thinkingBudget.ts",
+    "../../open-sse/translator/helpers/claudeToolCapabilities.ts",
+    "../../open-sse/translator/request/claude-to-gemini.ts",
+    "../../open-sse/translator/request/claude-to-openai.ts",
+    "../../open-sse/translator/request/openai-to-gemini/helpers.ts",
+    "../../src/app/api/v1/messages/count_tokens/route.ts",
+    "../../src/lib/db/models/connectionTokenLimits.ts",
+    "../../tests/unit/antigravity-per-model-output-cap.test.ts",
+    "../../tests/unit/claude-to-gemini-tool-choice.test.ts",
+    "../../tests/unit/copilot-agent-antigravity-parity.test.ts",
+    "../../tests/unit/nexa-redirect-context-budget.test.ts",
+    "../../tests/unit/nexa-translated-tool-capabilities.test.ts",
+    "../../tests/unit/translator-openai-to-gemini.test.ts",
+    "../../tests/unit/translator/claude-web-search-codex-responses.test.ts",
+    "../../tests/unit/translator/claude-web-search-to-gemini-grounding.test.ts"
+  ],
+  "include": []
+}

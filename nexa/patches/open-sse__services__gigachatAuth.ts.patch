@@ -1,0 +1,13 @@
+diff --git a/open-sse/services/gigachatAuth.ts b/open-sse/services/gigachatAuth.ts
+index 8b79d9cf63800335f796b3c8f288c4a5b63ee1a0..c25626781d603a9eb414be78f96e5a53c1ef23ed 100644
+--- a/open-sse/services/gigachatAuth.ts
++++ b/open-sse/services/gigachatAuth.ts
+@@ -77,7 +77,7 @@ export async function getGigachatAccessToken(
+   const cacheKey = getCacheKey(credentials, authUrl, scope);
+ 
+   const cached = tokenCache.get(cacheKey);
+-  if (isFreshToken(cached, cacheKey)) {
++  if (cached && isFreshToken(cached, cacheKey)) {
+     return cached;
+   }
+ 

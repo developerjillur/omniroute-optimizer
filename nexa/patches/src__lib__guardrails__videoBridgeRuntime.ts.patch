@@ -1,0 +1,20 @@
+diff --git a/src/lib/guardrails/videoBridgeRuntime.ts b/src/lib/guardrails/videoBridgeRuntime.ts
+index 36954ed5ea72a7fc170d012b8e98ae0ed4a76cd3..b606160b87337cc88247abc06a43596849cf4a23 100644
+--- a/src/lib/guardrails/videoBridgeRuntime.ts
++++ b/src/lib/guardrails/videoBridgeRuntime.ts
+@@ -877,13 +877,13 @@ export async function extractFramesFromLocalVideo(
+     throw new Error("Video stream index is invalid");
+   }
+   const runner = options.runner ?? defaultRunner;
+-  const frames = [] as VideoFrameFileList;
+-  frames.sampling = {
++  const metadata: VideoSamplingMetadata = {
+     candidateCount: sampling.candidateCount,
+     ...(sampling.focusWindow ? { focusWindow: sampling.focusWindow } : {}),
+     policyEffective: sampling.policyEffective,
+     policyRequested: sampling.policyRequested,
+   };
++  const frames: VideoFrameFileList = Object.assign(new Array<VideoFrameFile>(), { sampling: metadata });
+ 
+   for (let index = 0; index < sampling.timestamps.length; index++) {
+     const timestampSeconds = sampling.timestamps[index];

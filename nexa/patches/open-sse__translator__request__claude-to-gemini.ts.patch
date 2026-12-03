@@ -1,5 +1,5 @@
 diff --git a/open-sse/translator/request/claude-to-gemini.ts b/open-sse/translator/request/claude-to-gemini.ts
-index b73c3af8e22dead10883b7e64ed69f4462c61b6c..5a99b5096ff00e7dcc44fefdcb902239a5844865 100644
+index b73c3af8e22dead10883b7e64ed69f4462c61b6c..4f0851c2d92309413afa878737e76fb1b01ae66d 100644
 --- a/open-sse/translator/request/claude-to-gemini.ts
 +++ b/open-sse/translator/request/claude-to-gemini.ts
 @@ -1,3 +1,4 @@
@@ -15,14 +15,29 @@ index b73c3af8e22dead10883b7e64ed69f4462c61b6c..5a99b5096ff00e7dcc44fefdcb902239
    gemini38ThinkingConfig,
    isGeminiThinkingLevelModel,
    resolveClaudeNativeGeminiThinking,
-@@ -195,6 +197,7 @@ function createToolUseOccurrenceQueue() {
+@@ -194,7 +196,8 @@ function createToolUseOccurrenceQueue() {
+  * Converts Claude Messages API body directly to Gemini format,
   * skipping the OpenAI hub intermediate step.
   */
- export function claudeToGeminiRequest(model, body, stream, credentials = null) {
+-export function claudeToGeminiRequest(model, body, stream, credentials = null) {
++export function claudeToGeminiRequest(model, body, stream, credentials: Record<string, unknown> | null = null) {
 +  body = prepareTranslatedClaudeTools(body, FORMATS.GEMINI);
    const toolNameMap = new Map<string, string>();
    const sanitizeToolName = (name: string) =>
      sanitizeGeminiToolName(name, {
+@@ -318,10 +321,10 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
+     // Base64 tool_result image parts in request order, for the cap after the loop.
+     const toolResultInlineImages: Array<Record<string, unknown>> = [];
+     for (const msg of body.messages) {
+-      const parts = [];
++      const parts: GeminiContent["parts"] = [];
+       // Images returned inside tool_result blocks go right after the last tool response,
+       // ahead of any text that follows it, as on the Claude -> OpenAI -> Gemini path.
+-      const toolResultImageParts = [];
++      const toolResultImageParts: GeminiContent["parts"] = [];
+       let afterLastToolResult = -1;
+ 
+       if (Array.isArray(msg.content)) {
 @@ -331,6 +334,11 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
                if (block.text) parts.push({ text: block.text });
                break;
@@ -35,6 +50,15 @@ index b73c3af8e22dead10883b7e64ed69f4462c61b6c..5a99b5096ff00e7dcc44fefdcb902239
              case "thinking":
                // Preserve thinking blocks as thought parts
                if (block.thinking) {
+@@ -378,7 +386,7 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
+                 // (#5100); JSON.stringify would hand Gemini the base64 as text.
+                 // Documents follow the same rule — a PDF inside a tool result is
+                 // attached as a part, never serialized into the text.
+-                const textParts = [];
++                const textParts: string[] = [];
+                 let hasImage = false;
+                 let hasDocument = false;
+                 for (const c of content) {
 @@ -645,6 +653,7 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
      result.contents = stripTrailingGeminiModelTurns(result.contents);
    }

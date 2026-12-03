@@ -1,0 +1,30 @@
+diff --git a/open-sse/handlers/chatCore/executeProviderRequest.ts b/open-sse/handlers/chatCore/executeProviderRequest.ts
+index 3db3e0ecb5d5f8190f91e7a1eb6438afc0631cb9..98e4bb5aa4847d2d9b06e3f07e4bc4ad4f943377 100644
+--- a/open-sse/handlers/chatCore/executeProviderRequest.ts
++++ b/open-sse/handlers/chatCore/executeProviderRequest.ts
+@@ -136,7 +136,7 @@ export type ExecuteProviderRequestDeps = {
+   executor: Pick<BaseExecutor, "execute">;
+   extendedContext?: boolean;
+   getExecutionCredentials: () => Record<string, unknown>;
+-  getExecutorClientHeaders: () => Record<string, string>;
++  getExecutorClientHeaders: () => Record<string, string> | null;
+   isModelScope: () => boolean;
+   isOpencodeClient: boolean;
+   log: ChatLog;
+@@ -184,7 +184,7 @@ export async function executeProviderRequest(
+     clientRawRequest,
+     clientResponseFormat,
+     connectionId,
+-    contextEditingEnabled,
++    contextEditingEnabled = false,
+     correlationId,
+     credentials,
+     dedupEnabled,
+@@ -712,6 +712,7 @@ export async function executeProviderRequest(
+             throw error;
+           }
+         }
++        throw new Error("Provider attempt limit exhausted without a response");
+       })();
+ 
+       if (stream) {

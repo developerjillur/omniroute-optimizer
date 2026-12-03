@@ -1,0 +1,13 @@
+diff --git a/src/lib/providers/imageValidation.ts b/src/lib/providers/imageValidation.ts
+index c5c8d2dca513eb739cc94fa5085e1073f993bbfc..1efe4eb739ac1c8207b7c91df4e0e8c5ef35e897 100644
+--- a/src/lib/providers/imageValidation.ts
++++ b/src/lib/providers/imageValidation.ts
+@@ -130,7 +130,7 @@ export async function validateImageProviderApiKey({
+ }: any) {
+   const imageProvider = getImageProvider(provider);
+   const validationConfig =
+-    IMAGE_PROVIDER_VALIDATION_ENDPOINTS[imageProvider?.id] ||
++    (imageProvider && IMAGE_PROVIDER_VALIDATION_ENDPOINTS[imageProvider.id]) ||
+     IMAGE_PROVIDER_VALIDATION_ENDPOINTS[provider];
+ 
+   if (!imageProvider || !validationConfig) {

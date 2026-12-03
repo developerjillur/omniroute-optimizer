@@ -1,0 +1,35 @@
+diff --git a/open-sse/translator/index.ts b/open-sse/translator/index.ts
+index dca22289dcbb07587b3993dbbad312f1f65168b4..8a87f89ad131c4c55ba47f927cd4c8b0eeb767e1 100644
+--- a/open-sse/translator/index.ts
++++ b/open-sse/translator/index.ts
+@@ -363,9 +363,9 @@ export function translateRequest(
+   model,
+   body,
+   stream = true,
+-  credentials = null,
+-  provider = null,
+-  reqLogger = null,
++  credentials: Record<string, unknown> | null = null,
++  provider: string | null = null,
++  reqLogger: { logOpenAIRequest?: (body: unknown) => void } | null = null,
+   options?: {
+     normalizeToolCallId?: boolean;
+     preserveDeveloperRole?: boolean;
+@@ -1070,7 +1070,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
+   }
+ 
+   let results = [chunk];
+-  let openaiResults = null; // Store OpenAI intermediate results
++  let openaiResults: typeof results | null = null; // Store OpenAI intermediate results
+ 
+   // Claude Code WebSearch bridge, record half. A native Responses upstream (Codex)
+   // reports a server-side search as `web_search_call` items + `url_citation`
+@@ -1115,7 +1115,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
+   if (sourceFormat !== FORMATS.OPENAI) {
+     const fromOpenAI = getResponseTranslator(FORMATS.OPENAI, sourceFormat);
+     if (fromOpenAI) {
+-      const finalResults = [];
++      const finalResults: typeof results = [];
+       for (const r of results) {
+         const converted = fromOpenAI(r, state);
+         if (converted) {

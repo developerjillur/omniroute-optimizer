@@ -1,0 +1,21 @@
+diff --git a/open-sse/handlers/chatCore/executorProxy.ts b/open-sse/handlers/chatCore/executorProxy.ts
+index dac71ae8e931fc8833f1606fa77c998296e55630..9aa8b2ba19dc584a9b5144d6f0bec84937c7aa23 100644
+--- a/open-sse/handlers/chatCore/executorProxy.ts
++++ b/open-sse/handlers/chatCore/executorProxy.ts
+@@ -188,15 +188,7 @@ export async function resolveExecutorWithProxy(
+   const isRetryableStatus = (s: number) => fallbackCodes.includes(s) || s === 0;
+ 
+   const wrapper = Object.create(nativeExec);
+-  wrapper.execute = async (input: {
+-    model: string;
+-    body: unknown;
+-    stream: boolean;
+-    credentials: unknown;
+-    signal?: AbortSignal | null;
+-    log?: unknown;
+-    upstreamExtraHeaders?: Record<string, string> | null;
+-  }) => {
++  wrapper.execute = async (input: Parameters<typeof nativeExec.execute>[0]) => {
+     let result;
+     try {
+       result = await nativeExec.execute(input);

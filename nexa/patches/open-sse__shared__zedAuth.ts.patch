@@ -1,0 +1,93 @@
+diff --git a/open-sse/shared/zedAuth.ts b/open-sse/shared/zedAuth.ts
+index 8c32fbc76ebe2663311f98474966ea2320703663..d1eef55df4e8312a7ac643703b735ad4170f6c61 100644
+--- a/open-sse/shared/zedAuth.ts
++++ b/open-sse/shared/zedAuth.ts
+@@ -262,10 +262,16 @@ function getSystemId(credentials: ZedCredentials | null | undefined): string {
+   );
+ }
+ 
++function jsonObject(value: unknown): Record<string, unknown> | null {
++  return value !== null && typeof value === "object" && !Array.isArray(value)
++    ? value as Record<string, unknown>
++    : null;
++}
++
+ async function fetchJson(url: string, options: RequestInit) {
+   const res = await fetch(url, options);
+   const text = await res.text();
+-  let data = null;
++  let data: unknown = null;
+   if (text) {
+     try {
+       data = JSON.parse(text);
+@@ -274,13 +280,14 @@ async function fetchJson(url: string, options: RequestInit) {
+     }
+   }
+   if (!res.ok) {
+-    const message = data?.message || data?.error?.message || data?.error || text || `HTTP ${res.status}`;
++    const record = jsonObject(data);
++    const message = record?.message || jsonObject(record?.error)?.message || record?.error || text || `HTTP ${res.status}`;
+     const err = new Error(String(message)) as Error & { status?: number; body?: unknown };
+     err.status = res.status;
+     err.body = data;
+     throw err;
+   }
+-  return data;
++  return jsonObject(data);
+ }
+ 
+ export async function fetchZedAuthenticatedUser(
+@@ -295,11 +302,18 @@ export async function fetchZedAuthenticatedUser(
+   const systemId = getSystemId(credentials);
+   if (systemId) headers[ZED_HEADERS.systemId] = systemId;
+ 
+-  return fetchJson(zedUrl(config, "cloudBaseUrl", "/client/users/me", ZED_CLOUD_BASE_URL), {
++  const user = await fetchJson(zedUrl(config, "cloudBaseUrl", "/client/users/me", ZED_CLOUD_BASE_URL), {
+     method: "GET",
+     headers,
+     signal: options.signal ?? undefined,
+   });
++  if (!user) return null;
++  return {
++    ...user,
++    email: typeof user.email === "string" ? user.email : undefined,
++    name: typeof user.name === "string" ? user.name : undefined,
++    github_login: typeof user.github_login === "string" ? user.github_login : undefined,
++  };
+ }
+ 
+ function normalizeOrganizationId(value: unknown): string {
+@@ -315,7 +329,7 @@ function normalizeOrganizationId(value: unknown): string {
+ 
+ export function resolveZedOrganizationId(
+   credentials: ZedCredentials,
+-  userInfo = null
++  userInfo: Record<string, unknown> | null = null
+ ): string {
+   const psd = credentials?.providerSpecificData || {};
+   const explicit = normalizeOrganizationId(psd.organizationId || psd.defaultOrganizationId);
+@@ -324,9 +338,8 @@ export function resolveZedOrganizationId(
+     userInfo?.default_organization_id || userInfo?.defaultOrganizationId
+   );
+   if (fromUser) return fromUser;
+-  const org =
+-    (userInfo?.organizations || []).find((item: Record<string, unknown>) => item?.is_personal) ||
+-    userInfo?.organizations?.[0];
++  const organizations = Array.isArray(userInfo?.organizations) ? userInfo.organizations : [];
++  const org = jsonObject(organizations.find(item => jsonObject(item)?.is_personal) ?? organizations[0]);
+   return normalizeOrganizationId(org?.id);
+ }
+ 
+@@ -379,9 +392,9 @@ export async function fetchZedLlmToken(
+     body: JSON.stringify({ organization_id: organizationId }),
+     signal: options.signal ?? undefined,
+   });
+-  const token =
+-    typeof data?.token === "string" ? data.token : data?.token?.[0] || data?.token?.value;
+-  if (!token) throw new Error("Zed did not return an LLM token");
++  const value = data?.token;
++  const token = typeof value === "string" ? value : Array.isArray(value) ? value[0] : jsonObject(value)?.[0] || jsonObject(value)?.value;
++  if (typeof token !== "string" || !token) throw new Error("Zed did not return an LLM token");
+   llmTokenCache.set(cacheKey, { token, expiresAt: Date.now() + LLM_TOKEN_TTL_MS });
+   return token;
+ }

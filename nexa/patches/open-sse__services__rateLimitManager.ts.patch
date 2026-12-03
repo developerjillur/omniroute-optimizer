@@ -1,0 +1,94 @@
+diff --git a/open-sse/services/rateLimitManager.ts b/open-sse/services/rateLimitManager.ts
+index 4db0c3a4cc2fe61da287e4319b1b018c208bee00..aedafda9ab89a8450388cabadc3b492c13f1e593 100644
+--- a/open-sse/services/rateLimitManager.ts
++++ b/open-sse/services/rateLimitManager.ts
+@@ -559,7 +559,7 @@ function evictLimiter(key: string, limiter: Bottleneck): void {
+ /**
+  * Get or create a limiter for a given provider+connection combination
+  */
+-function getLimiterKey(provider, connectionId, model = null) {
++function getLimiterKey(provider, connectionId, model: string | null = null) {
+   if (provider === "codex" && model) {
+     return `${provider}:${getCodexRateLimitKey(connectionId, model)}`;
+   }
+@@ -576,10 +576,11 @@ function getLimiterKey(provider, connectionId, model = null) {
+   return `${provider}:${connectionId}`;
+ }
+ 
+-function getLimiter(provider, connectionId, model = null) {
++function getLimiter(provider, connectionId, model: string | null = null) {
+   const key = getLimiterKey(provider, connectionId, model);
+ 
+-  if (!limiters.has(key)) {
++  let resolved = limiters.get(key);
++  if (!resolved) {
+     // Idempotent — covers callers (and tests) that reach limiter creation
+     // without going through initializeRateLimits().
+     applyBottleneckDoExpirePatch();
+@@ -631,11 +632,12 @@ function getLimiter(provider, connectionId, model = null) {
+     limiter.on("done", markQueueProgress);
+ 
+     limiters.set(key, limiter);
++    resolved = limiter;
+     limiterLastUsed.set(key, Date.now());
+   }
+ 
+   limiterLastUsed.set(key, Date.now());
+-  return limiters.get(key);
++  return resolved;
+ }
+ 
+ /**
+@@ -654,9 +656,9 @@ export async function withRateLimit(
+   connectionId,
+   model,
+   fn,
+-  signal = null,
+-  remainingBudgetMs = undefined,
+-  correlationId = undefined,
++  signal: AbortSignal | null = null,
++  remainingBudgetMs?: number,
++  correlationId?: string,
+   opts:
+     | { executor?: { getTimeoutMs?: () => unknown }; providerSpecificData?: unknown }
+     | undefined = undefined
+@@ -912,7 +914,7 @@ export async function withRateLimit(
+  * @param {number} status - HTTP status code
+  * @param {string} model - Model name
+  */
+-export function updateFromHeaders(provider, connectionId, headers, status, model = null) {
++export function updateFromHeaders(provider, connectionId, headers, status, model: string | null = null) {
+   if (!enabledConnections.has(connectionId)) return;
+   if (!headers) return;
+ 
+@@ -926,8 +928,8 @@ export function updateFromHeaders(provider, connectionId, headers, status, model
+     return plainHeaders[name.toLowerCase()] || null;
+   };
+ 
+-  const limit = parseInt(getHeader(headerMap.limit));
+-  const remaining = parseInt(getHeader(headerMap.remaining));
++  const limit = parseInt(getHeader(headerMap.limit) ?? "");
++  const remaining = parseInt(getHeader(headerMap.remaining) ?? "");
+   const resetStr = getHeader(headerMap.reset);
+   const retryAfterStr = getHeader(headerMap.retryAfter);
+   const overLimit = getHeader(STANDARD_HEADERS.overLimit);
+@@ -1152,7 +1154,7 @@ export async function __resetRateLimitManagerForTests() {
+   }
+ }
+ 
+-export async function __getLimiterStateForTests(provider, connectionId, model = null) {
++export async function __getLimiterStateForTests(provider, connectionId, model: string | null = null) {
+   const key = getLimiterKey(provider, connectionId, model);
+   const limiter = limiters.get(key);
+   if (!limiter) return null;
+@@ -1259,8 +1261,8 @@ export function updateFromResponseBody(
+   connectionId,
+   responseBody,
+   status,
+-  model = null,
+-  requestedModel = null
++  model: string | null = null,
++  requestedModel: string | null = null
+ ) {
+   if (!enabledConnections.has(connectionId)) return;
+ 

@@ -1,15 +1,22 @@
 diff --git a/open-sse/translator/response/gemini-to-openai.ts b/open-sse/translator/response/gemini-to-openai.ts
-index 22aa1f217e45b85deb04ada4473f9433291df649..f28ff1dc695a9e35758c3832b0de912d325edbea 100644
+index 22aa1f217e45b85deb04ada4473f9433291df649..6909924d6cd3947045f6ba8318b6a0e088d8d929 100644
 --- a/open-sse/translator/response/gemini-to-openai.ts
 +++ b/open-sse/translator/response/gemini-to-openai.ts
-@@ -1,4 +1,5 @@
+@@ -1,3 +1,4 @@
 +import { getGeminiStreamError } from "../helpers/geminiStreamParts.ts";
  import { register } from "../registry.ts";
  import { FORMATS } from "../formats.ts";
  import {
-   buildGeminiThoughtSignatureKey,
-@@ -346,31 +347,11 @@ export function geminiToOpenAIResponse(chunk, state) {
-     // no promptFeedback, so it is dropped (return null) and the stream ends with a
+@@ -335,7 +336,7 @@ export function geminiToOpenAIResponse(chunk, state) {
+   const modelVersion =
+     typeof response.modelVersion === "string" ? response.modelVersion.toLowerCase() : "";
+   const parseTextualReasoningTags = !chunk.response && !modelVersion.startsWith("antigravity/");
+-  const results = [];
++  const results: Record<string, unknown>[] = [];
+   const candidate = response.candidates?.[0];
+ 
+   if (!candidate) {
+@@ -347,29 +348,9 @@ export function geminiToOpenAIResponse(chunk, state) {
      // default finish_reason "stop", masking the failure and skipping combo fallback.
      // Surface it as state.upstreamError so stream.ts errors the stream out (mirrors the
      // openai-responses translator's normalizeUpstreamFailure path).
@@ -42,4 +49,12 @@ index 22aa1f217e45b85deb04ada4473f9433291df649..f28ff1dc695a9e35758c3832b0de912d
        return null;
      }
  
-     const promptFeedback = response.promptFeedback || chunk.promptFeedback;
+@@ -653,7 +634,7 @@ export function geminiToOpenAIResponse(chunk, state) {
+   // Grounding Metadata (Google Search)
+   const grounding = candidate.groundingMetadata || candidate.grounding_metadata;
+   if (grounding && !state.groundingProcessed) {
+-    const citations = [];
++    const citations: { title: string; url: string }[] = [];
+     if (grounding.groundingChunks || grounding.grounding_chunks) {
+       const chunks = grounding.groundingChunks || grounding.grounding_chunks;
+       for (const chunk of chunks) {

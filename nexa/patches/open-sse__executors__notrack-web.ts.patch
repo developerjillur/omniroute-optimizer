@@ -1,0 +1,13 @@
+diff --git a/open-sse/executors/notrack-web.ts b/open-sse/executors/notrack-web.ts
+index d3c65e4341549ec50fd1d4076cad59418b444aca..453544439bdf34bcc584deb117e82f0883f0225f 100644
+--- a/open-sse/executors/notrack-web.ts
++++ b/open-sse/executors/notrack-web.ts
+@@ -78,7 +78,7 @@ export class NotrackWebExecutor extends BaseExecutor {
+       userInput,
+       useTools,
+       dispatchPayload,
+-      headers: buildUpstreamHeaders(cookie.cookie, input.upstreamExtraHeaders),
++      headers: buildUpstreamHeaders(cookie.cookie, input.upstreamExtraHeaders ?? undefined),
+     };
+   }
+ 

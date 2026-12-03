@@ -1,0 +1,13 @@
+diff --git a/open-sse/translator/response/openai-responses/toolCallLifecycle.ts b/open-sse/translator/response/openai-responses/toolCallLifecycle.ts
+index 89ccd6bd016e8a84ff068a9bc4649bace6dfa32a..de364ea3078b17a3502edb7d0fe5f557d60ebffc 100644
+--- a/open-sse/translator/response/openai-responses/toolCallLifecycle.ts
++++ b/open-sse/translator/response/openai-responses/toolCallLifecycle.ts
+@@ -118,7 +118,7 @@ export class ToolCallLifecycle {
+     const literalFlat = this.metadata.toolSchemas?.has(name) && !this.identities.has(name);
+     const identity =
+       !literalFlat && (declared || this.declaredNames.size === 0)
+-        ? (this.identities.get(declared) ??
++        ? ((declared ? this.identities.get(declared) : undefined) ??
+           resolveRequestToolIdentity(this.metadata.requestToolIdentityMap, name, {
+             explicitNames: this.metadata.toolSchemas?.keys(),
+           }))

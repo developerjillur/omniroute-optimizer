@@ -1,0 +1,22 @@
+diff --git a/open-sse/handlers/chatCore/memoryExtraction.ts b/open-sse/handlers/chatCore/memoryExtraction.ts
+index 48c77b1b8cbcbb94e6c5c14c1ff81384efcbe17e..c9bd5ce7dcd9974449d0b41de97234c9f71372b1 100644
+--- a/open-sse/handlers/chatCore/memoryExtraction.ts
++++ b/open-sse/handlers/chatCore/memoryExtraction.ts
+@@ -125,7 +125,7 @@ export function extractMemoryTextFromRequestBody(
+   return "";
+ }
+ 
+-export function resolveMemoryOwnerId(apiKeyInfo: Record<string, unknown> | null): string | null {
++export function resolveMemoryOwnerId(apiKeyInfo: { id?: unknown } | null): string | null {
+   const rawId = apiKeyInfo?.id;
+   if (typeof rawId === "string" && rawId.trim().length > 0) {
+     return rawId;
+@@ -140,7 +140,7 @@ export function resolveMemoryOwnerId(apiKeyInfo: Record<string, unknown> | null)
+  * their output format must not become a stored fact replayed into every later request.
+  */
+ export function resolveRequestMemoryOwnerId(input: {
+-  apiKeyInfo: Record<string, unknown> | null;
++  apiKeyInfo: { id?: unknown } | null;
+   headers: Record<string, unknown> | Headers | null | undefined;
+   sourceFormat: string;
+   body: Record<string, unknown> | null | undefined;

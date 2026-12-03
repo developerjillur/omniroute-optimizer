@@ -1,0 +1,31 @@
+diff --git a/open-sse/executors/copilot-web.ts b/open-sse/executors/copilot-web.ts
+index bcc903ec4b583e7437a12be7ab5f76c4d1e96434..851c765379c1326017dbbd9edcbcfdd7917ab88a 100644
+--- a/open-sse/executors/copilot-web.ts
++++ b/open-sse/executors/copilot-web.ts
+@@ -633,7 +633,7 @@ export class CopilotWebExecutor extends BaseExecutor {
+     let conversationId: string;
+     let sessionCookies = "";
+     try {
+-      const session = await this.getSession(accessToken || undefined, signal);
++      const session = await this.getSession(accessToken || undefined, signal ?? undefined);
+       conversationId = session.conversationId;
+       sessionCookies = session.cookies;
+     } catch (err) {
+@@ -659,7 +659,7 @@ export class CopilotWebExecutor extends BaseExecutor {
+           fullPrompt,
+           mode,
+           accessToken || undefined,
+-          signal
++          signal ?? undefined
+         );
+         const reader = wsStream.getReader();
+         const decoder = new TextDecoder();
+@@ -729,7 +729,7 @@ export class CopilotWebExecutor extends BaseExecutor {
+         fullPrompt,
+         mode,
+         accessToken || undefined,
+-        signal
++        signal ?? undefined
+       );
+ 
+       return {

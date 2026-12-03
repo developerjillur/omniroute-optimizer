@@ -1,0 +1,20 @@
+diff --git a/open-sse/executors/xai.ts b/open-sse/executors/xai.ts
+index 23ef90bd8875d93a8c3d579e9b963006a612add0..49580604b8a514b2bfdeafaafab80b091d34eed9 100644
+--- a/open-sse/executors/xai.ts
++++ b/open-sse/executors/xai.ts
+@@ -267,12 +267,12 @@ export class XaiExecutor extends BaseExecutor {
+     credentials: ProviderCredentials | null = null
+   ) {
+     if (getModelTargetFormat(this.provider, model) === "openai-responses") {
+-      return this.config.responsesBaseUrl || this.config.baseUrl;
++      return this.config.responsesBaseUrl || this.resolveBaseUrl(null);
+     }
+     if (isResponsesEndpointPath(credentials?.requestEndpointPath)) {
+-      return this.config.responsesBaseUrl || this.config.baseUrl;
++      return this.config.responsesBaseUrl || this.resolveBaseUrl(null);
+     }
+-    return this.config.baseUrl;
++    return this.resolveBaseUrl(null);
+   }
+ 
+   async refreshCredentials(

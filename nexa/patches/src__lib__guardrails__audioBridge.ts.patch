@@ -1,0 +1,13 @@
+diff --git a/src/lib/guardrails/audioBridge.ts b/src/lib/guardrails/audioBridge.ts
+index a9aa74a1dceff2fbf635065942d4278408106ba1..e7bb1af61924c7758b2e1f7bcb46bc0ac1232f7d 100644
+--- a/src/lib/guardrails/audioBridge.ts
++++ b/src/lib/guardrails/audioBridge.ts
+@@ -142,7 +142,7 @@ export class AudioBridgeGuardrail extends BaseGuardrail {
+     });
+     if (
+       capabilities.supportsAudio === false &&
+-      transcripts.every((transcript) => transcript === null)
++      !transcripts.some((transcript) => transcript !== null)
+     ) {
+       for (let index = 0; index < transcripts.length; index++) {
+         transcripts[index] = `[Audio ${index + 1}]: (unavailable — no STT provider connected)`;

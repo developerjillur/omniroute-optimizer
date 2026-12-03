@@ -1,0 +1,85 @@
+diff --git a/open-sse/transformer/responsesTransformer.ts b/open-sse/transformer/responsesTransformer.ts
+index ed84bfcf9850fbfcd741d51bcd8085130c99e09b..eb6457ff652001bfd918150a6fd2b656a0541fa2 100644
+--- a/open-sse/transformer/responsesTransformer.ts
++++ b/open-sse/transformer/responsesTransformer.ts
+@@ -29,29 +29,7 @@ const CORRUPTED_REQUEST_ID_THRESHOLD = 200;
+  * Can be used in both Next.js and Cloudflare Workers
+  */
+ 
+-// Dynamic import for Node.js-only modules (fs/path unavailable in Workers)
+-let _fs = null;
+-let _path = null;
+-async function getFs() {
+-  if (_fs === null) {
+-    try {
+-      _fs = (await import("fs")).default;
+-    } catch {
+-      _fs = false;
+-    }
+-  }
+-  return _fs || null;
+-}
+-async function getPath() {
+-  if (_path === null) {
+-    try {
+-      _path = (await import("path")).default;
+-    } catch {
+-      _path = false;
+-    }
+-  }
+-  return _path || null;
+-}
++
+ 
+ type UsageRecord = Record<string, unknown>;
+ 
+@@ -169,7 +147,7 @@ function normalizeResponsesUsage(previous: unknown, raw: unknown): UsageRecord |
+ }
+ 
+ // Create log directory for responses (Node.js only)
+-export function createResponsesLogger(model, logsDir = null) {
++export function createResponsesLogger(model, logsDir: string | null = null) {
+   // Skip logging in worker environment (no fs)
+   if (typeof fs.mkdirSync !== "function") {
+     return null;
+@@ -187,8 +165,8 @@ export function createResponsesLogger(model, logsDir = null) {
+     return null;
+   }
+ 
+-  let inputEvents = [];
+-  let outputEvents = [];
++  const inputEvents: string[] = [];
++  const outputEvents: string[] = [];
+ 
+   return {
+     logInput: (event) => {
+@@ -216,7 +194,7 @@ export function createResponsesLogger(model, logsDir = null) {
+  * @returns {TransformStream}
+  */
+ export function createResponsesApiTransformStream(
+-  logger = null,
++  logger: ReturnType<typeof createResponsesLogger> = null,
+   keepaliveIntervalMs = 3000,
+   options: {
+     customToolNames?: Iterable<string>;
+@@ -260,9 +238,9 @@ export function createResponsesApiTransformStream(
+     }>,
+     buffer: "",
+     completedSent: false,
+-    usage: null,
++    usage: null as UsageRecord | null,
+     finishReason: null as string | null,
+-    keepaliveTimer: null,
++    keepaliveTimer: null as ReturnType<typeof setInterval> | null,
+     // #6906: true once a finish_reason chunk closed all output items but deferred
+     // response.completed — a trailing usage-only chunk (choices: [], usage: {...}) may
+     // still arrive for stream_options.include_usage=true upstreams.
+@@ -666,7 +644,7 @@ export function createResponsesApiTransformStream(
+           }
+         }, keepaliveIntervalMs);
+         // Don't let the keepalive timer keep the event loop (process) alive on its own.
+-        (state.keepaliveTimer as { unref?: () => void })?.unref?.();
++        state.keepaliveTimer.unref?.();
+       },
+       transform(chunk, controller) {
+         const text = decoder.decode(chunk, { stream: true });

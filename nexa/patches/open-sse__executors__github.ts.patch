@@ -1,0 +1,21 @@
+diff --git a/open-sse/executors/github.ts b/open-sse/executors/github.ts
+index 19d9907755ce8db1a6b8befd717118b1352eae31..19cc8503ac51cf7c42697fe817becea3158efedd 100644
+--- a/open-sse/executors/github.ts
++++ b/open-sse/executors/github.ts
+@@ -138,7 +138,7 @@ export class GithubExecutor extends BaseExecutor {
+         "https://api.githubcopilot.com/responses"
+       );
+     }
+-    return this.config.baseUrl;
++    return this.resolveBaseUrl(null);
+   }
+ 
+   injectResponseFormat(messages: Array<Record<string, any>>, responseFormat: any) {
+@@ -571,6 +571,7 @@ export class GithubExecutor extends BaseExecutor {
+       // GitHub Copilot is a public device-flow client: send the public client_id, and
+       // only attach client_secret when one is actually configured — never the literal
+       // "undefined" that new URLSearchParams produces for a missing value (9router#442).
++      if (!this.config.clientId) return null;
+       const params = new URLSearchParams({
+         grant_type: "refresh_token",
+         refresh_token: refreshToken,

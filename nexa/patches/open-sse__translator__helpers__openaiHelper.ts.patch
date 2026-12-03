@@ -1,0 +1,13 @@
+diff --git a/open-sse/translator/helpers/openaiHelper.ts b/open-sse/translator/helpers/openaiHelper.ts
+index 6c7d17a9082f817a27d46d4a18bbe4bc0eb2d527..f03238cc5ef1f96fed07cca1f92a0f8c9ad7904a 100644
+--- a/open-sse/translator/helpers/openaiHelper.ts
++++ b/open-sse/translator/helpers/openaiHelper.ts
+@@ -160,7 +160,7 @@ export function filterToOpenAIFormat(body, opts: FilterToOpenAIFormatOptions = {
+ 
+     // Handle array content
+     if (Array.isArray(msg.content)) {
+-      const filteredContent = [];
++      const filteredContent: Record<string, unknown>[] = [];
+       let thinkingText = null;
+ 
+       for (const block of msg.content) {

@@ -1,5 +1,5 @@
 diff --git a/open-sse/translator/response/gemini-to-claude.ts b/open-sse/translator/response/gemini-to-claude.ts
-index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..2e2c90e686cd2650f1339d68711fe4dcaa829500 100644
+index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..478f5522018acdb1737e7f2aebcf325946318185 100644
 --- a/open-sse/translator/response/gemini-to-claude.ts
 +++ b/open-sse/translator/response/gemini-to-claude.ts
 @@ -1,3 +1,4 @@
@@ -53,8 +53,9 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..2e2c90e686cd2650f1339d68711fe4dc
 +    candidate = { finishReason: "SAFETY" };
 +  }
  
-   const results = [];
+-  const results = [];
 -  const candidate = response.candidates[0];
++  const results: Record<string, unknown>[] = [];
    const content = candidate.content;
  
    // ── Initialize: emit message_start ─────────────────────────────

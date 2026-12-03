@@ -1,0 +1,201 @@
+diff --git a/open-sse/executors/bedrock.ts b/open-sse/executors/bedrock.ts
+index ce34e76715cfd08c988bf97318cdcd7e0493fdf2..ea926e18571c8bf91f9b76ddd96534fb1ad84354 100644
+--- a/open-sse/executors/bedrock.ts
++++ b/open-sse/executors/bedrock.ts
+@@ -5,12 +5,14 @@ import {
+   type ConverseStreamCommandInput,
+   type InferenceConfiguration,
+   type Message,
++  type ContentBlock,
++  type ToolResultContentBlock,
+   type SystemContentBlock,
+   type ToolConfiguration,
+ } from "@aws-sdk/client-bedrock-runtime";
+ import { randomUUID } from "node:crypto";
+ 
+-import { BaseExecutor } from "./base.ts";
++import { BaseExecutor, type ProviderCredentials } from "./base.ts";
+ import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
+ import { PROVIDERS } from "../config/constants.ts";
+ import { buildBedrockNativeConverseUrl, resolveBedrockRegion } from "../config/bedrock.ts";
+@@ -49,7 +51,8 @@ function stripDataUrlPrefix(value) {
+   const match = value.match(/^data:image\/(png|jpeg|jpg|gif|webp);base64,(.+)$/i);
+   if (!match) return null;
+   const format = match[1].toLowerCase() === "jpg" ? "jpeg" : match[1].toLowerCase();
+-  return { format, data: match[2] };
++  if (format !== "png" && format !== "jpeg" && format !== "gif" && format !== "webp") return null;
++  return { format, data: match[2] } as const;
+ }
+ 
+ function decodeBase64(value) {
+@@ -66,7 +69,7 @@ const BEDROCK_MAX_CACHE_POINTS = 4;
+ function cachePointFor(cacheControl) {
+   if (!cacheControl || typeof cacheControl !== "object") return null;
+   const ttl = cacheControl.ttl;
+-  return { cachePoint: { type: "default", ...(ttl === "5m" || ttl === "1h" ? { ttl } : {}) } };
++  return { cachePoint: { type: "default" as const, ...(ttl === "5m" || ttl === "1h" ? { ttl } : {}) } };
+ }
+ 
+ function isCachePointBlock(block) {
+@@ -107,7 +110,7 @@ function normalizeToolUseId(value) {
+ }
+ 
+ function createToolUseIdNormalizer(messages) {
+-  const rawIds = [];
++  const rawIds: unknown[] = [];
+   for (const message of messages) {
+     if (message?.role === "tool") rawIds.push(message.tool_call_id);
+     for (const call of Array.isArray(message?.tool_calls) ? message.tool_calls : []) {
+@@ -124,13 +127,15 @@ function createToolUseIdNormalizer(messages) {
+       .map((id) => id.trim())
+       .filter((id) => BEDROCK_TOOL_ID_PATTERN.test(id))
+   );
+-  const mappedIds = new Map();
++  const mappedIds = new Map<string, string>();
+   return (value) => {
+     if (typeof value !== "string" || !value.trim()) return null;
+     const original = value.trim();
+     if (BEDROCK_TOOL_ID_PATTERN.test(original)) return original;
+-    if (mappedIds.has(original)) return mappedIds.get(original);
++    const mapped = mappedIds.get(original);
++    if (mapped !== undefined) return mapped;
+     const base = normalizeToolUseId(original);
++    if (!base) return null;
+     let candidate = base;
+     let counter = 0;
+     while (usedIds.has(candidate)) {
+@@ -146,17 +151,17 @@ function createToolUseIdNormalizer(messages) {
+ function textBlocksFromContent(
+   content: unknown,
+   options: {
+-    normalizeId?: (id: string) => string;
++    normalizeId?: (id: string) => string | null;
+     skipToolUseIds?: ReadonlySet<unknown>;
+     answeredToolUseIds?: ReadonlySet<unknown>;
+     cachePoints?: boolean;
+   } = {}
+-) {
++): ContentBlock[] {
+   if (typeof content === "string") return content.trim() ? [{ text: content }] : [];
+   if (!Array.isArray(content)) return [];
+ 
+   const normalizeId = options.normalizeId || normalizeToolUseId;
+-  const blocks = [];
++  const blocks: ContentBlock[] = [];
+   const pushPart = (part) => {
+     if (typeof part === "string") {
+       if (part.trim()) blocks.push({ text: part });
+@@ -217,7 +222,7 @@ function textBlocksFromContent(
+ }
+ 
+ function systemBlocksFromOpenAI(messages, cachePoints = false) {
+-  const blocks = [];
++  const blocks: SystemContentBlock[] = [];
+   for (const message of messages) {
+     const role = message?.role;
+     if (role !== "system" && role !== "developer") continue;
+@@ -241,7 +246,7 @@ function toolResultContentFromMessage(message) {
+   const content = message.content;
+   if (typeof content === "string") return [{ text: content || " " }];
+   if (Array.isArray(content)) {
+-    const result = [];
++    const result: ToolResultContentBlock[] = [];
+     for (const part of content) {
+       if (typeof part === "string") {
+         result.push({ text: part || " " });
+@@ -298,21 +303,23 @@ function messageHasToolResult(message) {
+ // Same-role turns collapse, except a plain user turn must not absorb a later
+ // tool-result turn — that would make a non-adjacent result look immediate.
+ // The other direction (tool result, then plain user text) still merges.
+-function mergeConsecutiveMessagesByRole(messages) {
+-  const merged = [];
++function mergeConsecutiveMessagesByRole(messages: Message[]) {
++  const merged: Message[] = [];
+   for (const message of messages) {
+     const previous = merged[merged.length - 1];
++    const previousContent = previous?.content;
++    const currentContent = message.content;
+     const sameRole =
+       previous?.role === message?.role &&
+-      Array.isArray(previous.content) &&
+-      Array.isArray(message.content);
++      Array.isArray(previousContent) &&
++      Array.isArray(currentContent);
+     const plainUserBeforeToolResult =
+       sameRole &&
+       previous.role === "user" &&
+       messageHasToolResult(message) &&
+       !messageHasToolResult(previous);
+     if (sameRole && !plainUserBeforeToolResult) {
+-      const content = [...previous.content, ...message.content];
++      const content = [...previousContent, ...currentContent];
+       const hasContent = content.some((block) => !isEmptyTurnFiller(block));
+       previous.content = hasContent
+         ? content.filter((block) => !isEmptyTurnFiller(block))
+@@ -406,7 +413,7 @@ function enforceCachePointLimit(system, messages) {
+ }
+ 
+ function messagesFromOpenAI(messages, cachePoints = false) {
+-  const converted = [];
++  const converted: Message[] = [];
+   const pendingToolUseIds = new Set();
+   const normalizeId = createToolUseIdNormalizer(messages);
+   const answeredToolUseIds = collectAnsweredToolUseIds(messages, normalizeId);
+@@ -419,7 +426,7 @@ function messagesFromOpenAI(messages, cachePoints = false) {
+       const toolUseId = normalizeId(message.tool_call_id) || `toolu_${randomUUID()}`;
+       pendingToolUseIds.delete(toolUseId);
+       answeredToolUseIds.add(toolUseId);
+-      const content: Record<string, unknown>[] = [
++      const content: ContentBlock[] = [
+         {
+           toolResult: {
+             toolUseId,
+@@ -485,7 +492,7 @@ function messagesFromOpenAI(messages, cachePoints = false) {
+ 
+ function toolConfigFromOpenAI(tools, toolChoice): ToolConfiguration | undefined {
+   if (!Array.isArray(tools) || tools.length === 0) return undefined;
+-  const bedrockTools = [];
++  const bedrockTools: NonNullable<ToolConfiguration["tools"]> = [];
+   for (const tool of tools) {
+     const t = asRecord(tool);
+     const fn = t.type === "function" ? asRecord(t.function) : t;
+@@ -659,9 +666,9 @@ function usageFromBedrock(usage) {
+ }
+ 
+ function contentBlocksToOpenAIMessage(blocks) {
+-  const text = [];
+-  const reasoning = [];
+-  const toolCalls = [];
++  const text: string[] = [];
++  const reasoning: string[] = [];
++  const toolCalls: { id: string; type: "function"; function: { name: string; arguments: string } }[] = [];
+   for (const block of Array.isArray(blocks) ? blocks : []) {
+     if (typeof block?.text === "string") text.push(block.text);
+     if (typeof block?.reasoningContent?.reasoningText?.text === "string") {
+@@ -714,7 +721,7 @@ function done() {
+   return encoder.encode("data: [DONE]\n\n");
+ }
+ 
+-function openAIChunk(model, delta, finishReason = null, usage = undefined) {
++function openAIChunk(model, delta, finishReason: string | null = null, usage?: ReturnType<typeof usageFromBedrock>) {
+   const chunk: Record<string, unknown> = {
+     id: `chatcmpl-bedrock-${model}`,
+     object: "chat.completion.chunk",
+@@ -833,7 +840,7 @@ function enqueueBedrockToolArgument(model, tool, incoming, enqueue) {
+ function createOpenAIStreamFromBedrock(stream, model) {
+   const toolState = createBedrockToolStreamState();
+   let finishReason = "stop";
+-  let finalUsage = null;
++  let finalUsage: ReturnType<typeof usageFromBedrock> | null = null;
+ 
+   return new ReadableStream({
+     async start(controller) {
+@@ -941,7 +948,7 @@ export class BedrockExecutor extends BaseExecutor {
+     this.clientFactory = clientFactory;
+   }
+ 
+-  buildUrl(model, stream, _urlIndex = 0, credentials = null) {
++  buildUrl(model, stream, _urlIndex = 0, credentials: ProviderCredentials | null = null) {
+     return buildBedrockNativeConverseUrl(
+       resolveBedrockRegion(credentials?.providerSpecificData),
+       model,

@@ -1,0 +1,111 @@
+diff --git a/open-sse/executors/trae.ts b/open-sse/executors/trae.ts
+index 5b4a02b741e44e98881e7cc1448a03d693c2d795..d91180cc3dbce715f872fb4cf4ce3db7077bfb69 100644
+--- a/open-sse/executors/trae.ts
++++ b/open-sse/executors/trae.ts
+@@ -287,8 +287,10 @@ export class TraeExecutor extends BaseExecutor {
+     const order: string[] = [];
+     const thoughts: Record<string, string> = {};
+     let sent = 0;
+-    let usage: JsonRecord | null = null;
+-    let errorEvent: JsonRecord | null = null;
++    const turn: { usage: JsonRecord | null; errorEvent: JsonRecord | null } = {
++      usage: null,
++      errorEvent: null,
++    };
+     const renderNewText = (data: JsonRecord): string => {
+       const pid = data.id as string | undefined;
+       if (!pid) return "";
+@@ -323,10 +325,10 @@ export class TraeExecutor extends BaseExecutor {
+               session.messageId,
+               (ev, data) => {
+                 if (ev === "error") {
+-                  errorEvent = data;
++                  turn.errorEvent = data;
+                   return true;
+                 }
+-                if (ev === "token_usage") usage = data;
++                if (ev === "token_usage") turn.usage = data;
+                 if (ev === "plan_item") {
+                   const piece = renderNewText(data);
+                   if (piece)
+@@ -343,7 +345,7 @@ export class TraeExecutor extends BaseExecutor {
+               signal as AbortSignal
+             );
+             void roleEmitted;
+-            if (errorEvent) {
++            if (turn.errorEvent) {
+               emit({
+                 id: responseId,
+                 object: "chat.completion.chunk",
+@@ -351,7 +353,7 @@ export class TraeExecutor extends BaseExecutor {
+                 model,
+                 choices: [],
+                 error: {
+-                  message: `trae ${errorEvent.code}: ${errorEvent.message}`,
++                  message: `trae ${turn.errorEvent.code}: ${turn.errorEvent.message}`,
+                   type: "api_error",
+                 },
+               });
+@@ -363,7 +365,7 @@ export class TraeExecutor extends BaseExecutor {
+                 model,
+                 choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+               });
+-              if (usage)
++              if (turn.usage)
+                 emit({
+                   id: responseId,
+                   object: "chat.completion.chunk",
+@@ -371,9 +373,9 @@ export class TraeExecutor extends BaseExecutor {
+                   model,
+                   choices: [],
+                   usage: {
+-                    prompt_tokens: usage.prompt_tokens || 0,
+-                    completion_tokens: usage.completion_tokens || 0,
+-                    total_tokens: usage.total_tokens || 0,
++                    prompt_tokens: turn.usage.prompt_tokens || 0,
++                    completion_tokens: turn.usage.completion_tokens || 0,
++                    total_tokens: turn.usage.total_tokens || 0,
+                   },
+                 });
+             }
+@@ -407,10 +409,10 @@ export class TraeExecutor extends BaseExecutor {
+         session.messageId,
+         (ev, data) => {
+           if (ev === "error") {
+-            errorEvent = data;
++            turn.errorEvent = data;
+             return true;
+           }
+-          if (ev === "token_usage") usage = data;
++          if (ev === "token_usage") turn.usage = data;
+           if (ev === "plan_item") renderNewText(data);
+           return ev === "done";
+         },
+@@ -424,9 +426,9 @@ export class TraeExecutor extends BaseExecutor {
+         transformedBody: body,
+       };
+     }
+-    if (errorEvent) {
++    if (turn.errorEvent) {
+       return {
+-        response: errResponse(502, `trae ${errorEvent.code}: ${errorEvent.message}`),
++        response: errResponse(502, `trae ${turn.errorEvent.code}: ${turn.errorEvent.message}`),
+         url: this.base(),
+         headers,
+         transformedBody: body,
+@@ -440,11 +442,11 @@ export class TraeExecutor extends BaseExecutor {
+       model,
+       choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
+     };
+-    if (usage)
++    if (turn.usage)
+       out.usage = {
+-        prompt_tokens: usage.prompt_tokens || 0,
+-        completion_tokens: usage.completion_tokens || 0,
+-        total_tokens: usage.total_tokens || 0,
++        prompt_tokens: turn.usage.prompt_tokens || 0,
++        completion_tokens: turn.usage.completion_tokens || 0,
++        total_tokens: turn.usage.total_tokens || 0,
+       };
+     return {
+       response: new Response(JSON.stringify(out), {

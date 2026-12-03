@@ -1,0 +1,13 @@
+diff --git a/open-sse/executors/conol-web.ts b/open-sse/executors/conol-web.ts
+index eb2efa8a844aace84c1980689a48c2bcb6352fb3..c65fc6761be4492b38d07d6a96c91db3e7fa3590 100644
+--- a/open-sse/executors/conol-web.ts
++++ b/open-sse/executors/conol-web.ts
+@@ -522,7 +522,7 @@ async function uploadConolImages(
+         cookie,
+         {
+           accept: "application/json",
+-          "content-type": image.mimeType,
++          ...(image.mimeType ? { "content-type": image.mimeType } : {}),
+         },
+         sessionId
+       ),

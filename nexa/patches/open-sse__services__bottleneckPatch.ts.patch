@@ -1,0 +1,15 @@
+diff --git a/open-sse/services/bottleneckPatch.ts b/open-sse/services/bottleneckPatch.ts
+index f2dcca9666805bcb29ec8e0aeffbafb3d6f2f4be..1b792d13dc23878b139e7750c12bd715b9beb25a 100644
+--- a/open-sse/services/bottleneckPatch.ts
++++ b/open-sse/services/bottleneckPatch.ts
+@@ -131,8 +131,8 @@ export function applyBottleneckDoExpirePatch(): void {
+       ) {
+         // Fix: check job status, not compare ID to string "RUNNING"
+         const states = job._states;
+-        const currentStatus = states?.jobStatus?.(jobId);
+-        if (currentStatus === "RUNNING") {
++        const currentStatus = jobId == null ? undefined : states?.jobStatus?.(jobId);
++        if (jobId != null && currentStatus === "RUNNING") {
+           states?.next?.(jobId);
+           console.warn(
+             `[bottleneck-patch] doExpire bug triggered: job ${jobId} stuck in RUNNING, ` +

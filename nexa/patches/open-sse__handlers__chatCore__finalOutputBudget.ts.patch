@@ -1,0 +1,22 @@
+diff --git a/open-sse/handlers/chatCore/finalOutputBudget.ts b/open-sse/handlers/chatCore/finalOutputBudget.ts
+index 38525aeaff864a0c2b9129011f7056bcd226ea5f..3dcc5248c3adbcff63f08e197d4d6200f6ba208a 100644
+--- a/open-sse/handlers/chatCore/finalOutputBudget.ts
++++ b/open-sse/handlers/chatCore/finalOutputBudget.ts
+@@ -21,7 +21,7 @@ type LoggerLike =
+ type RejectedBudget = {
+   estimatedInputTokens: number;
+   contextLimit: number;
+-  maxInputTokens?: number;
++  maxInputTokens?: number | null;
+ };
+ 
+ function rejectionMessage(
+@@ -29,7 +29,7 @@ function rejectionMessage(
+   provider: string,
+   effectiveModel: string
+ ): string {
+-  const exceededInputCap = budget.maxInputTokens !== undefined;
++  const exceededInputCap = budget.maxInputTokens != null;
+   return (
+     `Input exceeds ${exceededInputCap ? "maximum input tokens" : "context window"} for ${provider}/${effectiveModel}: ` +
+     `estimated ${budget.estimatedInputTokens} input tokens, ${exceededInputCap ? `max input ${budget.maxInputTokens}` : `limit ${budget.contextLimit}`}. ` +

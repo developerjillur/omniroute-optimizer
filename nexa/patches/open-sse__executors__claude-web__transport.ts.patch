@@ -1,0 +1,13 @@
+diff --git a/open-sse/executors/claude-web/transport.ts b/open-sse/executors/claude-web/transport.ts
+index d659b7685531d9d7abebd66003e94d4bac3e66bc..4b3f28795e7032ce9c046911c16da112e9a87da2 100644
+--- a/open-sse/executors/claude-web/transport.ts
++++ b/open-sse/executors/claude-web/transport.ts
+@@ -83,7 +83,7 @@ export async function sendClaudeWebDirect(
+     body: JSON.stringify(request.payload),
+     timeoutMs: FETCH_TIMEOUT_MS,
+     stream: true,
+-    signal: request.signal,
++    signal: request.signal ?? undefined,
+   });
+ 
+   if (response.status >= 200 && response.status < 300) {

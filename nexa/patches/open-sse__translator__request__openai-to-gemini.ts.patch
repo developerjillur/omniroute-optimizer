@@ -1,0 +1,58 @@
+diff --git a/open-sse/translator/request/openai-to-gemini.ts b/open-sse/translator/request/openai-to-gemini.ts
+index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..a9a52d88600e0447279d99ba7a2c2829291e0427 100644
+--- a/open-sse/translator/request/openai-to-gemini.ts
++++ b/open-sse/translator/request/openai-to-gemini.ts
+@@ -97,7 +97,7 @@ type GeminiFunctionCallingConfig = {
+ 
+ type GeminiRequest = {
+   model: string;
+-  contents?: GeminiContent[];
++  contents: GeminiContent[];
+   [key: string]: unknown;
+   generationConfig: GeminiGenerationConfig;
+   safetySettings?: unknown;
+@@ -167,7 +167,7 @@ type CloudCodeEnvelope = {
+   request: {
+     session_id?: string;
+     sessionId?: string;
+-    contents?: GeminiContent[];
++    contents: GeminiContent[];
+     [key: string]: unknown;
+     systemInstruction?: GeminiContent;
+     generationConfig: GeminiGenerationConfig;
+@@ -885,7 +885,7 @@ export function openaiToCloudCodeGeminiRequest(
+   return request;
+ }
+ 
+-function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
++function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials: Record<string, unknown> | null = null) {
+   // Fall back to providerSpecificData.projectId — some connections (and post-refresh
+   // credentials) store it there rather than at the top level, which otherwise produced a
+   // spurious 422 "Missing Google projectId" on the Antigravity /v1beta path (#2480).
+@@ -893,7 +893,7 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
+     credentials?.providerSpecificData as { projectId?: unknown } | undefined
+   )?.projectId;
+   let projectId =
+-    credentials?.projectId ||
++    (typeof credentials?.projectId === "string" && credentials.projectId) ||
+     (typeof providerSpecificProjectId === "string" ? providerSpecificProjectId : "");
+ 
+   if (!projectId) {
+@@ -1001,7 +1001,7 @@ function getAntigravityClaudeOutputTokens(body: Record<string, unknown>): number
+ }
+ 
+ // OpenAI -> Antigravity (Sandbox Cloud Code with wrapper)
+-export function openaiToAntigravityRequest(model, body, stream, credentials = null) {
++export function openaiToAntigravityRequest(model, body, stream, credentials: Record<string, unknown> | null = null) {
+   const isClaude = model.toLowerCase().includes("claude");
+   // All modern Gemini models (2.5+, 3.x, pro-agent, etc.) use thinking by default
+   // and require thought_signature for multi-turn tool calls.
+@@ -1049,7 +1049,7 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
+ register(
+   FORMATS.OPENAI,
+   FORMATS.GEMINI,
+-  (model, body, stream = false, credentials = null) =>
++  (model, body, stream = false, credentials: Record<string, unknown> | null = null) =>
+     openaiToGeminiRequest(model, body, stream, credentials, {
+       signaturelessToolCallMode: "context",
+     }),

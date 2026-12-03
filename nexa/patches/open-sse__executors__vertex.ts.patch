@@ -1,0 +1,22 @@
+diff --git a/open-sse/executors/vertex.ts b/open-sse/executors/vertex.ts
+index ec675ccf859122d85ef59e4ca4ccd348ed801bd3..41d74adf6d6ae621b84c35f86229e5bff6cd6a6b 100644
+--- a/open-sse/executors/vertex.ts
++++ b/open-sse/executors/vertex.ts
+@@ -147,7 +147,7 @@ function isMistralModel(model: string) {
+ interface VertexUrlCredentials {
+   apiKey?: string | null;
+   accessToken?: string | null;
+-  projectId?: string;
++  projectId?: string | null;
+   providerSpecificData?: {
+     projectId?: string;
+     project?: string;
+@@ -177,7 +177,7 @@ function projectIdFromServiceAccount(
+ }
+ 
+ function encodeOpaqueApiKey(credentials?: VertexUrlCredentials | null): string | null {
+-  if (!isExpressApiKey(credentials?.apiKey) || credentials?.accessToken) return null;
++  if (!credentials || !isExpressApiKey(credentials.apiKey) || credentials.accessToken) return null;
+   return encodeURIComponent(String(credentials.apiKey).trim());
+ }
+ 

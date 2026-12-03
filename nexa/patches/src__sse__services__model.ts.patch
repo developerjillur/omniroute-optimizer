@@ -1,0 +1,43 @@
+diff --git a/src/sse/services/model.ts b/src/sse/services/model.ts
+index db9153aa80f544385aac32a4b5a7842b404d6ef5..77b15c53b9422fba9a18a10da7141bf7f74b9ff7 100644
+--- a/src/sse/services/model.ts
++++ b/src/sse/services/model.ts
+@@ -82,7 +82,7 @@ function buildWildcardAliasMap(settings: Record<string, unknown>): Record<string
+  * are folded in last: they are keyed by pattern string (containing `*`/`?`), which
+  * cannot collide with a real model id, so ordering never affects exact-alias lookups.
+  */
+-export async function getCombinedModelAliases(): Promise<Record<string, unknown>> {
++export async function getCombinedModelAliases() {
+   const [dbAliases, settings, autoAliases] = await Promise.all([
+     getModelAliases().catch(() => ({})),
+     getCachedSettings().catch(() => ({}) as Record<string, unknown>),
+@@ -100,7 +100,19 @@ export async function getCombinedModelAliases(): Promise<Record<string, unknown>
+ 
+   // Auto-aliases (derived from synced discovery) merge first — lowest
+   // precedence: any explicit DB/settings/wildcard alias always wins.
+-  return { ...autoAliases, ...dbAliases, ...settingsAliases, ...wildcardMap };
++  const merged = { ...autoAliases, ...dbAliases, ...settingsAliases, ...wildcardMap };
++  return Object.fromEntries(
++    Object.entries(merged).filter(
++      (entry): entry is [string, string | { provider: string; model: string }] => {
++        const target = entry[1];
++        return typeof target === "string" || (
++          target !== null && typeof target === "object" &&
++          "provider" in target && typeof target.provider === "string" &&
++          "model" in target && typeof target.model === "string"
++        );
++      }
++    )
++  );
+ }
+ 
+ /**
+@@ -648,7 +660,7 @@ export async function getModelInfo(modelStr) {
+     // the bare model name using existing heuristics (claude-* → anthropic, etc.)
+     try {
+       const settings = await getCachedSettings();
+-      if (settings.stripModelPrefix === true) {
++      if (settings.stripModelPrefix === true && parsed.model) {
+         const strippedResult = await getModelInfoCore(parsed.model, getCombinedModelAliases);
+         return assertResolvedModelAvailable({ ...strippedResult, extendedContext });
+       }

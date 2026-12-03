@@ -1,0 +1,18 @@
+diff --git a/open-sse/utils/passthroughTrailingUsage.ts b/open-sse/utils/passthroughTrailingUsage.ts
+index 1528f650357c9a16d6fe791d596af754bdb06ef4..20a0feaa4eed926202f6a750f626589d0e6afcd0 100644
+--- a/open-sse/utils/passthroughTrailingUsage.ts
++++ b/open-sse/utils/passthroughTrailingUsage.ts
+@@ -22,11 +22,11 @@ function repairTrailingInput(
+   length: number,
+   format: string
+ ): void {
+-  if (!(summary.completion_tokens > 0)) return;
++  if (summary.completion_tokens == null || !(summary.completion_tokens > 0)) return;
+   if ((summary.prompt_tokens ?? 0) !== 0) return;
+   if (summary.prompt_tokens == null && previousInputIsKnown(previous)) return;
+   const estimated = estimateUsage(body, length, format);
+-  if (!(estimated?.prompt_tokens > 0)) return;
++  if (estimated?.prompt_tokens == null || !(estimated.prompt_tokens > 0)) return;
+   summary.usage_evidence = {
+     ...deriveUsageEvidence(summary),
+     input: deriveUsageEvidence(estimated).input,

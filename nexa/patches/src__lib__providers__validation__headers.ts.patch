@@ -1,0 +1,13 @@
+diff --git a/src/lib/providers/validation/headers.ts b/src/lib/providers/validation/headers.ts
+index 54fd0077e5150ca26ec51db08b6cb9789e4d9be2..ab6f5982ff84b0a2296e367abb464a1564369ab7 100644
+--- a/src/lib/providers/validation/headers.ts
++++ b/src/lib/providers/validation/headers.ts
+@@ -75,7 +75,7 @@ export function directHttpsRequest(
+   }));
+ }
+ 
+-export function buildBearerHeaders(apiKey: string, providerSpecificData: any = {}) {
++export function buildBearerHeaders(apiKey: string | undefined, providerSpecificData: any = {}) {
+   const headers: Record<string, string> = {
+     "Content-Type": "application/json",
+   };

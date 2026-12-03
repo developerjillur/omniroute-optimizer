@@ -1,0 +1,15 @@
+diff --git a/open-sse/executors/zed-hosted.ts b/open-sse/executors/zed-hosted.ts
+index 8dec06f9a5e97f860d588e330f6920a8afd5c224..8b028e6f14a70785afa4413765ef3a5025fedb92 100644
+--- a/open-sse/executors/zed-hosted.ts
++++ b/open-sse/executors/zed-hosted.ts
+@@ -161,9 +161,7 @@ function initProviderState(provider: ZedProviderName, model: string): Record<str
+   if (provider === ZED_PROVIDER.anthropic) return initState(FORMATS.CLAUDE);
+   if (provider === ZED_PROVIDER.google) return initState(FORMATS.GEMINI);
+   if (provider === ZED_PROVIDER.openai) return initState(FORMATS.OPENAI_RESPONSES);
+-  const state = initState(FORMATS.OPENAI);
+-  state.model = model;
+-  return state;
++  return { ...initState(FORMATS.OPENAI), model };
+ }
+ 
+ function convertProviderEvent(

@@ -1,0 +1,13 @@
+diff --git a/open-sse/executors/replicate.ts b/open-sse/executors/replicate.ts
+index 87f2c6bf99dd8044642a101c32d1a01e87e47eb2..d41a1ad70303103418a180aeeffe1624627d03ea 100644
+--- a/open-sse/executors/replicate.ts
++++ b/open-sse/executors/replicate.ts
+@@ -308,7 +308,7 @@ function sleep(ms: number, signal?: AbortSignal | null): Promise<void> {
+     if (signal?.aborted) return reject(signal.reason ?? new Error("aborted"));
+     const onAbort = () => {
+       clearTimeout(timer);
+-      reject(signal.reason ?? new Error("aborted"));
++      reject(signal?.reason ?? new Error("aborted"));
+     };
+     const timer = setTimeout(() => {
+       signal?.removeEventListener("abort", onAbort);

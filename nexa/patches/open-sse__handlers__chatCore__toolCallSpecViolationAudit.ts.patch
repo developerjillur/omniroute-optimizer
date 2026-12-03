@@ -1,0 +1,13 @@
+diff --git a/open-sse/handlers/chatCore/toolCallSpecViolationAudit.ts b/open-sse/handlers/chatCore/toolCallSpecViolationAudit.ts
+index 9bd12d4631dd3c912dcc2764bbbf0052160835ea..22e0303c4b11099b21bf323aa459341bbfda111e 100644
+--- a/open-sse/handlers/chatCore/toolCallSpecViolationAudit.ts
++++ b/open-sse/handlers/chatCore/toolCallSpecViolationAudit.ts
+@@ -32,7 +32,7 @@ export function maybeLogToolCallSpecViolation(input: {
+     target:
+       [input.provider, input.connectionId].filter(Boolean).join(":") ||
+       input.provider ||
+-      input.model,
++      input.model || undefined,
+     resourceType: "provider_spec_violation",
+     status: "warning",
+     requestId: input.requestId,

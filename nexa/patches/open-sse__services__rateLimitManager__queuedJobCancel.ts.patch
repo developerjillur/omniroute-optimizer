@@ -1,0 +1,14 @@
+diff --git a/open-sse/services/rateLimitManager/queuedJobCancel.ts b/open-sse/services/rateLimitManager/queuedJobCancel.ts
+index 2f2207174075a884702ac1f1498724ec17ad4458..f9362a350cacd8847d8a1eba908c80f96e410da7 100644
+--- a/open-sse/services/rateLimitManager/queuedJobCancel.ts
++++ b/open-sse/services/rateLimitManager/queuedJobCancel.ts
+@@ -90,7 +90,8 @@ function unlink<T>(list: DLList<T>, node: DLListNode<T>): void {
+ 
+ function cancelReceivedSubmission(internals: BottleneckInternals, jobId: string): boolean {
+   const queue = internals._submitLock?._queue;
+-  let node = queue?._first;
++  if (!queue) return false;
++  let node = queue._first;
+   while (node) {
+     const submission = node.value;
+     const job = submission.args?.[0];

@@ -1,0 +1,53 @@
+diff --git a/open-sse/executors/tinycmsSigner.ts b/open-sse/executors/tinycmsSigner.ts
+index 615d8b7756bb00707dbd0a495935597ec522d4b3..fec6ebd6ec5fe64f40cc4c89ce283c5165dedeaa 100644
+--- a/open-sse/executors/tinycmsSigner.ts
++++ b/open-sse/executors/tinycmsSigner.ts
+@@ -49,9 +49,13 @@ function generate_secure_payload(username, timestamp, nonce_js, challenge, clien
+     return takeFromExternrefTable0(ret[0]);
+ }
+ 
++function nullPrototype<T extends object>(members: T): T {
++    Object.setPrototypeOf(members, null);
++    return members;
++}
++
+ function __wbg_get_imports() {
+-    const import0 = {
+-        __proto__: null,
++    const import0 = nullPrototype({
+         __wbg_Error_83742b46f01ce22d: function(arg0, arg1) {
+             const ret = Error(getStringFromWasm0(arg0, arg1));
+             return ret;
+@@ -188,11 +192,10 @@ function __wbg_get_imports() {
+             table.set(offset + 2, true);
+             table.set(offset + 3, false);
+         },
+-    };
+-    return {
+-        __proto__: null,
++    });
++    return nullPrototype({
+         "./wasm_signer_bg.js": import0,
+-    };
++    });
+ }
+ 
+ function addToExternrefTable0(obj) {
+@@ -201,7 +204,7 @@ function addToExternrefTable0(obj) {
+     return idx;
+ }
+ 
+-let cachedDataViewMemory0 = null;
++let cachedDataViewMemory0: DataView<ArrayBuffer> | null = null;
+ function getDataViewMemory0() {
+     if (cachedDataViewMemory0 === null || cachedDataViewMemory0.buffer.detached === true || (cachedDataViewMemory0.buffer.detached === undefined && cachedDataViewMemory0.buffer !== wasm.memory.buffer)) {
+         cachedDataViewMemory0 = new DataView(wasm.memory.buffer);
+@@ -214,7 +217,7 @@ function getStringFromWasm0(ptr, len) {
+     return decodeText(ptr, len);
+ }
+ 
+-let cachedUint8ArrayMemory0 = null;
++let cachedUint8ArrayMemory0: Uint8Array | null = null;
+ function getUint8ArrayMemory0() {
+     if (cachedUint8ArrayMemory0 === null || cachedUint8ArrayMemory0.byteLength === 0) {
+         cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);

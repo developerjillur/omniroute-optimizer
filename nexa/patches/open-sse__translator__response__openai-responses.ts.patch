@@ -1,0 +1,16 @@
+diff --git a/open-sse/translator/response/openai-responses.ts b/open-sse/translator/response/openai-responses.ts
+index db8ec6d65443320e3d2e822559e062e8c684dcca..858b668395999f35628337b7cf9907f2de8351c9 100644
+--- a/open-sse/translator/response/openai-responses.ts
++++ b/open-sse/translator/response/openai-responses.ts
+@@ -1232,8 +1232,9 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
+     // another call could have used.
+     let index: number | null = null;
+     if (toolName) {
+-      index = state.toolCallIndex ?? 0;
+-      state.toolCallIndex = index + 1;
++      const nextIndex: number = state.toolCallIndex ?? 0;
++      index = nextIndex;
++      state.toolCallIndex = nextIndex + 1;
+     }
+ 
+     if (!(state.toolCallByCallId instanceof Map)) state.toolCallByCallId = new Map();

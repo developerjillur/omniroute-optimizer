@@ -1,0 +1,13 @@
+diff --git a/open-sse/executors/perplexity-web.ts b/open-sse/executors/perplexity-web.ts
+index 1261cbd2856e1bbb32b383a67740cbb53a1a1c67..e561c9970569c4755be7119123e8e3c8d764074d 100644
+--- a/open-sse/executors/perplexity-web.ts
++++ b/open-sse/executors/perplexity-web.ts
+@@ -557,7 +557,7 @@ export class PerplexityWebExecutor extends BaseExecutor {
+         method: "POST",
+         headers,
+         body: JSON.stringify(pplxBody),
+-        signal: signal ?? null,
++        signal: signal ?? undefined,
+         stream: true,
+         // Live wire terminator is `event: end_of_stream` (not OpenAI `[DONE]`).
+         streamEofSymbol: PPLX_STREAM_EOF_SYMBOL,

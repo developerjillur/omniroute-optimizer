@@ -1,0 +1,24 @@
+diff --git a/open-sse/utils/streamPartialUsage.ts b/open-sse/utils/streamPartialUsage.ts
+index 6c775270e990e1bdb38958e4b0349e74b27baac7..b0cdd9f5f7af1988d94272f20ab38641e9085207 100644
+--- a/open-sse/utils/streamPartialUsage.ts
++++ b/open-sse/utils/streamPartialUsage.ts
+@@ -99,15 +99,15 @@ export function resolvePartialStreamUsage({
+   if (!(Number(result.prompt_tokens) > 0 || Number(result.completion_tokens) > 0)) return null;
+   const partial: PartialStreamUsage = {
+     ...cacheCreationFields(result),
+-    prompt_tokens: result.prompt_tokens,
+-    completion_tokens: result.completion_tokens,
+-    total_tokens: result.total_tokens,
++    prompt_tokens: result.prompt_tokens ?? 0,
++    completion_tokens: result.completion_tokens ?? 0,
++    total_tokens: result.total_tokens ?? (result.prompt_tokens ?? 0) + (result.completion_tokens ?? 0),
+   };
+   for (const key of ["cache_read_input_tokens", "cache_creation_input_tokens"] as const) {
+     const value =
+       result[key] ?? (key === "cache_read_input_tokens" ? result.cached_tokens : undefined);
+     if (typeof value === "number" && Number.isFinite(value) && value >= 0) partial[key] = value;
+   }
+-  if (result.reasoning_tokens > 0) partial.reasoning_tokens = result.reasoning_tokens;
++  if (result.reasoning_tokens != null && result.reasoning_tokens > 0) partial.reasoning_tokens = result.reasoning_tokens;
+   return carryUsageEvidence(result, partial);
+ }

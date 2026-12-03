@@ -1,0 +1,28 @@
+diff --git a/open-sse/translator/response/openai-responses/synthesizeTextSnapshots.ts b/open-sse/translator/response/openai-responses/synthesizeTextSnapshots.ts
+index 73e46997d50b213e6b5829a1d792385bcba8ecee..7388892600de655b8ce4700997af626ca7a0d325 100644
+--- a/open-sse/translator/response/openai-responses/synthesizeTextSnapshots.ts
++++ b/open-sse/translator/response/openai-responses/synthesizeTextSnapshots.ts
+@@ -266,9 +266,9 @@ function recoverItem(
+   const parts = snapshot.content
+     .map((part, contentIndex) => ({ part: object(part), contentIndex }))
+     .filter(
+-      ({ part }) =>
+-        (part?.type === "output_text" && typeof part.text === "string") ||
+-        (part?.type === "refusal" && typeof part.refusal === "string")
++      (entry): entry is { part: Snapshot; contentIndex: number } =>
++        (entry.part?.type === "output_text" && typeof entry.part.text === "string") ||
++        (entry.part?.type === "refusal" && typeof entry.part.refusal === "string")
+     );
+   const recovered: { text: string; field: "content" | "refusal" }[] = [];
+   for (const { part, contentIndex } of parts) {
+@@ -314,7 +314,9 @@ export function recoverTextSnapshotsByOutputIndex(
+       snapshot: object(value),
+       outputIndex: position,
+     }))
+-    .filter(({ snapshot }) => snapshot?.type === "message" && snapshot.role === "assistant");
++    .filter((entry): entry is { snapshot: Snapshot; outputIndex: number } =>
++      entry.snapshot?.type === "message" && entry.snapshot.role === "assistant"
++    );
+   // Bind all identities before recovering anything: an anonymous prefix cannot be
+   // assigned to the first of multiple messages merely because it was visited first.
+   const resolved = items.map(({ snapshot, outputIndex }) => ({

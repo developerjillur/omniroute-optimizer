@@ -1,8 +1,118 @@
 diff --git a/open-sse/handlers/sseParser.ts b/open-sse/handlers/sseParser.ts
-index 6ff94390764438d5f2f4a950986bfd9aaf1c2fbf..9e7fb1ddfe4278c0e3171cc9c7853ff9215c50cc 100644
+index 6ff94390764438d5f2f4a950986bfd9aaf1c2fbf..91cae09dd8d20d9576d0486b6cdf0e3e4c151b0d 100644
 --- a/open-sse/handlers/sseParser.ts
 +++ b/open-sse/handlers/sseParser.ts
-@@ -1055,6 +1055,7 @@ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
+@@ -101,9 +101,9 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
+  */
+ function readSSEEvents(rawSSE) {
+   const lines = String(rawSSE || "").split("\n");
+-  const events = [];
++  const events: Array<{ event?: string; data: unknown }> = [];
+   let currentEvent = "";
+-  let currentData = [];
++  let currentData: string[] = [];
+ 
+   const flush = () => {
+     if (currentData.length === 0) {
+@@ -189,7 +189,7 @@ function toNumber(value, fallback = 0) {
+ 
+ export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
+   const lines = String(rawSSE || "").split("\n");
+-  const chunks = [];
++  const chunks: Record<string, unknown>[] = [];
+   let sawChoices = false;
+ 
+   for (const line of lines) {
+@@ -212,9 +212,9 @@ export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
+   if (chunks.length === 0 || !sawChoices) return null;
+ 
+   const first = chunks[0];
+-  const contentParts = [];
+-  const refusalParts = [];
+-  const reasoningParts = [];
++  const contentParts: string[] = [];
++  const refusalParts: string[] = [];
++  const reasoningParts: string[] = [];
+   type AccumulatedToolCall = {
+     id: string | null;
+     index: number;
+@@ -226,7 +226,7 @@ export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
+   let unknownToolCallSeq = 0;
+   let finishReason = "stop";
+   let sawFinishReason = false;
+-  let usage = null;
++  let usage: object | null = null;
+ 
+   const getToolCallKey = (toolCall: Record<string, unknown>) => {
+     if (Number.isInteger(toolCall?.index)) return `idx:${toolCall.index}`;
+@@ -236,7 +236,7 @@ export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
+   };
+ 
+   for (const chunk of chunks) {
+-    const choice = chunk?.choices?.[0];
++    const choice = Array.isArray(chunk.choices) ? chunk.choices[0] : undefined;
+     const delta = choice?.delta || {};
+ 
+     if (typeof delta.content === "string" && delta.content.length > 0) {
+@@ -393,7 +393,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
+   let model = fallbackModel || "claude";
+   let role = "assistant";
+   let stopReason = "end_turn";
+-  let stopSequence = null;
++  let stopSequence: string | null = null;
+   let sawClaudeEvent = false;
+   let sawClaudeTerminal = false;
+   const closedBlockIndexes = new Set<number>();
+@@ -539,7 +539,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
+ 
+   if (!sawClaudeEvent) return null;
+ 
+-  const content = [];
++  const content: Array<{ type: string; [field: string]: unknown }> = [];
+   const toolUseCompleteness: boolean[] = [];
+   for (const block of [...blocks.values()].sort((a, b) => a.index - b.index)) {
+     if (block.type === "text") {
+@@ -827,7 +827,7 @@ function withholdCutResponsesFunctionCalls(streamCut: boolean, items: unknown[])
+ 
+ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
+   const lines = String(rawSSE || "").split("\n");
+-  const events = [];
++  const events: Record<string, unknown>[] = [];
+ 
+   for (const line of lines) {
+     const trimmed = line.trim();
+@@ -847,9 +847,9 @@ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
+ 
+   if (events.length === 0) return null;
+ 
+-  let terminalResponse = null;
++  let terminalResponse: Record<string, unknown> | null = null;
+   let terminalEventType = "";
+-  let latestResponse = null;
++  let latestResponse: Record<string, unknown> | null = null;
+   const outputItems = new Map();
+ 
+   for (const evt of events) {
+@@ -970,12 +970,14 @@ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
+       functionCallItem.arguments = toString(evt.arguments, toString(functionCallItem.arguments));
+     }
+ 
+-    if (RESPONSES_TERMINAL_EVENT_TYPES.has(eventType) && evt.response) {
+-      terminalResponse = evt.response;
++    const snapshot = evt.response && typeof evt.response === "object" && !Array.isArray(evt.response)
++      ? toRecord(evt.response) : null;
++    if (RESPONSES_TERMINAL_EVENT_TYPES.has(eventType) && snapshot) {
++      terminalResponse = snapshot;
+       terminalEventType = eventType;
+     }
+-    if (evt?.response && typeof evt.response === "object") {
+-      latestResponse = evt.response;
++    if (snapshot) {
++      latestResponse = snapshot;
+     } else if (evt?.object === "response") {
+       latestResponse = evt;
+     }
+@@ -1055,6 +1057,7 @@ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
        }),
        usage: picked.usage || null,
        ...terminalStatus,

@@ -1,0 +1,41 @@
+diff --git a/open-sse/executors/cursor.ts b/open-sse/executors/cursor.ts
+index 85f79b4a6fc3da994a3545014309785b99836401..089eb72ea73dcb4bdc2ef08e683a556219d459f7 100644
+--- a/open-sse/executors/cursor.ts
++++ b/open-sse/executors/cursor.ts
+@@ -1029,7 +1029,7 @@ export class CursorExecutor extends BaseExecutor {
+   }
+ 
+   buildUrl() {
+-    return PROVIDERS.cursor.baseUrl;
++    return PROVIDERS.cursor.baseUrl ?? "";
+   }
+ 
+   /**
+@@ -1407,8 +1407,8 @@ export class CursorExecutor extends BaseExecutor {
+     };
+ 
+     let session: CursorSession | undefined;
+-    let h2: H2Like;
+-    let blobStore: Map<string, Buffer>;
++    let h2: H2Like | undefined;
++    let blobStore: Map<string, Buffer> | undefined;
+ 
+     if (isToolFollowUp) {
+       session = cursorSessionManager.acquire(conversationId);
+@@ -1476,7 +1476,7 @@ export class CursorExecutor extends BaseExecutor {
+       // flattened into UserText (Phase 6 flattenMessages handles role:"tool"
+       // and assistant.tool_calls). buildRequest also resolves any image_url
+       // parts (base64 / remote) into inlined cursor images.
+-      let built;
++      let built: Awaited<ReturnType<CursorExecutor["buildRequest"]>>;
+       try {
+         built = await this.buildRequest(model, body, wireConversationId);
+       } catch (err) {
+@@ -1537,6 +1537,7 @@ export class CursorExecutor extends BaseExecutor {
+     }
+ 
+     // Closure to share the post-drive lifecycle between stream/non-stream paths.
++    if (!h2 || !blobStore) throw new Error("Cursor session has no active transport");
+     const sessionToUse = session;
+     const finishLifecycle = (ctx: StreamCtx, errored: boolean) => {
+       const turnMetrics = formatCursorTurnMetrics(ctx);

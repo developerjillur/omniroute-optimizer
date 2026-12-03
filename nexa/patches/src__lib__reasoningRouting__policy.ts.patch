@@ -1,0 +1,14 @@
+diff --git a/src/lib/reasoningRouting/policy.ts b/src/lib/reasoningRouting/policy.ts
+index bd8749306146cf4f7bddd96864ee983952d4179c..2878ea02437fc4f91c80622bb51d5543e35bdf20 100644
+--- a/src/lib/reasoningRouting/policy.ts
++++ b/src/lib/reasoningRouting/policy.ts
+@@ -411,7 +411,8 @@ function resolveTargetModel(
+   sourceModel: string,
+   combo: JsonRecord | null
+ ) {
+-  if (combo) return typeof combo.name === "string" ? combo.name : rule.targetComboId;
++  if (combo && typeof combo.name === "string") return combo.name;
++  if (combo && rule.targetComboId) return rule.targetComboId;
+   return rule.targetKind === "model" && rule.targetModel ? rule.targetModel : sourceModel;
+ }
+ 

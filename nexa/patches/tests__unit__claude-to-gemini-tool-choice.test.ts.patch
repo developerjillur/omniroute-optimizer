@@ -1,8 +1,61 @@
 diff --git a/tests/unit/claude-to-gemini-tool-choice.test.ts b/tests/unit/claude-to-gemini-tool-choice.test.ts
-index abe6834175c6a0823d65e8123d774df9563c5ef1..7f40f3e5adfd6ba2b9ee7de3bc1fc75ae94f6565 100644
+index abe6834175c6a0823d65e8123d774df9563c5ef1..f19aa35e04c13a4b374696a6208037bda2334249 100644
 --- a/tests/unit/claude-to-gemini-tool-choice.test.ts
 +++ b/tests/unit/claude-to-gemini-tool-choice.test.ts
-@@ -86,18 +86,13 @@ test("tool_choice none also drops the native web search tool", () => {
+@@ -16,11 +16,6 @@ const { claudeToGeminiRequest } =
+   await import("../../open-sse/translator/request/claude-to-gemini.ts");
+ const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+ 
+-type Translated = {
+-  tools?: Array<{ functionDeclarations?: Array<{ name: string }>; googleSearch?: unknown }>;
+-  toolConfig?: { functionCallingConfig: Record<string, unknown> };
+-};
+-
+ test.after(() => resetDbInstance());
+ 
+ const TOOLS = [
+@@ -28,7 +23,7 @@ const TOOLS = [
+   { name: "run shell", description: "run", input_schema: { type: "object", properties: {} } },
+ ];
+ 
+-function translate(toolChoice: unknown, tools: unknown[] = TOOLS): Translated {
++function translate(toolChoice: unknown, tools: unknown[] = TOOLS) {
+   return claudeToGeminiRequest(
+     "gemini-2.5-pro",
+     {
+@@ -37,7 +32,7 @@ function translate(toolChoice: unknown, tools: unknown[] = TOOLS): Translated {
+       ...(toolChoice === undefined ? {} : { tool_choice: toolChoice }),
+     },
+     false
+-  ) as Translated;
++  );
+ }
+ 
+ test("tool_choice any forces a function call", () => {
+@@ -55,15 +50,15 @@ test("tool_choice none disables function calls", () => {
+ test("a named tool_choice forces that function, using its sanitized declaration name", () => {
+   const result = translate({ type: "tool", name: "run shell" });
+   const declared = result.tools?.[0].functionDeclarations?.map((d) => d.name) ?? [];
+-  const config = result.toolConfig?.functionCallingConfig as {
+-    mode: string;
+-    allowedFunctionNames: string[];
+-  };
+-
++  const config = result.toolConfig?.functionCallingConfig;
++  assert.ok(config);
+   assert.equal(config.mode, "ANY");
++  assert.ok(Array.isArray(config.allowedFunctionNames));
+   assert.equal(config.allowedFunctionNames.length, 1);
+-  assert.ok(declared.includes(config.allowedFunctionNames[0]), "name must match a declaration");
+-  assert.notEqual(config.allowedFunctionNames[0], "run shell", "the raw name is not valid");
++  const [forcedName] = config.allowedFunctionNames;
++  assert.equal(typeof forcedName, "string");
++  assert.ok(declared.includes(forcedName), "name must match a declaration");
++  assert.notEqual(forcedName, "run shell", "the raw name is not valid");
+ });
+ 
+ test("auto and an absent tool_choice leave toolConfig unset", () => {
+@@ -86,18 +81,13 @@ test("tool_choice none also drops the native web search tool", () => {
    assert.equal(translate({ type: "none" }, search).tools, undefined);
  });
  

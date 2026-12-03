@@ -1,0 +1,17 @@
+diff --git a/src/lib/providers/validation/cline.ts b/src/lib/providers/validation/cline.ts
+index f97898018d93c0ad1e42cb4bd9777ef0aa711dce..b456011c4786f540131aa5f46bb746f3738dd67b 100644
+--- a/src/lib/providers/validation/cline.ts
++++ b/src/lib/providers/validation/cline.ts
+@@ -34,10 +34,11 @@ export interface ValidateClineProviderOptions {
+ 
+ export async function validateClineProvider({
+   apiKey,
+-  providerSpecificData = {},
++  providerSpecificData: suppliedData,
+   isLocal = false,
+   provider = "cline",
+ }: ValidateClineProviderOptions = {}) {
++  const providerSpecificData = suppliedData ?? {};
+   // providerSpecificData.baseUrl is `unknown` (persisted JSON) — narrow it before
+   // handing it to normalizeBaseUrl(string). A malformed stored value (object, number)
+   // must fall back to the registry base URL, not crash the probe (#2463 class).

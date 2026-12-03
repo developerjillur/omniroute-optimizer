@@ -1,0 +1,40 @@
+diff --git a/open-sse/executors/devin-desktop.ts b/open-sse/executors/devin-desktop.ts
+index bd2999cbd7e1b8a68fdbff926ec2b5c158fbfcf4..c9902033654583590c4f0077e1c34c4bfa9d7966 100644
+--- a/open-sse/executors/devin-desktop.ts
++++ b/open-sse/executors/devin-desktop.ts
+@@ -772,8 +772,10 @@ export class DevinDesktopExecutor extends BaseExecutor {
+         const toolCallIndexes = new Map<string, number>();
+         let lastToolCallIndex: number | undefined;
+         let orphanArguments = "";
+-        let usage: DevinUsage | null = null;
+-        let trailerError: ConnectTrailerError | null = null;
++        const frameState: { usage: DevinUsage | null; trailerError: ConnectTrailerError | null } = {
++          usage: null,
++          trailerError: null,
++        };
+         let sawEndStream = false;
+ 
+         try {
+@@ -791,12 +793,12 @@ export class DevinDesktopExecutor extends BaseExecutor {
+             if (flags & CONNECT_END_STREAM_FLAG) {
+               if (sawEndStream) throw new Error("Duplicate Devin Desktop Connect end-stream frame");
+               sawEndStream = true;
+-              trailerError = parseConnectTrailerError(decodedPayload);
++              frameState.trailerError = parseConnectTrailerError(decodedPayload);
+               return true;
+             }
+             const response = decodeGetChatMessageResponse(decodedPayload);
+             stopReason = response.stopReason || stopReason;
+-            usage = response.usage ?? usage;
++            frameState.usage = response.usage ?? frameState.usage;
+             if ((response.thinking || response.text || response.toolCalls.length) && !roleEmitted) {
+               emitChunk({ role: "assistant", content: "" });
+               roleEmitted = true;
+@@ -881,6 +883,7 @@ export class DevinDesktopExecutor extends BaseExecutor {
+           if (!sawEndStream) drain();
+           if (pending.length !== 0) throw new Error("Truncated Devin Desktop Connect frame");
+           if (!sawEndStream) throw new Error("Devin Desktop Connect stream ended without trailers");
++          const { trailerError, usage } = frameState;
+           if (trailerError) {
+             const detail = sanitizeErrorMessage(`${trailerError.code}: ${trailerError.message}`);
+             emitError(`Devin Desktop stream error: ${detail}`);

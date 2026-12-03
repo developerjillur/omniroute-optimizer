@@ -1,8 +1,8 @@
 diff --git a/open-sse/utils/usageTracking.ts b/open-sse/utils/usageTracking.ts
-index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e3d62bef4 100644
+index 24788336c2b30da51bf9acb5ada2a1d14cb34228..951f542aec5dfb06daf3703a4119c032bf607fa9 100644
 --- a/open-sse/utils/usageTracking.ts
 +++ b/open-sse/utils/usageTracking.ts
-@@ -14,6 +14,8 @@
+@@ -14,6 +14,8 @@ import {
  import { FORMATS } from "../translator/formats.ts";
  import { pickCacheCreationTokens } from "./pickCacheCreationTokens.ts";
  import { sharedSymbol } from "@/shared/utils/processSingleton";
@@ -11,7 +11,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
  
  import {
    carryUsageEvidence,
-@@ -58,6 +60,8 @@
+@@ -58,6 +60,8 @@ export interface UsageLike {
    cost_usd?: number;
    cache_read_input_tokens?: number;
    cache_creation_input_tokens?: number;
@@ -20,7 +20,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
    /** OpenRouter / Devin Desktop / codex-chatgpt-web alias for cache creation. */
    cache_write_tokens?: number;
    prompt_cache_hit_tokens?: number;
-@@ -80,7 +84,7 @@
+@@ -80,7 +84,7 @@ export interface UsageLike {
  }
  
  /** SSE/JSON chunk shapes this module inspects for embedded usage containers. */
@@ -29,7 +29,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
    type?: string;
    done?: boolean;
    prompt_eval_count?: number;
-@@ -88,7 +92,11 @@
+@@ -88,7 +92,11 @@ interface UsagePayloadLike {
    usage?: UsageLike;
    usageMetadata?: UsageLike;
    message?: { usage?: UsageLike; [field: string]: unknown };
@@ -42,7 +42,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
    [field: string]: unknown;
  }
  
-@@ -476,6 +484,17 @@
+@@ -476,6 +484,17 @@ function hasRemoteContextReference(value: unknown, depth = 0): boolean {
      return value.some((item) => hasRemoteContextReference(item, depth + 1));
    }
  
@@ -60,7 +60,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
    for (const [key, nested] of Object.entries(value)) {
      if (REMOTE_CONTEXT_REFERENCE_KEYS.has(key) && hasValue(nested)) {
        return true;
-@@ -671,8 +690,8 @@
+@@ -671,8 +690,8 @@ export function sanitizeUsagePayloadForRequest(
      return replaceUsage(payload.message, "usage", FORMATS.CLAUDE);
    }
    if (payload.type === "message_delta" && payload.usage) {
@@ -71,7 +71,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
      const delta = payload.usage;
      const deltaInput =
        tokenNumber(delta.input_tokens) +
-@@ -717,6 +736,7 @@
+@@ -717,6 +736,7 @@ export function normalizeUsage(usage: UsageLike | null | undefined) {
    assignNumber("output_tokens", usage?.output_tokens);
    assignNumber("cache_read_input_tokens", usage?.cache_read_input_tokens);
    assignNumber("cache_creation_input_tokens", readCacheWriteUsage(usage).total);
@@ -79,7 +79,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
    const reportedCachedTokens =
      usage?.cached_tokens ??
      usage?.prompt_tokens_details?.cached_tokens ??
-@@ -763,7 +783,10 @@
+@@ -763,7 +783,10 @@ export function carryEstimatedUsageMarker<T>(source: unknown, rebuilt: T): T {
    const estimated =
      !!source && typeof source === "object" && (source as UsageLike).estimated === true;
    if (estimated && rebuilt && typeof rebuilt === "object") {
@@ -91,7 +91,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
    }
    return rebuilt;
  }
-@@ -868,52 +891,15 @@
+@@ -868,52 +891,15 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
      return null;
    }
  
@@ -123,13 +123,12 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
 -        })
 -      );
 -    }
--  }
--
--  // Claude format (message_delta event) — typically carries OUTPUT tokens
 +    const usage = normalizeAnthropicUsage(chunk.message.usage);
 +    if (usage.prompt_tokens > 0 || usage.completion_tokens > 0)
 +      return carryUsageEvidence(chunk.message.usage, normalizeUsage(usage));
-+  }
+   }
+-
+-  // Claude format (message_delta event) — typically carries OUTPUT tokens
    if (chunk.type === "message_delta" && chunk.usage && typeof chunk.usage === "object") {
 -    const deltaInput = chunk.usage.input_tokens || 0;
 -    const deltaCacheRead = chunk.usage.cache_read_input_tokens || 0;
@@ -151,7 +150,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
    }
  
    // OpenAI Responses API format (response.completed or response.done)
-@@ -927,6 +913,7 @@
+@@ -927,6 +913,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
        usage,
        normalizeUsage({
          ...cacheCreationFields(usage),
@@ -159,7 +158,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
          provider_credits: usage.provider_credits,
          cost_in_usd_ticks: usage.cost_in_usd_ticks,
          prompt_tokens: usage.input_tokens || usage.prompt_tokens || 0,
-@@ -952,6 +939,7 @@
+@@ -952,6 +939,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
    ) {
      const normalized = normalizeUsage({
        ...cacheCreationFields(chunk.usage),
@@ -167,3 +166,12 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2d6690095c87b842faa92b6b15d42b6e
        prompt_tokens: chunk.usage.prompt_tokens ?? chunk.usage.input_tokens ?? 0,
        completion_tokens: chunk.usage.completion_tokens ?? chunk.usage.output_tokens ?? 0,
        cached_tokens:
+@@ -1096,7 +1084,7 @@ export function logUsage(
+   usage: UsageLike | null | undefined,
+   model: string | null = null,
+   connectionId: string | null = null,
+-  apiKeyInfo = null
++  apiKeyInfo: unknown = null
+ ) {
+   if (!usage || typeof usage !== "object") return;
+ 

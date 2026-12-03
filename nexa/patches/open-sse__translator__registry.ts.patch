@@ -1,0 +1,24 @@
+diff --git a/open-sse/translator/registry.ts b/open-sse/translator/registry.ts
+index f35371b0daf1caed23142c06d3e4831d626d9d9f..e39939c310569b879d863f88bf6dffde21bf1881 100644
+--- a/open-sse/translator/registry.ts
++++ b/open-sse/translator/registry.ts
+@@ -6,7 +6,7 @@ type RequestTranslator = (
+ ) => unknown;
+ 
+ type ResponseTranslator = (
+-  chunk: Record<string, unknown>,
++  chunk: Record<string, unknown> | null,
+   state: Record<string, unknown>
+ ) => unknown;
+ 
+@@ -20,8 +20,8 @@ function makeKey(from: string, to: string) {
+ export function register(
+   from: string,
+   to: string,
+-  requestFn?: RequestTranslator,
+-  responseFn?: ResponseTranslator
++  requestFn?: RequestTranslator | null,
++  responseFn?: ResponseTranslator | null
+ ) {
+   const key = makeKey(from, to);
+   if (requestFn) {

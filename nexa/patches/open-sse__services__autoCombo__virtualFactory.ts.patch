@@ -1,0 +1,22 @@
+diff --git a/open-sse/services/autoCombo/virtualFactory.ts b/open-sse/services/autoCombo/virtualFactory.ts
+index 29ffc0e04063493478cd10655e67bea2d7672100..42fe8e909c50c37083b1c3b6788475e2a1664a80 100644
+--- a/open-sse/services/autoCombo/virtualFactory.ts
++++ b/open-sse/services/autoCombo/virtualFactory.ts
+@@ -364,7 +364,7 @@ function isChatAutoComboNoAuthProvider(
+   providerDef: NoAuthProviderDefinition,
+   bypassAllowlist: boolean
+ ): boolean {
+-  if (providerDef.noAuth !== true) return false;
++  if (!providerDef.id || providerDef.noAuth !== true) return false;
+   if (!bypassAllowlist && !getAutoRoutableEmulatedNoAuthProviders().has(providerDef.id))
+     return false;
+   if (!isNoAuthProviderReadyForAutoRouting(providerDef.id)) return false;
+@@ -919,7 +919,7 @@ export function computeSnapshotWeights(
+ 
+     // reliability (#12792): the same failure-rate factor as scoring.ts; absent reads as
+     // fully reliable. The snapshot path was the only one still ignoring it.
+-    if (weights.reliability > 0) score += weights.reliability * reliabilityFactor(c);
++    if (weights.reliability != null && weights.reliability > 0) score += weights.reliability * reliabilityFactor(c);
+ 
+     // health: build-time breaker state (OPEN 0, CLOSED 1, else neutral 0.5); quota stays neutral
+     score += weights.health * snapshotHealthFactor(breakerByProvider, c.provider);

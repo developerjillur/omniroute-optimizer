@@ -1,0 +1,31 @@
+diff --git a/open-sse/executors/lmarena.ts b/open-sse/executors/lmarena.ts
+index 4260f964bed9aca0a8bf3feffefc95530d97663d..78861796f6fab28c556183fd01a652046665a8b3 100644
+--- a/open-sse/executors/lmarena.ts
++++ b/open-sse/executors/lmarena.ts
+@@ -146,7 +146,7 @@ export class LMArenaExecutor extends BaseExecutor {
+       return missingCookieResult(url, headers, this.transformRequest(body, model, credentials));
+     }
+ 
+-    const arenaModelId = await resolveLMArenaModelId(model, log);
++    const arenaModelId = await resolveLMArenaModelId(model, log ?? undefined);
+     const transformedBody = this.transformRequest(body, arenaModelId, credentials) as Record<
+       string,
+       unknown
+@@ -164,7 +164,7 @@ export class LMArenaExecutor extends BaseExecutor {
+         model,
+         arenaModelId,
+         stream: !!stream,
+-        signal,
++        signal: signal ?? undefined,
+         log,
+       });
+     } catch (error) {
+@@ -234,7 +234,7 @@ export class LMArenaExecutor extends BaseExecutor {
+     const reader = response.body?.getReader();
+     if (!reader) throw new Error("No response body for streaming");
+ 
+-    const out = createOpenAIArenaStream({ reader, model, signal, log });
++    const out = createOpenAIArenaStream({ reader, model, signal, log: log ?? undefined });
+     return new Response(out, {
+       status: 200,
+       headers: {

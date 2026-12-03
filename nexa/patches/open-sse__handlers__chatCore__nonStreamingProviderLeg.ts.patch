@@ -1,5 +1,5 @@
 diff --git a/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts b/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts
-index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..7baa240f25d0b1c7fb85b8137addc3614baeed53 100644
+index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..9ab5f0055636def3130ca518f4760f27e604dd10 100644
 --- a/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts
 +++ b/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts
 @@ -28,6 +28,7 @@ import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts
@@ -128,3 +128,12 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..7baa240f25d0b1c7fb85b8137addc361
    // -- ClinePass envelope unwrap + retry --------------------------------------
    if (provider === "clinepass") {
      let { body: unwrapped, error: envError } = unwrapClinepassEnvelope(responseBody, provider);
+@@ -990,7 +1061,7 @@ export async function runNonStreamingProviderLeg(
+         if (retryResult?.response?.ok) {
+           const retryParsed = await parseNonStreamingResponseBody({
+             providerResponse: retryResult.response,
+-            upstreamStream: undefined,
++            upstreamStream: false,
+             providerHeaders: new Headers(retryResult.headers),
+             finalBody: retryResult.transformedBody as Record<string, unknown> | null,
+             targetFormat,

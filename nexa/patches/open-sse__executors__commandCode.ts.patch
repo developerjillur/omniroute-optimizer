@@ -1,0 +1,24 @@
+diff --git a/open-sse/executors/commandCode.ts b/open-sse/executors/commandCode.ts
+index a462db25ff78c9ad2388309a26efceba8406429d..6ed87e2c4817a5aeb12d229380e895805d114af0 100644
+--- a/open-sse/executors/commandCode.ts
++++ b/open-sse/executors/commandCode.ts
+@@ -1161,7 +1161,7 @@ export class CommandCodeExecutor extends BaseExecutor {
+       model,
+       apiKey,
+       stream,
+-      upstreamExtraHeaders,
++      upstreamExtraHeaders: upstreamExtraHeaders ?? undefined,
+       providerSpecificData,
+     });
+ 
+@@ -1220,8 +1220,8 @@ export class CommandCodeExecutor extends BaseExecutor {
+           apiKey,
+           connectionId: credentials?.connectionId,
+           clientHeaders,
+-          signal,
+-          upstreamExtraHeaders,
++          signal: signal ?? undefined,
++          upstreamExtraHeaders: upstreamExtraHeaders ?? undefined,
+           providerSpecificData,
+         });
+       }

@@ -1,0 +1,180 @@
+diff --git a/open-sse/translator/request/openai-to-kiro.ts b/open-sse/translator/request/openai-to-kiro.ts
+index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..a83346be4f19fbaf114485099a6a8492610f5d2a 100644
+--- a/open-sse/translator/request/openai-to-kiro.ts
++++ b/open-sse/translator/request/openai-to-kiro.ts
+@@ -163,24 +163,58 @@ function hasFollowingToolResult(messages, index: number): boolean {
+   return false;
+ }
+ 
++type KiroToolResult = {
++  toolUseId: string;
++  status: "success" | "error";
++  content: { text: string }[];
++};
++
++type KiroToolUse = { toolUseId: string; name?: string; input: unknown };
++type ToolCallInput = {
++  id?: string;
++  name?: string;
++  input?: unknown;
++  function?: { name: string; arguments?: unknown };
++};
++
++type KiroUserTurn = {
++  userInputMessage: {
++    content: string;
++    modelId: string;
++    origin?: string;
++    images?: { format: string; source: { bytes: string } }[];
++    userInputMessageContext?: {
++      toolResults?: KiroToolResult[];
++      tools?: ReturnType<typeof buildKiroToolSpecs>["specs"];
++    };
++  };
++  assistantResponseMessage?: never;
++  __synthetic?: boolean;
++};
++
++type KiroAssistantTurn = {
++  assistantResponseMessage: { content: string; toolUses?: KiroToolUse[] };
++  userInputMessage?: never;
++  __synthetic?: boolean;
++};
++
+ /**
+  * Convert OpenAI messages to Kiro format
+  * Rules: system/tool/user -> user role, merge consecutive same roles
+  */
+ function convertMessages(messages, tools, model) {
+-  let history = [];
+-  let currentMessage = null;
++  const history: (KiroUserTurn | KiroAssistantTurn)[] = [];
+ 
+-  let pendingUserContent = [];
+-  let pendingAssistantContent = [];
+-  let pendingToolResults = [];
++  let pendingUserContent: string[] = [];
++  let pendingAssistantContent: string[] = [];
++  let pendingToolResults: KiroToolResult[] = [];
+   // Text-only assistant turns that arrived in the middle of an open tool-result
+   // batch. They are held back so the batch stays contiguous, then emitted as
+   // their own assistant turn right after the batch flushes — see
+   // `interruptsOpenToolBatch` below (issue #8903).
+   let deferredAssistantContent: string[] = [];
+   let pendingImages: Array<{ format: string; source: { bytes: string } }> = [];
+-  let currentRole = null;
++  let currentRole: string | null = null;
+   let toolsAttached = false;
+   let toolDocs = "";
+   // The actual turn object that ends up carrying `toolDocs` (issue #13652).
+@@ -189,7 +223,7 @@ function convertMessages(messages, tools, model) {
+   // resent multi-turn request) we need to know it was NOT promoted, and embed
+   // the doc text directly onto it instead of letting it get re-glued onto
+   // whatever the newest turn happens to be.
+-  let toolDocsCarrier = null;
++  const toolDocsState: { carrier?: KiroUserTurn } = {};
+ 
+   // Only Claude models support images in Kiro. Kiro also routes non-Claude
+   // models (deepseek, minimax, glm, qwen3-coder-next) that do not accept image
+@@ -208,18 +242,7 @@ function convertMessages(messages, tools, model) {
+       const text = pendingUserContent.join("\n\n").trim();
+       const hasContext = pendingToolResults.length > 0 || pendingImages.length > 0;
+       const content = text || (hasContext ? "" : "(empty)");
+-      const userMsg: {
+-        userInputMessage: {
+-          content: string;
+-          modelId: string;
+-          images?: Array<{ format: string; source: { bytes: string } }>;
+-          origin: string;
+-          userInputMessageContext?: {
+-            toolResults?: Array<Record<string, unknown>>;
+-            tools?: Array<Record<string, unknown>>;
+-          };
+-        };
+-      } = {
++      const userMsg: KiroUserTurn = {
+         userInputMessage: {
+           content: content,
+           modelId: "",
+@@ -251,13 +274,12 @@ function convertMessages(messages, tools, model) {
+         userMsg.userInputMessage.userInputMessageContext.tools = built.specs;
+         if (built.docs) {
+           toolDocs = built.docs;
+-          toolDocsCarrier = userMsg;
++          toolDocsState.carrier = userMsg;
+         }
+         toolsAttached = true;
+       }
+ 
+       history.push(userMsg);
+-      currentMessage = userMsg;
+       pendingUserContent = [];
+       pendingToolResults = [];
+       pendingImages = [];
+@@ -429,7 +451,7 @@ function convertMessages(messages, tools, model) {
+     } else if (role === "assistant") {
+       // Extract text content and tool uses
+       let textContent = "";
+-      let toolUses = [];
++      let toolUses: ToolCallInput[] = [];
+ 
+       if (Array.isArray(msg.content)) {
+         const textBlocks = msg.content.filter((c) => c.type === "text");
+@@ -498,8 +520,11 @@ function convertMessages(messages, tools, model) {
+   // user turn, move that final turn into currentMessage. If it ends with an
+   // assistant/tool turn, synthesize a neutral filler ("...") instead of the
+   // literal "Continue", which Kiro can read as a real instruction (#5231).
+-  if (history.length > 0 && history[history.length - 1].userInputMessage) {
+-    currentMessage = history.pop();
++  const lastTurn = history.at(-1);
++  let currentMessage: KiroUserTurn;
++  if (lastTurn?.userInputMessage) {
++    history.pop();
++    currentMessage = lastTurn;
+   } else {
+     currentMessage = {
+       userInputMessage: {
+@@ -542,7 +567,7 @@ function convertMessages(messages, tools, model) {
+     currentMessage.userInputMessage.userInputMessageContext.tools = built.specs;
+     if (built.docs) {
+       toolDocs = built.docs;
+-      toolDocsCarrier = currentMessage;
++      toolDocsState.carrier = currentMessage;
+     }
+     toolsAttached = true;
+   }
+@@ -557,8 +582,8 @@ function convertMessages(messages, tools, model) {
+   // (issue #13652). Embed it directly onto the carrier turn's own content —
+   // still in `history` at this point — and clear `toolDocs` so
+   // `buildKiroPayload()` does not also inject it.
+-  if (toolDocs && toolDocsCarrier && toolDocsCarrier !== currentMessage) {
+-    const carrierMessage = toolDocsCarrier.userInputMessage;
++  if (toolDocs && toolDocsState.carrier && toolDocsState.carrier !== currentMessage) {
++    const carrierMessage = toolDocsState.carrier.userInputMessage;
+     const existingContent = carrierMessage.content || "";
+     carrierMessage.content = `# Tool Documentation\n\n${toolDocs}\n\n---\n\n${existingContent}`;
+     toolDocs = "";
+@@ -763,18 +788,18 @@ function convertMessages(messages, tools, model) {
+     }
+   }
+   for (const item of mergedHistory) {
+-    const toolUses = item.assistantResponseMessage?.toolUses as
+-      | Array<{ toolUseId?: string }>
+-      | undefined;
++    const assistant = item.assistantResponseMessage;
++    if (!assistant) continue;
++    const toolUses = assistant.toolUses;
+     if (!Array.isArray(toolUses)) continue;
+     const filtered = toolUses.filter(
+       (use) => use?.toolUseId && answeredToolUseIds.has(use.toolUseId)
+     );
+     if (filtered.length !== toolUses.length) {
+       if (filtered.length > 0) {
+-        item.assistantResponseMessage!.toolUses = filtered;
++        assistant.toolUses = filtered;
+       } else {
+-        delete item.assistantResponseMessage!.toolUses;
++        delete assistant.toolUses;
+       }
+     }
+   }

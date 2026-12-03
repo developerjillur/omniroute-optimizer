@@ -1,0 +1,15 @@
+diff --git a/open-sse/utils/pendingRequestCleanup.ts b/open-sse/utils/pendingRequestCleanup.ts
+index 18a271a102ce480e4d66dcabf784071f03b78b78..bbebb97a44d3a266f00ccf5d5f692381991eef88 100644
+--- a/open-sse/utils/pendingRequestCleanup.ts
++++ b/open-sse/utils/pendingRequestCleanup.ts
+@@ -14,8 +14,8 @@ export function clearPendingRequestOnce(seen: { done: boolean }, c: PendingClean
+   if (seen.done) return;
+   seen.done = true;
+   trackPendingRequest(
+-    c.model,
+-    c.provider,
++    c.model ?? "",
++    c.provider ?? "",
+     c.connectionId,
+     false,
+     undefined,

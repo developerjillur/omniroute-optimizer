@@ -1,0 +1,54 @@
+diff --git a/src/lib/proxySubscription/parse.ts b/src/lib/proxySubscription/parse.ts
+index f83ce8f7a175177783e77e30f0644ccf859060b4..fbc0fb1d0b4196829c14c831e003fe2a0a3f073d 100644
+--- a/src/lib/proxySubscription/parse.ts
++++ b/src/lib/proxySubscription/parse.ts
+@@ -247,15 +247,14 @@ function collectFromArray(
+   const nodes: SubscriptionNode[] = [];
+   const needsCore: NeedsCoreNode[] = [];
+   for (const item of items) {
+-    if (typeof item === "string") {
+-      const n = nodeFromUri(item.trim());
+-      if (n) (isDirect(n) ? nodes : needsCore).push(n);
+-      continue;
+-    }
+-    if (item && typeof item === "object") {
+-      const n = nodeFromClashObject(item as Record<string, unknown>);
+-      if (n) (isDirect(n) ? nodes : needsCore).push(n);
+-    }
++    const node = typeof item === "string"
++      ? nodeFromUri(item.trim())
++      : item && typeof item === "object"
++        ? nodeFromClashObject(item as Record<string, unknown>)
++        : null;
++    if (!node) continue;
++    if (isDirect(node)) nodes.push(node);
++    else needsCore.push(node);
+   }
+   return { nodes, needsCore, format };
+ }
+@@ -282,16 +281,6 @@ function parseClashYaml(content: string): ParsedSubscription {
+   return { nodes: [], needsCore: [], format: "unknown" };
+ }
+ 
+-function parseLineList(lines: string[]): ParsedSubscription {
+-  const nodes: SubscriptionNode[] = [];
+-  const needsCore: NeedsCoreNode[] = [];
+-  for (const line of lines) {
+-    const n = nodeFromUri(line);
+-    if (n) (isDirect(n) ? nodes : needsCore).push(n);
+-  }
+-  return { nodes, needsCore, format: "lines" };
+-}
+-
+ /** Parse a subscription body into a normalized node model. */
+ export function parseSubscription(body: string): ParsedSubscription {
+   const text = (body || "").trim();
+@@ -327,7 +316,7 @@ export function parseSubscription(body: string): ParsedSubscription {
+     .map((s) => s.trim())
+     .filter(Boolean);
+   if (lines.length > 0 && lines.some((l) => /^[a-zA-Z][a-zA-Z0-9+.\-]*:\/\//.test(l))) {
+-    const res = parseLineList(lines);
++    const res = collectFromArray(lines, "lines");
+     return base64Used ? { ...res, format: "base64-lines" } : res;
+   }
+ 

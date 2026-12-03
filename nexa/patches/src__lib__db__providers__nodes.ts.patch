@@ -1,0 +1,13 @@
+diff --git a/src/lib/db/providers/nodes.ts b/src/lib/db/providers/nodes.ts
+index b6a9c8a8aef94af45afef38f73dd5317157cf1aa..af9ea463928d8a0e031e18fddb91169370fbb550 100644
+--- a/src/lib/db/providers/nodes.ts
++++ b/src/lib/db/providers/nodes.ts
+@@ -70,7 +70,7 @@ export async function getProviderNodes(filter: JsonRecord = {}, limit?: number,
+     params.offset = offset ?? 0;
+   }
+ 
+-  return db.prepare(sql).all(params).map(rowToCamel);
++  return db.prepare(sql).all(params).map(rowToCamel).filter((node) => node !== null);
+ }
+ 
+ export function getProviderNodesCount(filter: JsonRecord = {}): number {

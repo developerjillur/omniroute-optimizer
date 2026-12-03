@@ -1,0 +1,14 @@
+diff --git a/open-sse/executors/cursor/builtinToolBridge.ts b/open-sse/executors/cursor/builtinToolBridge.ts
+index b0388bf87db15a5296310617cc898721bed3b455..7030ba917bb85bada50c432bb20869fe48fa1f3a 100644
+--- a/open-sse/executors/cursor/builtinToolBridge.ts
++++ b/open-sse/executors/cursor/builtinToolBridge.ts
+@@ -163,7 +163,8 @@ export function selectCursorBridgeTools(
+   ) {
+     return undefined;
+   }
+-  return tools?.filter((tool) => tool.name === toolChoice.function.name);
++  const forcedName = toolChoice.function.name;
++  return tools?.filter((tool) => tool.name === forcedName);
+ }
+ 
+ function isRecord(value: unknown): value is Record<string, unknown> {

@@ -1,0 +1,13 @@
+diff --git a/src/sse/handlers/chatHelpers.ts b/src/sse/handlers/chatHelpers.ts
+index 08488469d4a81198aa5058637455ac00c33273f1..cbb450ef02a9619e2f431b8dbc8f79ee6c4b0463 100644
+--- a/src/sse/handlers/chatHelpers.ts
++++ b/src/sse/handlers/chatHelpers.ts
+@@ -1019,7 +1019,7 @@ export function isEarlyEofSiblingFailoverOn(): boolean {
+ 
+ export function decideProxyResolutionFailure(
+   err: unknown,
+-  env: { PROXY_FAIL_OPEN?: string } = process.env
++  env: { PROXY_FAIL_OPEN?: string } = { PROXY_FAIL_OPEN: process.env.PROXY_FAIL_OPEN }
+ ): null {
+   if ((env.PROXY_FAIL_OPEN ?? "").trim().toLowerCase() === "true") {
+     log.warn(

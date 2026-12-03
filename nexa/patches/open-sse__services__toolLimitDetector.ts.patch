@@ -1,0 +1,12 @@
+diff --git a/open-sse/services/toolLimitDetector.ts b/open-sse/services/toolLimitDetector.ts
+index b743aedb0bfd24d9df7b5d8e387c9e6eb888ef2d..04047420c12dd36922a8e39715c8ffe7f7878d18 100644
+--- a/open-sse/services/toolLimitDetector.ts
++++ b/open-sse/services/toolLimitDetector.ts
+@@ -20,6 +20,7 @@ if (typeof _detectedLimitsSweep === "object" && "unref" in _detectedLimitsSweep)
+ }
+ 
+ export function getKnownToolLimit(provider: string | null | undefined): number | null {
++  if (provider == null) return null;
+   const proactiveLimit = PROVIDER_TOOL_LIMITS[provider];
+   if (proactiveLimit !== undefined) {
+     return proactiveLimit;

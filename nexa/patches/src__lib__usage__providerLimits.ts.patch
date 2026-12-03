@@ -1,8 +1,8 @@
 diff --git a/src/lib/usage/providerLimits.ts b/src/lib/usage/providerLimits.ts
-index d2b66856fb0c74d17899202461c861898f77627f..f28991db381ee3b2ecb01f512c76513035d28137 100644
+index d2b66856fb0c74d17899202461c861898f77627f..8df7dd60734429e0b779d26211ec9878261e5cd8 100644
 --- a/src/lib/usage/providerLimits.ts
 +++ b/src/lib/usage/providerLimits.ts
-@@ -22,7 +22,8 @@
+@@ -22,7 +22,8 @@ import {
    type ProviderLimitsCacheEntry,
  } from "@/lib/db/providerLimits";
  import { syncToCloud } from "@/lib/cloudSync";
@@ -12,7 +12,32 @@ index d2b66856fb0c74d17899202461c861898f77627f..f28991db381ee3b2ecb01f512c765130
  import { buildClaudeExtraUsageConnectionUpdate } from "@/lib/providers/claudeExtraUsage";
  import { clearRecoveredProviderState } from "@/sse/services/auth";
  import { hasObservedClaudeQuotaResetAfter } from "@/lib/db/quotaResetEvents";
-@@ -1387,8 +1388,17 @@
+@@ -1025,12 +1026,13 @@ async function fetchLiveProviderLimitsWithOptions(
+   usage: JsonRecord;
+   codexFence?: CodexConnectionFence | null;
+ }> {
+-  let connection = (await getProviderConnectionById(
++  const selected = (await getProviderConnectionById(
+     connectionId
+   )) as unknown as ProviderConnectionLike | null;
+-  if (!connection) {
++  if (!selected) {
+     throw withStatus(new Error("Connection not found"), 404);
+   }
++  let connection: ProviderConnectionLike = selected;
+ 
+   if (!isSupportedUsageConnection(connection)) {
+     throw withStatus(new Error("Usage not available for this connection"), 400);
+@@ -1076,7 +1078,7 @@ async function fetchLiveProviderLimitsWithOptions(
+ 
+   const fetchUsageWithContext = async (proxyConfig: unknown) =>
+     runWithProxyContext(proxyConfig, async () => {
+-      let conn = connection as ProviderConnectionLike;
++      let conn = connection;
+       let wasRefreshed = false;
+ 
+       const result = await refreshAndUpdateCredentials(conn, {
+@@ -1387,8 +1389,17 @@ export async function syncAllProviderLimits(
      errors[connectionId] = reason?.message || "Failed to refresh provider limits";
    };
  
@@ -32,7 +57,7 @@ index d2b66856fb0c74d17899202461c861898f77627f..f28991db381ee3b2ecb01f512c765130
  
    // OAuth connections are processed STRICTLY SEQUENTIALLY (chunk size 1) with a
    // spacing gap so a single host never bursts simultaneous usage/refresh
-@@ -1424,8 +1434,8 @@
+@@ -1424,8 +1435,8 @@ export async function syncAllProviderLimits(
  
    return {
      total: connections.length,

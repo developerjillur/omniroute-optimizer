@@ -1,0 +1,13 @@
+diff --git a/open-sse/translator/request/openai-to-cursor.ts b/open-sse/translator/request/openai-to-cursor.ts
+index b32adf670e7b40ea96459885a0c633fadabd39e3..9e07e2794de3545731654bb3c30db25d25adc648 100644
+--- a/open-sse/translator/request/openai-to-cursor.ts
++++ b/open-sse/translator/request/openai-to-cursor.ts
+@@ -66,7 +66,7 @@ function buildToolResultBlock(toolName: string, toolCallId: string, resultText:
+ }
+ 
+ function convertMessages(messages, preserveToolResults = false) {
+-  const result = [];
++  const result: Record<string, unknown>[] = [];
+   // Build a map of tool_call_id -> tool name from assistant tool calls.
+   const toolCallMetaMap = new Map();
+   const rememberToolMeta = (toolCallId: string, toolName: string) => {

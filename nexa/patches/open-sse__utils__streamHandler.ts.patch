@@ -1,5 +1,5 @@
 diff --git a/open-sse/utils/streamHandler.ts b/open-sse/utils/streamHandler.ts
-index f56d6b8104013f9a58327bfbfb4f84c2214a0758..c3446c2bec44daf5a6ae80eefe0980abc8d29fc8 100644
+index f56d6b8104013f9a58327bfbfb4f84c2214a0758..4ddade5bece4e30edfa04685ec5481eb225f0985 100644
 --- a/open-sse/utils/streamHandler.ts
 +++ b/open-sse/utils/streamHandler.ts
 @@ -17,6 +17,7 @@ import {
@@ -97,7 +97,7 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..c3446c2bec44daf5a6ae80eefe0980ab
              });
  
              if (silentClose?.kind === "truncated") {
-@@ -873,6 +900,8 @@ export function pipeWithDisconnect(
+@@ -873,9 +900,12 @@ export function pipeWithDisconnect(
      stallTimeoutMs?: number;
      activeTimeoutMs?: number;
      contentStallTimeoutMs?: number;
@@ -106,7 +106,11 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..c3446c2bec44daf5a6ae80eefe0980ab
      highWaterMark?: number;
    } = {}
  ) {
-@@ -896,6 +925,7 @@ export function pipeWithDisconnect(
++  if (!providerResponse.body) throw new Error("Provider stream has no response body");
+   const stallTimeoutMs = opts.stallTimeoutMs ?? DEFAULT_STREAM_STALL_TIMEOUT_MS;
+   const activeTimeoutMs = opts.activeTimeoutMs ?? STREAM_ACTIVE_TIMEOUT_MS;
+   const stallEnabled = Number.isFinite(stallTimeoutMs) && stallTimeoutMs > 0;
+@@ -896,6 +926,7 @@ export function pipeWithDisconnect(
        streamController,
        {
          highWaterMark: opts.highWaterMark,
@@ -114,7 +118,7 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..c3446c2bec44daf5a6ae80eefe0980ab
          permitsEmptyTurn: () => hasTrustedEmptyTurn(providerResponse),
          emptyTurnDiagnostics: () => getEmptyTurnDiagnostics(providerResponse),
        }
-@@ -979,6 +1009,9 @@ export function pipeWithDisconnect(
+@@ -979,6 +1010,9 @@ export function pipeWithDisconnect(
    let contentStallTimer: ReturnType<typeof setTimeout> | null = null;
    let contentStallFired = false;
    const upstreamContentWatcher = createStreamContentWatcher();
@@ -124,7 +128,7 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..c3446c2bec44daf5a6ae80eefe0980ab
    const upstreamContentDecoder = new TextDecoder();
    // Stall diagnostics: what the upstream had sent when the content watchdog
    // trips. Counters live at this tap because it is the only point seeing raw
-@@ -1166,7 +1199,8 @@ export function pipeWithDisconnect(
+@@ -1166,7 +1200,8 @@ export function pipeWithDisconnect(
            clearContentStall();
          } else if (
            upstreamContentWatcher.reasoningProgress() > reasoningBefore ||
@@ -134,7 +138,7 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..c3446c2bec44daf5a6ae80eefe0980ab
          ) {
            clearContentStall();
            armContentStall();
-@@ -1189,6 +1223,7 @@ export function pipeWithDisconnect(
+@@ -1189,6 +1224,7 @@ export function pipeWithDisconnect(
      wrappedController,
      {
        highWaterMark: opts.highWaterMark,

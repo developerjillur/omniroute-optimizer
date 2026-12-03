@@ -103,7 +103,15 @@ function geminiFrame(candidate: object) {
   );
 }
 async function replay(candidate: object) {
-  let completion: any;
+  type Completion = {
+    responseBody: {
+      choices: {
+        finish_reason: string;
+        message: { tool_calls: { id: string; function: { name: string; arguments: string } }[] };
+      }[];
+    };
+  };
+  const completions: Completion[] = [];
   const pipe = createSSEStream({
     mode: "translate",
     sourceFormat: "claude",
@@ -111,14 +119,16 @@ async function replay(candidate: object) {
     model,
     provider: "agy",
     pendingRequestId: false,
-    onComplete: (data: any) => {
-      completion = data;
+    onComplete: (data) => {
+      completions.push({ responseBody: data.responseBody as Completion["responseBody"] });
     },
-  } as any);
+  });
   const response = new Response(
     new Response(geminiFrame(candidate)).body!.pipeThrough(pipe),
   );
-  return { wire: await response.text(), completion };
+  const wire = await response.text();
+  assert.equal(completions.length, 1);
+  return { wire, completion: completions[0] };
 }
 
 test("empty MAX_TOKENS is a length terminal on the Claude stream and ledger", async () => {
@@ -172,7 +182,7 @@ test("buffered length-only completion has no invented assistant text", () => {
       },
       "openai",
       "claude",
-    ) as any;
+    );
     assert.equal(result.stop_reason, "max_tokens");
     assert.deepEqual(result.content, []);
   }
@@ -193,7 +203,7 @@ test("partial lifecycle after a native max_tokens delta remains an error", async
     mode: "passthrough",
     clientResponseFormat: "claude",
     pendingRequestId: false,
-  } as any);
+  });
   await assert.rejects(
     new Response(new Response(wire).body!.pipeThrough(pipe)).text(),
     /empty response/i,

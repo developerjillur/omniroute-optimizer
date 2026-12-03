@@ -1,0 +1,125 @@
+diff --git a/tests/unit/claude-context-1m-supported-models.test.ts b/tests/unit/claude-context-1m-supported-models.test.ts
+index 176eecdcfe3d1ee29f168b42f85331aca2c1549b..4e56fb427711f11d31c549c0a5f1302621745dc4 100644
+--- a/tests/unit/claude-context-1m-supported-models.test.ts
++++ b/tests/unit/claude-context-1m-supported-models.test.ts
+@@ -2,6 +2,7 @@ import test from "node:test";
+ import assert from "node:assert/strict";
+ import fs from "node:fs";
+ import path from "node:path";
++import { claudeProvider } from "../../open-sse/config/providers/registry/claude/index.ts";
+ 
+ const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
+ 
+@@ -26,69 +27,14 @@ function parseModelList(constantName: string): string[] {
+     .filter(Boolean);
+ }
+ 
+-// ─── Parse Claude models from provider registry (source-level) ───
+-// Uses brace-counting to isolate each model block within the models array,
+-// avoiding false matches on the provider-level id field.
+-
+-function parseClaudeRegistryModels(): Array<{
+-  provider: string;
+-  modelId: string;
+-  contextLength: number;
+-}> {
+-  const registryDir = path.join(REPO_ROOT, "open-sse/config/providers/registry/claude");
+-  const results: Array<{
+-    provider: string;
+-    modelId: string;
+-    contextLength: number;
+-  }> = [];
+-
+-  for (const file of fs.readdirSync(registryDir).filter((f) => f.endsWith(".ts"))) {
+-    const src = fs.readFileSync(path.join(registryDir, file), "utf8");
+-
+-    // Extract provider id
+-    const providerIdMatch = src.match(/id:\s*["']([^"']+)["']/);
+-    const providerId = providerIdMatch?.[1] ?? file.replace(".ts", "");
+-
+-    // Find the models array
+-    const modelsStart = src.indexOf("models:");
+-    if (modelsStart === -1) continue;
+-    const arrayStart = src.indexOf("[", modelsStart);
+-    if (arrayStart === -1) continue;
+-
+-    // Extract individual model objects using brace counting.
+-    // Skips any non-model nested braces by requiring both id and contextLength
+-    // in the same brace-delimited block.
+-    let braceDepth = 0;
+-    let objStart = -1;
+-    const modelBlocks: string[] = [];
+-    for (let i = arrayStart; i < src.length; i++) {
+-      if (src[i] === "{") {
+-        if (braceDepth === 0) objStart = i;
+-        braceDepth++;
+-      } else if (src[i] === "}") {
+-        braceDepth--;
+-        if (braceDepth === 0 && objStart !== -1) {
+-          modelBlocks.push(src.slice(objStart, i + 1));
+-          objStart = -1;
+-        }
+-      } else if (src[i] === "]" && braceDepth === 0) {
+-        break;
+-      }
+-    }
++// Read the exported provider so an extracted catalog is checked as well as inline entries.
+ 
+-    for (const block of modelBlocks) {
+-      const idMatch = block.match(/id:\s*["']([^"']+)["']/);
+-      const ctxMatch = block.match(/contextLength:\s*(\d+)/);
+-      if (idMatch && ctxMatch) {
+-        results.push({
+-          provider: providerId,
+-          modelId: idMatch[1].toLowerCase(),
+-          contextLength: parseInt(ctxMatch[1], 10),
+-        });
+-      }
+-    }
+-  }
+-  return results;
++function readClaudeRegistryModels() {
++  return claudeProvider.models.map((model) => ({
++    provider: claudeProvider.id,
++    modelId: model.id.toLowerCase(),
++    contextLength: model.contextLength ?? claudeProvider.defaultContextLength,
++  }));
+ }
+ 
+ const CONTEXT_1M_THRESHOLD = 200_000;
+@@ -98,13 +44,13 @@ function isModel1mSupported(modelId: string, supportedModels: string[]): boolean
+   return supportedModels.some((s) => normalized === s || normalized.startsWith(`${s}-`));
+ }
+ 
+-// ─── Sanity: parser must find at least one model ───
++// ─── Sanity: the registry must contain models ───
+ 
+-test("parser finds at least one Claude model in the registry", () => {
+-  const models = parseClaudeRegistryModels();
++test("the Claude registry exports at least one model", () => {
++  const models = readClaudeRegistryModels();
+   assert.ok(
+     models.length > 0,
+-    "parseClaudeRegistryModels returned 0 models — check that open-sse/config/providers/registry/claude/ exists and contains model definitions"
++    "the Claude registry exported 0 models — check that open-sse/config/providers/registry/claude/ exists and contains model definitions"
+   );
+ });
+ 
+@@ -115,7 +61,7 @@ test("every Claude model with contextLength > 200K is in a known 1M model list",
+     ...parseModelList("CONTEXT_1M_SUPPORTED_MODELS"),
+     ...parseModelList("CONTEXT_1M_NATIVE_MODELS"),
+   ];
+-  const claudeModels = parseClaudeRegistryModels();
++  const claudeModels = readClaudeRegistryModels();
+   const violations: string[] = [];
+ 
+   for (const m of claudeModels) {
+@@ -140,7 +86,7 @@ test("every known 1M model entry has a matching high-context Claude model", () =
+     ...parseModelList("CONTEXT_1M_SUPPORTED_MODELS"),
+     ...parseModelList("CONTEXT_1M_NATIVE_MODELS"),
+   ];
+-  const claudeModels = parseClaudeRegistryModels();
++  const claudeModels = readClaudeRegistryModels();
+   const orphans: string[] = [];
+ 
+   for (const supported of supportedModels) {

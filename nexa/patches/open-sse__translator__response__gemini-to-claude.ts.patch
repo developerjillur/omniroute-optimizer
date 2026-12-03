@@ -1,13 +1,19 @@
 diff --git a/open-sse/translator/response/gemini-to-claude.ts b/open-sse/translator/response/gemini-to-claude.ts
-index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..478f5522018acdb1737e7f2aebcf325946318185 100644
+index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..68a95cd58cfcda95f1f13f4f6d31b809179546ee 100644
 --- a/open-sse/translator/response/gemini-to-claude.ts
 +++ b/open-sse/translator/response/gemini-to-claude.ts
-@@ -1,3 +1,4 @@
+@@ -1,8 +1,10 @@
 +import { claimGeminiCallId, getGeminiStreamError, hasGeminiPromptBlock } from "../helpers/geminiStreamParts.ts";
  import { extractXmlInvokeBlocks } from "../helpers/xmlToolCalls.ts";
  import { register } from "../registry.ts";
  import { FORMATS } from "../formats.ts";
-@@ -17,6 +18,29 @@ import {
+ import {
+   isAbortFinishReason,
++  isMalformedToolCallFinishReason,
+   normalizeOpenAICompatibleFinishReason,
+ } from "../../utils/finishReason.ts";
+ import { restoreDeclaredToolName } from "../../services/declaredToolCasing.ts";
+@@ -17,6 +19,29 @@ import {
    toClaudeWebSearchResults,
  } from "../helpers/claudeServerWebSearch.ts";
  
@@ -37,7 +43,7 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..478f5522018acdb1737e7f2aebcf3259
  function normalizeToolName(name: string, toolNameMap: unknown, clientTools: unknown): string {
    return restoreDeclaredToolName(name, toolNameMap, clientTools);
  }
-@@ -142,10 +166,18 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -142,10 +167,18 @@ export function geminiToClaudeResponse(chunk, state) {
  
    // Handle Antigravity wrapper
    const response = chunk.response || chunk;
@@ -59,7 +65,7 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..478f5522018acdb1737e7f2aebcf3259
    const content = candidate.content;
  
    // ── Initialize: emit message_start ─────────────────────────────
-@@ -226,13 +258,24 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -226,13 +259,24 @@ export function geminiToClaudeResponse(chunk, state) {
  
        // Function call → tool_use block
        if (part.functionCall) {
@@ -86,7 +92,7 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..478f5522018acdb1737e7f2aebcf3259
          const rawToolName = fc.name;
          const restoredToolName = normalizeToolName(
            typeof rawToolName === "string" ? rawToolName : "",
-@@ -240,7 +283,6 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -240,7 +284,6 @@ export function geminiToClaudeResponse(chunk, state) {
            state.clientTools
          );
          const idx = state.contentBlockIndex++;
@@ -94,7 +100,7 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..478f5522018acdb1737e7f2aebcf3259
  
          const signatureForToolCall =
            (typeof hasThoughtSig === "string" && hasThoughtSig.length > 0 ? hasThoughtSig : null) ||
-@@ -277,7 +319,7 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -277,7 +320,7 @@ export function geminiToClaudeResponse(chunk, state) {
          });
          results.push({ type: "content_block_stop", index: idx });
  
@@ -103,7 +109,7 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..478f5522018acdb1737e7f2aebcf3259
          continue;
        }
  
-@@ -328,13 +370,14 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -328,13 +371,14 @@ export function geminiToClaudeResponse(chunk, state) {
                index: idx,
                content_block: { type: "tool_use", id: tc.id, name: restoredToolName, input: {} },
              });
@@ -120,7 +126,20 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..478f5522018acdb1737e7f2aebcf3259
            }
          }
  
-@@ -493,6 +536,7 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -479,6 +523,12 @@ export function geminiToClaudeResponse(chunk, state) {
+ 
+     let stopReason;
+     const reason = candidate.finishReason.toLowerCase();
++    if (!state.hasToolUse && isMalformedToolCallFinishReason(reason)) {
++      const message = `Gemini ended with ${reason} without a callable tool`;
++      state.upstreamError = { status: 502, type: "server_error", code: reason, message };
++      results.push({ type: "error", error: { type: "api_error", message } });
++      return results;
++    }
+     if (normalizeOpenAICompatibleFinishReason(reason) === "content_filter") {
+       // SAFETY/RECITATION/BLOCKLIST/PROHIBITED_CONTENT/…: a safety block is a
+       // refusal, not a completed turn — and it wins over an emitted tool call.
+@@ -493,6 +543,7 @@ export function geminiToClaudeResponse(chunk, state) {
        stopReason = "end_turn";
      }
  

@@ -1,0 +1,30 @@
+diff --git a/open-sse/translator/response/openai-responses/synthesizeCompletedToolCalls.ts b/open-sse/translator/response/openai-responses/synthesizeCompletedToolCalls.ts
+index f7533dbec305f21c4aa536fffaef7d2302b1e371..e7a28c6ec439a033e6e1e7a2da3ca06b451e1b62 100644
+--- a/open-sse/translator/response/openai-responses/synthesizeCompletedToolCalls.ts
++++ b/open-sse/translator/response/openai-responses/synthesizeCompletedToolCalls.ts
+@@ -19,6 +19,7 @@ interface CompletionState {
+   toolCallIndex?: number;
+   currentToolCallId?: unknown;
+   incompleteReason?: unknown;
++  preserveIncompleteStop?: boolean;
+   roleEmitted?: boolean;
+   finishReasonSent?: boolean;
+   finishReason?: FinishReason;
+@@ -45,11 +46,13 @@ interface AssistantRoleChunk {
+  * state coupling at all.
+  */
+ export function computeFinishReason(state: CompletionState): FinishReason {
++  const incomplete = state.incompleteReason === "max_output_tokens"
++    ? "length"
++    : state.incompleteReason === "content_filter" ? "content_filter" : undefined;
++  // Claude uses the terminal reason to decide whether to execute a tool.
++  if (incomplete && state.preserveIncompleteStop) return incomplete;
+   if ((state.toolCallIndex || 0) > 0 || state.currentToolCallId) return "tool_calls";
+-  // #15489: a `response.incomplete` terminal is a truncated turn, not a clean stop.
+-  if (state.incompleteReason === "max_output_tokens") return "length";
+-  if (state.incompleteReason === "content_filter") return "content_filter";
+-  return "stop";
++  return incomplete ?? "stop";
+ }
+ 
+ /**

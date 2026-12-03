@@ -1,5 +1,5 @@
 diff --git a/open-sse/translator/index.ts b/open-sse/translator/index.ts
-index dca22289dcbb07587b3993dbbad312f1f65168b4..8a87f89ad131c4c55ba47f927cd4c8b0eeb767e1 100644
+index dca22289dcbb07587b3993dbbad312f1f65168b4..0f23a53b258f15238f03b4e76a23c0337e304b59 100644
 --- a/open-sse/translator/index.ts
 +++ b/open-sse/translator/index.ts
 @@ -363,9 +363,9 @@ export function translateRequest(
@@ -24,7 +24,15 @@ index dca22289dcbb07587b3993dbbad312f1f65168b4..8a87f89ad131c4c55ba47f927cd4c8b0
  
    // Claude Code WebSearch bridge, record half. A native Responses upstream (Codex)
    // reports a server-side search as `web_search_call` items + `url_citation`
-@@ -1115,7 +1115,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
+@@ -1082,6 +1082,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
+   // whose size is frozen by the file-size ratchet; the extractor itself is pure and
+   // lives in that translator's leaf helpers.
+   if (targetFormat === FORMATS.OPENAI_RESPONSES) {
++    state.preserveIncompleteStop = sourceFormat === FORMATS.CLAUDE;
+     accumulateResponsesWebSearchEvidence(state, chunk);
+   }
+ 
+@@ -1115,7 +1116,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
    if (sourceFormat !== FORMATS.OPENAI) {
      const fromOpenAI = getResponseTranslator(FORMATS.OPENAI, sourceFormat);
      if (fromOpenAI) {

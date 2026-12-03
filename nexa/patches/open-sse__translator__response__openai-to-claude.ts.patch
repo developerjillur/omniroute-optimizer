@@ -1,9 +1,41 @@
 diff --git a/open-sse/translator/response/openai-to-claude.ts b/open-sse/translator/response/openai-to-claude.ts
-index ae5445188f12e2c3ced3b7aca6a285e48c6d398a..eba7f78d99695f0067071e0b3ad7cd33ba895792 100644
+index ae5445188f12e2c3ced3b7aca6a285e48c6d398a..ef8e8345047d19854aab2415925a4a11a3cc36fa 100644
 --- a/open-sse/translator/response/openai-to-claude.ts
 +++ b/open-sse/translator/response/openai-to-claude.ts
-@@ -279,7 +279,7 @@ const EARLY_EOF_MESSAGE = "Upstream stream ended without a terminal marker";
- function flushTruncatedClaudeStream(state) {
+@@ -226,8 +226,6 @@ function createToolCallEntry(tc, incomingName: string, schemas?) {
+       : false,
+     argBuffer: "",
+     startEmitted: false,
+-    // Arguments arrived before any id/name: hold them until the call is known.
+-    awaitingIdentity: !tc.id && !incomingName,
+   };
+ }
+ 
+@@ -241,7 +239,6 @@ function adoptToolCallIdentity(toolInfo, tc, incomingName: string, schemas?): vo
+     toolInfo.name = incomingName;
+     toolInfo.shimmed = hasToolCallShim(incomingName, findToolCallSchema(incomingName, schemas));
+   }
+-  if (tc.id || incomingName) toolInfo.awaitingIdentity = false;
+ }
+ 
+ function ensureToolBlockIndex(state, toolInfo, results): void {
+@@ -256,6 +253,10 @@ function ensureToolBlockIndex(state, toolInfo, results): void {
+ function emitToolUseStart(state, toolInfo, results): void {
+   ensureToolBlockIndex(state, toolInfo, results);
+   toolInfo.startEmitted = true;
++  // Distinct upstream ids can collapse to the same spelling in Claude's alphabet.
++  const emittedIds = (state.emittedClaudeToolIds ??= new Set<string>());
++  if (emittedIds.has(toolInfo.id)) toolInfo.id = sanitizeToolId(undefined);
++  emittedIds.add(toolInfo.id);
+   results.push({
+     type: "content_block_start",
+     index: toolInfo.blockIndex,
+@@ -276,10 +277,10 @@ const EARLY_EOF_MESSAGE = "Upstream stream ended without a terminal marker";
+ // open blocks and end with an Anthropic `error` event instead of fabricating an
+ // `end_turn`. state.upstreamError makes stream.ts record the failure (same
+ // contract as the openai→responses flush, #15309).
+-function flushTruncatedClaudeStream(state) {
++function failClaudeStream(state, message = EARLY_EOF_MESSAGE, code = "stream_early_eof") {
    if (!state.messageStartSent || state.claudeFinishEmitted || state.upstreamError) return null;
    state.claudeFinishEmitted = true;
 -  const results = [];
@@ -11,3 +43,186 @@ index ae5445188f12e2c3ced3b7aca6a285e48c6d398a..eba7f78d99695f0067071e0b3ad7cd33
    stopThinkingBlock(state, results);
    stopTextBlock(state, results);
    for (const [, toolInfo] of state.toolCalls) {
+@@ -289,10 +290,10 @@ function flushTruncatedClaudeStream(state) {
+   state.upstreamError = {
+     status: 502,
+     type: "server_error",
+-    code: "stream_early_eof",
+-    message: EARLY_EOF_MESSAGE,
++    code,
++    message,
+   };
+-  results.push({ type: "error", error: { type: "api_error", message: EARLY_EOF_MESSAGE } });
++  results.push({ type: "error", error: { type: "api_error", message } });
+   return results;
+ }
+ 
+@@ -413,7 +414,7 @@ function extractDotsToolCalls(
+ 
+ // Convert OpenAI stream chunk to Claude format
+ export function openaiToClaudeResponse(chunk, state) {
+-  if (!chunk && !state.pendingClaudeFinishChoice) return flushTruncatedClaudeStream(state);
++  if (!chunk && !state.pendingClaudeFinishChoice) return failClaudeStream(state);
+ 
+   const results: Record<string, unknown>[] = [];
+   const chunkUsage = chunk?.usage;
+@@ -709,75 +710,69 @@ export function openaiToClaudeResponse(chunk, state) {
+   }
+ 
+   // Tool calls
+-  if (delta?.tool_calls) {
+-    for (const tc of delta.tool_calls) {
+-      // Strip the Claude OAuth prefix from an incoming tool name (if any).
+-      const incomingName = (() => {
+-        let n = tc.function?.name || "";
+-        if (n.startsWith(CLAUDE_OAUTH_TOOL_PREFIX)) n = n.slice(CLAUDE_OAUTH_TOOL_PREFIX.length);
+-        return restoreDeclaredToolName(n, state.toolNameMap, state.clientTools);
+-      })();
+-      const idx = resolveToolCallKey(state, tc, incomingName);
+-
+-      // Register on the first fragment carrying an id, a name or arguments (the
+-      // id is optional in the OpenAI schema). Some upstreams (GLM 5.2) stream the
+-      // id and function.name in SEPARATE SSE chunks. The Claude protocol cannot
+-      // patch a content_block_start after it is emitted, so content_block_start
+-      // is DEFERRED until the name arrives (#2077 / decolua/9router#2077).
+-      if (!state.toolCalls.has(idx) && (tc.id || incomingName || tc.function?.arguments)) {
+-        state.toolCalls.set(idx, createToolCallEntry(tc, incomingName, state.toolSchemas));
++  // Older chat endpoints put the sole call in function_call, without an id.
++  const toolCalls = Array.isArray(delta?.tool_calls)
++    ? delta.tool_calls
++    : delta?.function_call ? [{ index: 0, function: delta.function_call }] : [];
++  for (const tc of toolCalls) {
++    // Strip the Claude OAuth prefix from an incoming tool name (if any).
++    const incomingName = (() => {
++      let n = typeof tc.function?.name === "string" ? tc.function.name.trim() : "";
++      if (n.startsWith(CLAUDE_OAUTH_TOOL_PREFIX)) n = n.slice(CLAUDE_OAUTH_TOOL_PREFIX.length);
++      return restoreDeclaredToolName(n, state.toolNameMap, state.clientTools);
++    })();
++    const idx = resolveToolCallKey(state, tc, incomingName);
++
++    // Register on the first fragment carrying an id, a name or arguments (the
++    // id is optional in the OpenAI schema). Some upstreams (GLM 5.2) stream the
++    // id and function.name in SEPARATE SSE chunks. The Claude protocol cannot
++    // patch a content_block_start after it is emitted, so content_block_start
++    // is DEFERRED until the name arrives (#2077 / decolua/9router#2077).
++    if (!state.toolCalls.has(idx) && (tc.id || incomingName || tc.function?.arguments)) {
++      state.toolCalls.set(idx, createToolCallEntry(tc, incomingName, state.toolSchemas));
++    }
++
++    const toolInfo = state.toolCalls.get(idx);
++    if (toolInfo) {
++      // Capture a late-arriving id or name (streamed after the initial chunk).
++      adoptToolCallIdentity(toolInfo, tc, incomingName, state.toolSchemas);
++      // An id locates subsequent fragments. Claude also needs the name when the block opens.
++      if (!toolInfo.startEmitted && toolInfo.name) {
++        emitToolUseStart(state, toolInfo, results);
+       }
++    }
+ 
+-      const toolInfo = state.toolCalls.get(idx);
++    if (tc.function?.arguments) {
+       if (toolInfo) {
+-        // Capture a late-arriving id or name (streamed after the initial chunk).
+-        adoptToolCallIdentity(toolInfo, tc, incomingName, state.toolSchemas);
+-        if (!toolInfo.awaitingIdentity) ensureToolBlockIndex(state, toolInfo, results);
+-
+-        // Emit content_block_start once we have a name. If arguments arrive before
+-        // any name was ever seen, start the block anyway with the (empty) name so
+-        // the input_json_delta stays well-formed.
+-        if (
+-          !toolInfo.startEmitted &&
+-          !toolInfo.awaitingIdentity &&
+-          (toolInfo.name || tc.function?.arguments != null || toolInfo.argBuffer)
+-        ) {
+-          emitToolUseStart(state, toolInfo, results);
++        // Always buffer the raw stream so shimmed tools can re-emit a
++        // corrected JSON at stop time.
++        const existingArgs = toolInfo.argBuffer || "";
++        const nextArgs = appendToolCallArgumentDelta(existingArgs, tc.function.arguments);
++        let deltaStr = nextArgs.slice(existingArgs.length);
++        toolInfo.argBuffer = nextArgs;
++
++        if (!toolInfo.startEmitted || toolInfo.shimmed || !deltaStr) {
++          // Held until the block opens, or (shimmed) one corrective delta at finish.
++          continue;
+         }
+-      }
+ 
+-      if (tc.function?.arguments) {
+-        if (toolInfo) {
+-          // Always buffer the raw stream so shimmed tools can re-emit a
+-          // corrected JSON at stop time.
+-          const existingArgs = toolInfo.argBuffer || "";
+-          const nextArgs = appendToolCallArgumentDelta(existingArgs, tc.function.arguments);
+-          let deltaStr = nextArgs.slice(existingArgs.length);
+-          toolInfo.argBuffer = nextArgs;
+-
+-          if (!toolInfo.startEmitted || toolInfo.shimmed || !deltaStr) {
+-            // Held until the block opens, or (shimmed) one corrective delta at finish.
+-            continue;
+-          }
+-
+-          // NOTE: The regex-based "Fix #1852" strip that previously ran here was
+-          // removed in #4951. That strip matched patterns like `"key":""` and
+-          // `"key":[]` to remove spurious placeholder fields that some models emit
+-          // as noise. However, since #3762 the snapshot-dedup logic in
+-          // appendToolCallArgumentDelta already collapses repeated/growing snapshots
+-          // into a single delta, so noise-only chunks are naturally suppressed.
+-          // More critically, the regex unconditionally deleted any field whose value
+-          // happened to be "" or [], silently corrupting intentional empty-string or
+-          // empty-array arguments (e.g. {"file_path":"","content":"text"} →
+-          // {"content":"text"}). Emit deltaStr as-is; the Claude client parses the
+-          // assembled partial_json fragments and tolerates unknown extra fields.
++        // NOTE: The regex-based "Fix #1852" strip that previously ran here was
++        // removed in #4951. That strip matched patterns like `"key":""` and
++        // `"key":[]` to remove spurious placeholder fields that some models emit
++        // as noise. However, since #3762 the snapshot-dedup logic in
++        // appendToolCallArgumentDelta already collapses repeated/growing snapshots
++        // into a single delta, so noise-only chunks are naturally suppressed.
++        // More critically, the regex unconditionally deleted any field whose value
++        // happened to be "" or [], silently corrupting intentional empty-string or
++        // empty-array arguments (e.g. {"file_path":"","content":"text"} →
++        // {"content":"text"}). Emit deltaStr as-is; the Claude client parses the
++        // assembled partial_json fragments and tolerates unknown extra fields.
+ 
+-          results.push({
+-            type: "content_block_delta",
+-            index: toolInfo.blockIndex,
+-            delta: { type: "input_json_delta", partial_json: deltaStr },
+-          });
+-        }
++        results.push({
++          type: "content_block_delta",
++          index: toolInfo.blockIndex,
++          delta: { type: "input_json_delta", partial_json: deltaStr },
++        });
+       }
+     }
+   }
+@@ -795,6 +790,13 @@ export function openaiToClaudeResponse(chunk, state) {
+       return results.length > 0 ? results : null;
+     }
+ 
++    const stopReason = openAIFinishReasonToClaudeStopReason(choice.finish_reason);
++    const permitsIncompleteTool = stopReason === "max_tokens" || stopReason === "refusal";
++    if (!permitsIncompleteTool && [...state.toolCalls.values()].some((call) => !call.name)) {
++      const failure = failClaudeStream(state, "Upstream tool call ended without a function name", "missing_tool_name");
++      return results.concat(failure || []);
++    }
++
+     state.claudeFinishEmitted = true;
+     stopThinkingBlock(state, results);
+ 
+@@ -873,10 +875,8 @@ export function openaiToClaudeResponse(chunk, state) {
+     emitResponsesWebSearch(state, results);
+ 
+     for (const [, toolInfo] of state.toolCalls) {
+-      // A tool call whose name/args never arrived (only an id chunk was seen)
+-      // still has a reserved block index but no content_block_start. Emit it now
+-      // so the terminal content_block_stop is not orphaned (#2077 edge case).
+-      if (!toolInfo.startEmitted) emitToolUseStart(state, toolInfo, results);
++      // A length limit or refusal can interrupt the header before the name arrives.
++      if (!toolInfo.startEmitted) continue;
+ 
+       // For shimmed tools, emit one corrective input_json_delta with the
+       // fully patched JSON before closing the block. A refusal must not release

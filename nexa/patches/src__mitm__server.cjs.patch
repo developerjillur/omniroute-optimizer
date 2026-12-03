@@ -1,31 +1,41 @@
 diff --git a/src/mitm/server.cjs b/src/mitm/server.cjs
-index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad928ae590b 100644
+index e27ce3b54ccfb978e404eda516dbd1bd813e0333..6cf9a61f1e7805eca46fe88256b2acb814978d0f 100644
 --- a/src/mitm/server.cjs
 +++ b/src/mitm/server.cjs
-@@ -5,6 +5,22 @@ const path = require("path");
+@@ -5,6 +5,32 @@ const path = require("path");
  const dns = require("dns");
  const { promisify } = require("util");
  const os = require("os");
 +const zlib = require("node:zlib");
++const chatDecoders = new Map([
++  ["gzip", promisify(zlib.gunzip)],
++  ["deflate", promisify(zlib.inflate)],
++  ["br", promisify(zlib.brotliDecompress)],
++]);
++if (zlib.zstdDecompress) chatDecoders.set("zstd", promisify(zlib.zstdDecompress));
++
++// Let sockets progress while zlib runs. Keep the former one-at-a-time
++// expansion limit so concurrent compressed histories cannot multiply peak RAM.
++let lastDecode = Promise.resolve();
 +function decodeChatBody(req, raw) {
 +  if (!String(req.url || "").includes("/v1/messages")) return raw;
-+  const encoding = String(req.headers["content-encoding"] || "identity").toLowerCase();
-+  const options = { maxOutputLength: 64 * 1024 * 1024 };
-+  try {
-+    if (encoding === "gzip") return zlib.gunzipSync(raw, options);
-+    if (encoding === "deflate") return zlib.inflateSync(raw, options);
-+    if (encoding === "br") return zlib.brotliDecompressSync(raw, options);
-+    if (encoding === "zstd" && zlib.zstdDecompressSync)
-+      return zlib.zstdDecompressSync(raw, options);
-+  } catch {
-+    /* Preserve malformed or unsupported bodies for normal passthrough. */
-+  }
-+  return raw;
++  const decode = chatDecoders.get(String(req.headers["content-encoding"] || "").toLowerCase());
++  if (!decode) return raw;
++  const result = lastDecode.then(async () => {
++    if (req.destroyed && !req.complete) return raw;
++    try {
++      return await decode(raw, { maxOutputLength: 64 * 1024 * 1024 });
++    } catch {
++      return raw; // Preserve malformed input for the original passthrough.
++    }
++  });
++  lastDecode = result.then(() => undefined, () => undefined);
++  return result;
 +}
  
  // Resolve data directory — mirrors src/lib/dataPaths.ts logic.
  // This file runs as a standalone CommonJS process and cannot import the ES module.
-@@ -87,6 +103,12 @@ function loadDynamicTargets() {
+@@ -87,6 +113,12 @@ function loadDynamicTargets() {
  }
  // T-A-F3: load dynamic targets at startup; antigravity baseline remains intact.
  const _dynamicAdded = loadDynamicTargets();
@@ -38,7 +48,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
  if (_dynamicAdded > 0) {
    console.log(`[MITM] Loaded ${_dynamicAdded} additional host(s) from targets.json`);
  }
-@@ -140,8 +162,12 @@ const ingestShim = require("./_internal/ingest.cjs");
+@@ -140,8 +172,13 @@ const ingestShim = require("./_internal/ingest.cjs");
  const forwardShim = require("./_internal/forwardTarget.cjs");
  const aliasConfigShim = require("./_internal/aliasConfig.cjs");
  const standaloneRoutingShim = require("./_internal/standaloneRouting.cjs");
@@ -48,10 +58,51 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
  const peerGuardShim = require("./_internal/peerGuard.cjs");
 +const routerFetchShim = require("./_internal/routerFetch.cjs");
 +const anthropicBufferedShim = require("./_internal/anthropicBuffered.cjs");
++const claudeRecovery = require("./_internal/claudeRecovery.cjs");
  
  // Inspector capture (D4 fallback). The standalone proxy intercepts AgentBridge
  // traffic inline (no MitmHandlerBase / agentBridgeHook), so it posts captured
-@@ -446,6 +472,7 @@ async function passthrough(req, res, bodyBuffer) {
+@@ -293,13 +330,12 @@ function safeLogPath(name) {
+   return resolved;
+ }
+ 
+-function saveRequestLog(url, bodyBuffer) {
+-  if (!ENABLE_FILE_LOG) return;
++function saveRequestLog(url, body) {
++  if (!ENABLE_FILE_LOG || body === undefined) return;
+   try {
+     const ts = new Date().toISOString().replace(/[:.]/g, "-");
+     const urlSlug = url.replace(/[^a-zA-Z0-9]/g, "_").substring(0, 60);
+     const filePath = safeLogPath(`${ts}_${urlSlug}.json`);
+-    const body = JSON.parse(bodyBuffer.toString());
+     fs.writeFileSync(filePath, JSON.stringify(body, null, 2));
+     console.log(`💾 Saved request: ${filePath}`);
+   } catch {
+@@ -366,20 +402,12 @@ function collectBodyRaw(req) {
+  * For other agents (OpenAI format):
+  *   - Body has `model` field: { model: "gpt-4", messages: [...] }
+  *
+- * @param {Buffer} body - Request body buffer
++ * @param {unknown} parsed - Parsed incoming request
+  * @param {string} url - Request URL path
+  * @returns {string|null} Extracted model name or null
+  */
+-function extractModel(body, url) {
+-  // Try to extract from body first
+-  try {
+-    const parsed = JSON.parse(body.toString());
+-    if (parsed && typeof parsed.model === "string" && parsed.model) {
+-      return parsed.model;
+-    }
+-  } catch {
+-    // Invalid JSON or no model field
+-  }
++function extractModel(parsed, url) {
++  if (parsed && typeof parsed.model === "string" && parsed.model) return parsed.model;
+ 
+   // Try to extract from URL path (Gemini format: /v1beta/models/<model>:generateContent)
+   if (url && typeof url === "string") {
+@@ -446,6 +474,7 @@ async function passthrough(req, res, bodyBuffer) {
    // in controlled local environments where the target uses a self-signed cert.
    const rejectUnauthorized = process.env.MITM_DISABLE_TLS_VERIFY !== "1";
  
@@ -59,7 +110,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
    const forwardReq = https.request(
      {
        hostname: targetIP,
-@@ -457,6 +484,13 @@ async function passthrough(req, res, bodyBuffer) {
+@@ -457,6 +486,13 @@ async function passthrough(req, res, bodyBuffer) {
        rejectUnauthorized,
      },
      (forwardRes) => {
@@ -73,7 +124,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
        res.writeHead(forwardRes.statusCode, forwardRes.headers);
        forwardRes.pipe(res);
      }
-@@ -464,9 +498,23 @@ async function passthrough(req, res, bodyBuffer) {
+@@ -464,9 +500,23 @@ async function passthrough(req, res, bodyBuffer) {
  
    forwardReq.on("error", (err) => {
      console.error(`❌ Passthrough error: ${err.message}`);
@@ -98,20 +149,64 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
  
    if (bodyBuffer.length > 0) forwardReq.write(bodyBuffer);
    forwardReq.end();
-@@ -532,9 +580,9 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
+@@ -475,6 +525,12 @@ async function passthrough(req, res, bodyBuffer) {
+ // Build + fire-and-forget the inspector capture entry. NEVER throws — capture
+ // must not be able to break proxy traffic. Bodies/headers are sent raw over the
+ // token-gated loopback ingest endpoint, which masks secrets server-side.
++function inspectorPreview(buffer) {
++  // The preview limit is in UTF-16 code units. Four bytes per unit safely
++  // covers UTF-8 without decoding the unused tail of a large media request.
++  return buffer.toString("utf8", 0, Math.min(buffer.length, INGEST_MAX_BODY * 4)).slice(0, INGEST_MAX_BODY);
++}
++
+ function captureToInspector(o) {
+   if (!INGEST_TOKEN) return; // capture disabled (no token wired by manager)
+   try {
+@@ -488,7 +544,7 @@ function captureToInspector(o) {
+       requestHeaders: headersToObject(o.req.headers),
+       requestBody:
+         o.bodyBuffer && o.bodyBuffer.length > 0
+-          ? o.bodyBuffer.toString("utf8").slice(0, INGEST_MAX_BODY)
++          ? inspectorPreview(o.bodyBuffer)
+           : null,
+       requestSize: o.bodyBuffer ? o.bodyBuffer.length : 0,
+       status: o.status,
+@@ -508,7 +564,7 @@ function captureToInspector(o) {
+   }
+ }
+ 
+-async function intercept(req, res, bodyBuffer, override, sourceModel) {
++async function intercept(req, res, bodyBuffer, override, sourceModel, parsedBody) {
+   // C2 — Inject AgentBridge correlation headers per master plan §3.5.
+   // The OmniRoute router uses these to distinguish AgentBridge traffic from
+   // other inbound clients and to record the originating IDE agent id.
+@@ -525,6 +581,7 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
+   let respBody = "";
+   let respSize = 0;
+   let captureError;
++  let checkpoint;
+ 
+   try {
+     // `override` is a normalized `{ model?, reasoningEffort? }` alias entry (never null —
+@@ -532,11 +589,14 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
      // present and, for a reasoning-effort override, sets `reasoningEffortOverride` at the
      // same top-level envelope depth so the antigravity→openai translator can read it
      // ahead of its thinkingConfig-derived guess (ported from upstream #2584).
 -    const body = aliasConfigShim.applyAntigravityOverride(
 -      JSON.parse(bodyBuffer.toString()),
 -      override
++    if (parsedBody === undefined) throw new SyntaxError("Invalid mapped JSON request");
 +    const body = nativeToolModelsShim.prepareMappedClaudeBody(
-+      aliasConfigShim.applyAntigravityOverride(JSON.parse(bodyBuffer.toString()), override),
++      aliasConfigShim.applyAntigravityOverride(parsedBody, override),
 +      agentId
      );
  
++    checkpoint = claudeRecovery.recoveryFor(agentId, req.url, body, req.headers["x-claude-code-agent-id"]);
++
      // Gap B — the Antigravity IDE speaks cloudcode (the Gemini payload wrapped
-@@ -567,35 +615,99 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
+     // under `request`) and expects a cloudcode reply. Forward such envelopes to
+     // the antigravity-compatible endpoint (which translates both directions) so
+@@ -567,42 +627,153 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
      };
      res.once("close", onDownstreamClose);
      let reader = null;
@@ -199,24 +294,65 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
 +        const message = await anthropicBufferedShim.bufferAnthropicMessage(response);
 +        const bytes = Buffer.from(JSON.stringify(message));
 +        respSize = bytes.length;
-+        respBody = bytes.toString("utf8").slice(0, INGEST_MAX_BODY);
++        respBody = inspectorPreview(bytes);
 +        clientHeaders["content-type"] = "application/json";
 +        res.writeHead(200, clientHeaders);
 +        res.end(bytes);
 +        return;
 +      }
-+      res.writeHead(response.status, clientHeaders);
        if (!response.ok) {
 -        const errText = await response.text().catch(() => "");
 -        respBody = errText.slice(0, INGEST_MAX_BODY);
 -        respSize = Buffer.byteLength(errText);
 -        throw new Error(`OmniRoute ${response.status}: ${errText}`);
-+        const errorBytes = Buffer.from(await response.arrayBuffer());
-+        respBody = errorBytes.toString("utf8").slice(0, INGEST_MAX_BODY);
++        const interrupted = checkpoint && [500, 502, 503, 504].includes(response.status);
++        let errorBytes;
++        try {
++          errorBytes = Buffer.from(await response.arrayBuffer());
++        } catch (error) {
++          if (!interrupted) throw error;
++          errorBytes = Buffer.alloc(0);
++        }
++        if (interrupted) {
++          let original;
++          try {
++            const parsed = JSON.parse(errorBytes.toString("utf8"));
++            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) original = parsed;
++          } catch {
++            // An intermediary can return a non-JSON error.
++          }
++          const detail = typeof original?.error?.message === "string"
++            ? sanitizeErrorMessage(original.error.message)
++            : `The routed model returned HTTP ${response.status}.`;
++          const failure = claudeRecovery.interruptBody(checkpoint, detail, original?.error?.type);
++          errorBytes = Buffer.from(JSON.stringify({
++            ...original,
++            ...failure,
++            error: { ...original?.error, ...failure.error },
++          }));
++          clientHeaders["content-type"] = "application/json";
++          clientHeaders["x-should-retry"] = "false";
++        }
++        res.writeHead(response.status, clientHeaders);
++        respBody = inspectorPreview(errorBytes);
 +        respSize = errorBytes.length;
 +        res.end(errorBytes);
 +        return;
++      }
++      if (checkpoint && body.stream !== true && /^application\/json(?:\s*;|$)/i.test(clientHeaders["content-type"] || "")) {
++        const bytes = await claudeRecovery.readCompleteJson(response);
++        respSize = bytes.length;
++        respBody = bytes.subarray(0, INGEST_MAX_BODY).toString("utf8");
++        res.writeHead(response.status, clientHeaders);
++        res.end(bytes);
++        return;
        }
++      if (checkpoint && !response.body) {
++        throw Object.assign(new Error("The routed model returned no response body."), {
++          code: "agent_bridge_incomplete_response", statusCode: 502, retryable: false,
++        });
++      }
++      res.writeHead(response.status, clientHeaders);
  
 -      res.writeHead(200, {
 -        "Content-Type": "text/event-stream",
@@ -231,7 +367,21 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
  
        reader = response.body.getReader();
        const decoder = new TextDecoder();
-@@ -616,9 +728,11 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
++      const events = checkpoint && /^text\/event-stream(?:\s*;|$)/i.test(clientHeaders["content-type"] || "")
++        ? claudeRecovery.protectStream(reader, checkpoint, () => {
++            captureStatus = 502;
++            captureError = "The routed Claude message stream was interrupted.";
++          })
++        : null;
+ 
+       while (true) {
+         if (downstreamClosed) break;
+-        const { done, value } = await reader.read();
++        const { done, value } = events ? await events.next() : await reader.read();
+         if (done) {
+           res.end();
+           break;
+@@ -616,9 +787,11 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
          // #14528: a slow client must drain before the next upstream read,
          // otherwise the socket write queue grows without bound. A close
          // during the wait is caught by the downstreamClosed check above.
@@ -244,15 +394,22 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
        res.off("close", onDownstreamClose);
        if (reader) {
          try {
-@@ -637,13 +751,29 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
+@@ -637,16 +810,29 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
      // Log the raw message locally (server console only) but never expose it
      // in the response body. Hard Rule #12 — sanitize before sending.
      captureError = sanitizeErrorMessage(error && error.message);
 -    console.error(`❌ ${error.message}`);
 -    if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" });
+-    res.end(
+-      JSON.stringify({
+-        error: {
+-          message: captureError,
+-          type: "mitm_error",
+-        },
+-      })
 +    console.error(
 +      `❌ ${error.message}${error?.cause ? ` cause=${error.cause?.cause?.code || error.cause?.code || error.cause?.name || "unknown"}` : ""}`
-+    );
+     );
 +    if (res.destroyed || res.writableEnded) return;
 +    // A partial native response must stay a transport failure. Appending a
 +    // different JSON protocol would disguise truncation as successful EOF.
@@ -262,22 +419,21 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
 +    }
 +    const transportFailure =
 +      /^agent_bridge_/.test(String(error?.code || "")) && Number.isInteger(error.statusCode);
++    if (transportFailure) captureStatus = error.statusCode;
 +    if (!res.headersSent)
 +      res.writeHead(transportFailure ? error.statusCode : 500, {
 +        "Content-Type": "application/json",
-+        ...(error?.retryable === false ? { "x-should-retry": "false" } : {}),
++        ...((checkpoint && transportFailure) || error?.retryable === false ? { "x-should-retry": "false" } : {}),
 +      });
-     res.end(
-       JSON.stringify({
-         error: {
-           message: captureError,
--          type: "mitm_error",
-+          type: transportFailure ? "api_error" : "mitm_error",
-+          ...(transportFailure ? { code: error.code } : {}),
-         },
-       })
-     );
-@@ -679,12 +809,25 @@ async function startMitmServer() {
++    const failure = checkpoint && transportFailure
++      ? claudeRecovery.interruptBody(checkpoint, captureError)
++      : { error: { message: captureError, type: transportFailure ? "api_error" : "mitm_error" } };
++    if (transportFailure) failure.error.code = error.code;
++    res.end(JSON.stringify(failure));
+   } finally {
+     // D4 — make the intercepted (decrypted) request visible in the Traffic
+     // Inspector. Fire-and-forget; failures here never affect the client.
+@@ -679,32 +865,53 @@ async function startMitmServer() {
    const sslOptions =
      CERT_MODE === "root-ca" ? await loadRootCaSslOptions() : loadLegacySslOptions();
  
@@ -301,11 +457,28 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
  
 -    const bodyBuffer = await collectBodyRaw(req);
 +    const rawBodyBuffer = await collectBodyRaw(req);
-+    const bodyBuffer = decodeChatBody(req, rawBodyBuffer);
++    const bodyBuffer = await decodeChatBody(req, rawBodyBuffer);
      const host = String(req.headers.host || "")
        .split(":")[0]
        .toLowerCase();
-@@ -699,12 +842,12 @@ async function startMitmServer() {
+-    const model = bodyBuffer.length > 0 ? extractModel(bodyBuffer, req.url) : null;
++    let parsedBody;
++    if (bodyBuffer.length) {
++      try {
++        parsedBody = JSON.parse(bodyBuffer.toString());
++      } catch {
++        // Non-JSON passthrough still uses the original wire bytes.
++      }
++    }
++    const model = bodyBuffer.length > 0 ? extractModel(parsedBody, req.url) : null;
+ 
+     vlog(
+       1,
+       `[MITM] ${req.method} ${host}${req.url} | body: ${bodyBuffer.length}B | model: ${model || "N/A"}`
+     );
+ 
+-    if (bodyBuffer.length > 0) saveRequestLog(req.url, bodyBuffer);
++    if (bodyBuffer.length > 0) saveRequestLog(req.url, parsedBody);
  
      if (req.headers["x-omniroute-source"] === "omniroute") {
        vlog(1, `[MITM] → PASSTHROUGH (OmniRoute source loop)`);
@@ -320,7 +493,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
      }
  
      const agentId = TARGET_HOST_AGENT.get(host) || "antigravity";
-@@ -742,14 +885,34 @@ async function startMitmServer() {
+@@ -742,14 +949,34 @@ async function startMitmServer() {
  
      if (!isChatRequest) {
        vlog(1, `[MITM] → PASSTHROUGH (URL ${req.url} does not match chat patterns)`);
@@ -357,10 +530,12 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
      }
  
      stats.interceptedRequests++;
-@@ -764,6 +927,28 @@ async function startMitmServer() {
+@@ -763,7 +990,29 @@ async function startMitmServer() {
+           ? ` (reasoningEffort=${mappedOverride.reasoningEffort})`
            : "")
      );
-     return intercept(req, res, bodyBuffer, mappedOverride, model);
+-    return intercept(req, res, bodyBuffer, mappedOverride, model);
++    return intercept(req, res, bodyBuffer, mappedOverride, model, parsedBody);
 +  };
 +
 +  // EventEmitter does not consume an async listener's rejection. A single DNS,
@@ -386,7 +561,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
    });
  
    // =========================================================================
-@@ -904,36 +1089,50 @@ async function startMitmServer() {
+@@ -904,36 +1153,50 @@ async function startMitmServer() {
    server.headersTimeout = MITM_IDLE_TIMEOUT_MS; // time allowed to send headers
    server.keepAliveTimeout = MITM_IDLE_TIMEOUT_MS; // idle keep-alive window
  
@@ -442,7 +617,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..30e9da06757c636571db7bc21924cad9
        stats.activeConnections = Math.max(0, stats.activeConnections - 1);
        writeStats();
      });
-@@ -950,12 +1149,25 @@ async function startMitmServer() {
+@@ -950,12 +1213,25 @@ async function startMitmServer() {
      process.exit(1);
    });
  

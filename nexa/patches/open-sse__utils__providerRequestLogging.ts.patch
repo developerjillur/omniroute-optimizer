@@ -1,0 +1,66 @@
+diff --git a/open-sse/utils/providerRequestLogging.ts b/open-sse/utils/providerRequestLogging.ts
+index 6380fad6bdab5903f688add4ef9d4840af8b5558..ea7ee31ac80deae549371489386f157d8e3e5b26 100644
+--- a/open-sse/utils/providerRequestLogging.ts
++++ b/open-sse/utils/providerRequestLogging.ts
+@@ -70,9 +70,10 @@ async function capturePreparedRequest(
+   requestCapture: Capture | null | undefined,
+   url: string,
+   headers: Record<string, string>,
+-  body: unknown,
++  readBody: () => unknown,
+   bodyString: string,
+-  log?: WarnLog | null
++  log?: WarnLog | null,
++  providerBodiesOnly = false
+ ) {
+   if (!requestCapture) return;
+   try {
+@@ -90,6 +91,8 @@ async function capturePreparedRequest(
+         return;
+       }
+     }
++    const body = readBody();
++    if (providerBodiesOnly && !looksLikeProviderRequestBody(body)) return;
+     await requestCapture.capture({ url, headers, body, bodyString });
+   } catch {
+     // Capture hooks can fail while processing a provider payload. The thrown
+@@ -109,7 +112,7 @@ export function captureCurrentProviderRequest(
+     captureState.context.getStore()?.capture,
+     url,
+     headers,
+-    body,
++    () => body,
+     bodyString,
+     log
+   );
+@@ -121,7 +124,9 @@ export function captureCurrentProviderBody(
+   bodyString: string,
+   log?: WarnLog | null
+ ) {
+-  return captureCurrentProviderRequest(url, headers, parseBody(bodyString), bodyString, log);
++  return capturePreparedRequest(
++    captureState.context.getStore()?.capture, url, headers, () => parseBody(bodyString), bodyString, log
++  );
+ }
+ 
+ type DispatchStartListener = () => void;
+@@ -186,15 +191,14 @@ async function captureFetchRequest(requestCapture: Capture, input: FetchInput, i
+   const bodyString = bodyToString(init?.body);
+   if (!bodyString) return;
+ 
+-  const body = parseBody(bodyString);
+-  if (!looksLikeProviderRequestBody(body)) return;
+-
+   await capturePreparedRequest(
+     requestCapture,
+     getFetchUrl(input),
+     getFetchHeaders(input, init),
+-    body,
+-    bodyString
++    () => parseBody(bodyString),
++    bodyString,
++    undefined,
++    true
+   );
+ }
+ 

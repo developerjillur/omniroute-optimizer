@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const server = fs.readFileSync(new URL("../../src/mitm/server.cjs", import.meta.url), "utf8");
 const declaration = server.match(
-  /    const body = (?:aliasConfigShim|nativeToolModelsShim)\.[\s\S]*?;\n\n    \/\/ Gap B/
+  /    const body = (?:aliasConfigShim|nativeToolModelsShim)\.[\s\S]*?;\n/
 );
 assert.ok(declaration, "The production forward-body boundary must remain inspectable");
 const helper = new URL("../../src/mitm/_internal/nativeToolModels.cjs", import.meta.url);
@@ -18,9 +18,9 @@ function forwarded(input, agentId = "claude-code", target = "cc/claude-opus-5-5"
   const bodyBuffer = Buffer.from(JSON.stringify(input));
   const before = Buffer.from(bodyBuffer);
   const body = vm.runInNewContext(
-    "(()=>{" + declaration[0].split("\n\n    // Gap B")[0] + ";return body;})()",
+    "(()=>{" + declaration[0] + ";return body;})()",
     {
-      bodyBuffer,
+      parsedBody: JSON.parse(bodyBuffer.toString("utf8")),
       override: { model: target },
       agentId,
       aliasConfigShim,

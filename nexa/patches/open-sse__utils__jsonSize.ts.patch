@@ -1,0 +1,49 @@
+diff --git a/open-sse/utils/jsonSize.ts b/open-sse/utils/jsonSize.ts
+index 30920d808f5916ca01fb0a0897fea58fa3d4e0c7..ec14307dda73f6f8a77cfc94930e08197b5532a1 100644
+--- a/open-sse/utils/jsonSize.ts
++++ b/open-sse/utils/jsonSize.ts
+@@ -159,3 +159,44 @@ function lengthOf(value: unknown, seen: Set<object>, stripBase64: boolean): numb
+     seen.delete(obj);
+   }
+ }
++
++// Only a lower bound is needed to accept a reported count. Keep large inline
++// strings out of the temporary JSON while preserving JSON's omission, cycle and
++// toJSON semantics. Measure escaping exactly only for an otherwise ambiguous count.
++export function serializedJsonBytes(body: unknown, requiredBytes = Infinity): number | null {
++  try {
++    const strings: string[] = [];
++    let minimum = 0;
++    const skeleton = JSON.stringify(body, (_key, value: unknown) => {
++      if (typeof value !== "string" || value.length < 8192) return value;
++      minimum += value.length;
++      strings.push(value);
++      return "";
++    });
++    if (skeleton === undefined) return null;
++    let bytes = Buffer.byteLength(skeleton);
++    if (bytes + minimum >= requiredBytes) return bytes + minimum;
++
++    for (const value of strings) {
++      // For ordinary base64 every character is one unescaped ASCII byte.
++      if (!/[^\x20-\x21\x23-\x5b\x5d-\x7e]/.test(value)) {
++        bytes += value.length;
++        if (bytes >= requiredBytes) return bytes;
++        continue;
++      }
++      // Chunk without splitting surrogate pairs. Subtract the surrounding quotes,
++      // already counted as part of the empty string in the skeleton.
++      for (let start = 0; start < value.length;) {
++        let end = Math.min(start + 8192, value.length);
++        const last = value.charCodeAt(end - 1);
++        if (end < value.length && last >= 0xd800 && last <= 0xdbff) end--;
++        bytes += Buffer.byteLength(JSON.stringify(value.slice(start, end))) - 2;
++        if (bytes >= requiredBytes) return bytes;
++        start = end;
++      }
++    }
++    return bytes;
++  } catch {
++    return null;
++  }
++}

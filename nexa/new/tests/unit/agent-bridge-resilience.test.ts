@@ -20,7 +20,10 @@ test("native Bridge survives concurrency, cancellation and broken upstream respo
   );
   fs.writeFileSync(
     path.join(root, "db.json"),
-    JSON.stringify({ mitmAlias: { "claude-code": { [model]: model } } })
+    JSON.stringify({ mitmAlias: { "claude-code": {
+      [model]: model, "claude-sonnet-5-5": "agy/gemini-4-neon-high",
+      "claude-opus-5": "agy/gemini-4-carbon-high",
+    } } })
   );
   const cert = path.join(dir, "server.crt");
   const key = path.join(dir, "server.key");
@@ -208,7 +211,7 @@ test("native Bridge survives concurrency, cancellation and broken upstream respo
       reject(new Error(stderr));
     });
   });
-  const request = (mode: string, pathname = "/v1/messages", abort = false) =>
+  const request = (mode: string, pathname = "/v1/messages", abort = false, sourceModel = model) =>
     new Promise<{
       status?: number;
       body: Buffer;
@@ -223,7 +226,10 @@ test("native Bridge survives concurrency, cancellation and broken upstream respo
           ca,
           path: pathname,
           method: pathname.startsWith("/v1/messages") ? "POST" : "GET",
-          headers: { host: "api.anthropic.com", authorization: "Bearer native-fixture-token" },
+          headers: {
+            host: "api.anthropic.com", authorization: "Bearer native-fixture-token",
+            ...(sourceModel !== model && { "x-claude-code-agent-id": "a_fixture" }),
+          },
           timeout: 5000,
         },
         (res) => {
@@ -258,10 +264,16 @@ test("native Bridge survives concurrency, cancellation and broken upstream respo
       req.end(
         pathname.startsWith("/v1/messages")
           ? JSON.stringify({
-              model,
+              model: sourceModel,
               max_tokens: 32,
               stream: true,
-              messages: [{ role: "user", content: mode }],
+              messages: [
+                { role: "user", content: mode },
+                ...(sourceModel === model ? [] : [
+                  { role: "assistant", content: [{ type: "tool_use", name: "Write", id: "tool_saved", input: { content: "private input" } }] },
+                  { role: "user", content: [{ type: "tool_result", tool_use_id: "tool_saved", content: "private output" }] },
+                ]),
+              ],
             })
           : undefined
       );
@@ -322,6 +334,23 @@ test("native Bridge survives concurrency, cancellation and broken upstream respo
     assert.equal(res.aborted, true);
     assert.doesNotMatch(res.body.toString(), /mitm_error/);
     assert.equal(child.exitCode, null);
+  });
+  await t.test("routed Claude tool progress survives HTTP errors and stream resets", async () => {
+    for (const profile of ["claude-sonnet-5-5", "claude-opus-5"]) {
+      const httpFailure = await request("status:502", "/v1/messages", false, profile);
+      assert.equal(httpFailure.status, 502);
+      assert.equal(httpFailure.headers["request-id"], "synthetic-id");
+      assert.equal(httpFailure.headers["x-should-retry"], "false");
+      const error = JSON.parse(httpFailure.body.toString()).error;
+      assert.equal(error.type, "synthetic_provider_error");
+      assert.match(error.message, /Last confirmed tool result: Write \(tool_saved\)/);
+      const reset = await request("reset", "/v1/messages", false, profile);
+      assert.equal(reset.status, 200);
+      assert.equal(reset.aborted, false);
+      assert.match(reset.body.toString(), /event: error/);
+      assert.match(reset.body.toString(), /Write \(tool_saved\)/);
+      assert.doesNotMatch(reset.body.toString(), /private input|private output|event: message_stop/);
+    }
   });
   await t.test("passthrough preserves original native authentication and query", async () => {
     const res = await request("", "/auth?native=true");

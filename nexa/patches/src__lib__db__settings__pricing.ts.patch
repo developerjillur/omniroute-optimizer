@@ -1,8 +1,52 @@
 diff --git a/src/lib/db/settings/pricing.ts b/src/lib/db/settings/pricing.ts
-index 4845d6385b8e8ac91c36a6f7eede9c741f37b3c3..403b8b73551dfa18876a6128da0033d63f72b1b6 100644
+index 4845d6385b8e8ac91c36a6f7eede9c741f37b3c3..a4daa708403e554e29c4ea6e57fdaba0ba8195f8 100644
 --- a/src/lib/db/settings/pricing.ts
 +++ b/src/lib/db/settings/pricing.ts
-@@ -204,8 +204,27 @@ export function findModelPricing(
+@@ -9,6 +9,7 @@ import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.
+ import { invalidateUserPricingMemo } from "@/lib/catalogUserPricing";
+ import { remapHistoricalLitellmRows } from "@/lib/litellmProviderMap";
+ import { type JsonRecord, toRecord } from "./shared";
++import { ANTIGRAVITY_GEMINI_4_PRICING } from "@/shared/constants/pricing/oauth-subscriptions";
+ 
+ type PricingModels = Record<string, JsonRecord>;
+ type PricingByProvider = Record<string, PricingModels>;
+@@ -26,6 +27,25 @@ async function touchPricing(): Promise<void> {
+   }
+ }
+ 
++// Historical rows may spell these new default model IDs differently. Merge the
++// same key at every layer so adding its lowercase default cannot shadow an override.
++function pricingModelKey(provider: string, model: string): string {
++  if (provider !== "agy" && provider !== "ag" && provider !== "antigravity") return model;
++  const lower = model.toLowerCase();
++  return Object.hasOwn(ANTIGRAVITY_GEMINI_4_PRICING, lower) ? lower : model;
++}
++
++function normalizePricingModelKeys(provider: string, models: PricingModels): PricingModels {
++  const normalized = { ...models };
++  for (const model of Object.keys(models)) {
++    const canonical = pricingModelKey(provider, model);
++    if (model === canonical) continue;
++    if (!Object.hasOwn(normalized, canonical)) normalized[canonical] = models[model];
++    delete normalized[model];
++  }
++  return normalized;
++}
++
+ function readPricingNamespace(
+   db: ReturnType<typeof getDbInstance>,
+   namespace: string
+@@ -40,7 +60,8 @@ function readPricingNamespace(
+     if (!key || rawValue === null) continue;
+ 
+     try {
+-      pricing[key] = toRecord(JSON.parse(rawValue)) as PricingModels;
++      const models = toRecord(JSON.parse(rawValue)) as PricingModels;
++      pricing[key] = normalizePricingModelKeys(key, models);
+     } catch {
+       // Corrupted data — skip silently, fallback to lower layers
+     }
+@@ -204,8 +225,27 @@ export function findModelPricing(
  
  export async function getPricingForModel(provider: string, model: string) {
    const pricing = (await getCachedPricing()) as PricingByProvider;
@@ -32,3 +76,30 @@ index 4845d6385b8e8ac91c36a6f7eede9c741f37b3c3..403b8b73551dfa18876a6128da0033d6
  }
  
  export async function updatePricing(pricingData: PricingByProvider) {
+@@ -226,7 +266,13 @@ export async function updatePricing(pricingData: PricingByProvider) {
+ 
+   const tx = db.transaction(() => {
+     for (const [provider, models] of Object.entries(pricingData)) {
+-      insert.run(provider, JSON.stringify({ ...(existing[provider] || {}), ...models }));
++      const updates = normalizePricingModelKeys(provider, models);
++      const stored = existing[provider] || {};
++      for (const key of Object.keys(stored)) {
++        const canonical = pricingModelKey(provider, key);
++        if (key !== canonical && Object.hasOwn(updates, canonical)) delete stored[key];
++      }
++      insert.run(provider, JSON.stringify({ ...stored, ...updates }));
+     }
+   });
+   tx();
+@@ -255,7 +301,10 @@ export async function resetPricing(provider: string, model?: string) {
+       const rowRecord = toRecord(row);
+       const value = typeof rowRecord.value === "string" ? rowRecord.value : "{}";
+       const models = toRecord(JSON.parse(value));
+-      delete models[model];
++      const canonical = pricingModelKey(provider, model);
++      for (const stored of Object.keys(models)) {
++        if (pricingModelKey(provider, stored) === canonical) delete models[stored];
++      }
+       if (Object.keys(models).length === 0) {
+         db.prepare("DELETE FROM key_value WHERE namespace = 'pricing' AND key = ?").run(provider);
+       } else {

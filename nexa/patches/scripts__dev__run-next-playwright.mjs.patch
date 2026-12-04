@@ -1,0 +1,28 @@
+diff --git a/scripts/dev/run-next-playwright.mjs b/scripts/dev/run-next-playwright.mjs
+index 37a7055e8c1a53b8322a2b2e7cb514dcbb36ecaa..9266248a1a6cdba1c2f7f4ce1c751e58a0b4cc80 100644
+--- a/scripts/dev/run-next-playwright.mjs
++++ b/scripts/dev/run-next-playwright.mjs
+@@ -242,6 +242,23 @@ export async function main() {
+   await runBuildForStart();
+
+   if (mode === "start") {
++    // The Bridge and Inspector HTTP routes require locality from the real TCP peer.
++    // The project's server records it before handing the request to Next.
++    if (
++      testServerEnv.RUN_AGENT_BRIDGE_E2E === "1" ||
++      testServerEnv.RUN_TRAFFIC_INSPECTOR_E2E === "1" ||
++      testServerEnv.RUN_CROSS_E2E === "1"
++    ) {
++      spawnWithForwardedSignals(process.execPath, ["scripts/dev/run-next.mjs", "start"], {
++        stdio: "inherit",
++        env: {
++          ...withRuntimePortEnv(testServerEnv, runtimePorts),
++          HOST: testServerEnv.HOST || "127.0.0.1",
++        },
++      });
++      return;
++    }
++
+     if (existsSync(standaloneServer)) {
+       syncStandaloneRuntimeAssets({
+         standaloneServerPath: standaloneServer,

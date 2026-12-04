@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1171,
-  "totalNexaBytes": 4492131,
+  "trackedNexaFiles": 1174,
+  "totalNexaBytes": 4517700,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 254815,
-      "sha256": "1f663c30ffaf5ed23071a65633532060d2515f8f9de6dfe0b7915a9d470698bc",
-      "gitBlobSha": "2323e212b8d7f91fc95aceeec56011c3d79d27ed"
+      "bytes": 255564,
+      "sha256": "8d16f1ebade9514dee0407f3dc3e7d072593dcfa3cd548eb3c2a73182b5a3f9b",
+      "gitBlobSha": "49cca546a9b931b70015d885d1929db6f4096c2f"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -3910,6 +3910,13 @@
       "gitBlobSha": "e5afd5120f13b6854dd518f45290257b66fdd7cc"
     },
     {
+      "path": "nexa/patches/scripts__dev__run-next-playwright.mjs.patch",
+      "mode": "100644",
+      "bytes": 1135,
+      "sha256": "15db3a845d5763d692bc27f79179470f2ad9d29314b6dd38207077572380e3c7",
+      "gitBlobSha": "327e95c1990be382034c6be8e5d11a72241109f8"
+    },
+    {
       "path": "nexa/patches/scripts__dev__run-standalone.mjs.patch",
       "mode": "100644",
       "bytes": 1406,
@@ -6486,11 +6493,25 @@
       "gitBlobSha": "1765b1c0d54426a50ad51372fc4cd5ca17b4a53e"
     },
     {
+      "path": "nexa/patches/tests__e2e__agent-bridge.spec.ts.patch",
+      "mode": "100644",
+      "bytes": 11548,
+      "sha256": "105ed12916a680fcf3393d640ea7281dceec0c8307e4c715458049cdc1a889c6",
+      "gitBlobSha": "afdebd022ddc26bddb969595155c315c2a1f6dbe"
+    },
+    {
       "path": "nexa/patches/tests__e2e__providers-management.spec.ts.patch",
       "mode": "100644",
       "bytes": 1102,
       "sha256": "d1a24bb9dea9fcf3e0bb185cb84114a03c79af3619b96095eb8467113069fdf4",
       "gitBlobSha": "9d8e842efdff9076d1047986978e47a52c86bd8b"
+    },
+    {
+      "path": "nexa/patches/tests__e2e__traffic-inspector.spec.ts.patch",
+      "mode": "100644",
+      "bytes": 12137,
+      "sha256": "e51282f492ce701db363c389e5328c1a057516ca09f9e79fd1b350c13648ace0",
+      "gitBlobSha": "ef473e8276e6315dc2210f06e6a32392a6acf804"
     },
     {
       "path": "nexa/patches/tests__helpers__assertQuotaCardLayout.cjs.patch",

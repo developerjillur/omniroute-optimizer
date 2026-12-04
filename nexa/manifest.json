@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 966,
-    "patches": 751,
+    "total": 969,
+    "patches": 754,
     "new": 209,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 828,
+    "needsReview": 831,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -1729,6 +1729,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "scripts/check/check-route-guard-membership.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/scripts__dev__run-next-playwright.mjs.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "scripts/dev/run-next-playwright.mjs",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4657,10 +4665,26 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__e2e__agent-bridge.spec.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/e2e/agent-bridge.spec.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__e2e__providers-management.spec.ts.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/e2e/providers-management.spec.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__e2e__traffic-inspector.spec.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/e2e/traffic-inspector.spec.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

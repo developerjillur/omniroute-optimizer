@@ -1,5 +1,5 @@
 diff --git a/tests/unit/ui/use-traffic-stream.test.tsx b/tests/unit/ui/use-traffic-stream.test.tsx
-index 39ca601e282ca74c6ed05b5fe86b0f517605dc67..b594b3da23c3b440af7ae4007fec9175ceb06c4e 100644
+index 39ca601e282ca74c6ed05b5fe86b0f517605dc67..18e1d32c5c0a0a84fed11b5772d3db637b7b778d 100644
 --- a/tests/unit/ui/use-traffic-stream.test.tsx
 +++ b/tests/unit/ui/use-traffic-stream.test.tsx
 @@ -1,7 +1,11 @@
@@ -15,7 +15,7 @@ index 39ca601e282ca74c6ed05b5fe86b0f517605dc67..b594b3da23c3b440af7ae4007fec9175
  import assert from "node:assert/strict";
  import fs from "node:fs";
  import path from "node:path";
-@@ -185,12 +189,63 @@ describe("useTrafficStream core logic", () => {
+@@ -185,18 +189,139 @@ describe("useTrafficStream core logic", () => {
      );
    });
 
@@ -84,4 +84,85 @@ index 39ca601e282ca74c6ed05b5fe86b0f517605dc67..b594b3da23c3b440af7ae4007fec9175
 +    }
    });
 
-   it("pendingCount resets to 0 on resume (R5-9)", () => {
+-  it("pendingCount resets to 0 on resume (R5-9)", () => {
+-    assert.ok(
+-      HOOK_SRC.includes("setPendingCount(0)"),
+-      "should reset pendingCount to 0 on resume and clear"
+-    );
++  it("scopes snapshots and paused updates to the selected agent without reconnecting", async () => {
++    let send: (payload: unknown) => void;
++    const close = vi.fn();
++    class LocalEventSource {
++      onmessage?: (message: { data: string }) => void;
++      constructor() {
++        send = (payload) => this.onmessage?.({ data: JSON.stringify(payload) });
++      }
++      close = close;
++    }
++
++    vi.stubGlobal("EventSource", LocalEventSource);
++    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
++    const root = createRoot(document.createElement("div"));
++    let stream!: ReturnType<typeof useTrafficStream>;
++    function Probe({ agent }: { agent?: "claude-code" | "codex" }) {
++      const value = useTrafficStream({ profile: "llm" }, agent);
++      useEffect(() => { stream = value; }, [value]);
++      return null;
++    }
++    const row = (id: string, agent: string) => ({ id, agent, detectedKind: "llm" });
++    const ids = () => stream[0].requests.map((request) => request.id);
++
++    try {
++      await act(() => root.render(<Probe />));
++      await act(() => send({ type: "snapshot", data: [row("cc1", "claude-code"), row("cx1", "codex")] }));
++      assert.deepEqual(ids(), ["cx1", "cc1"]);
++      await act(() => root.render(<Probe agent="claude-code" />));
++      assert.deepEqual(ids(), ["cc1"], "a Claude Code link must hide Codex captures");
++      assert.equal(stream[0].total, 1);
++
++      await act(() => stream[1].pause());
++      await act(() => {
++        send({ type: "new", data: row("cc2", "claude-code") });
++        send({ type: "new", data: row("cx2", "codex") });
++        send({ type: "new", data: row("cx3", "codex") });
++      });
++      assert.deepEqual(ids(), ["cc1"]);
++      assert.equal(stream[0].pendingCount, 1);
++      await act(() => root.render(<Probe agent="codex" />));
++      assert.deepEqual(ids(), ["cx1"]);
++      assert.equal(stream[0].pendingCount, 2);
++      assert.equal(stream[0].paused, true);
++
++      await act(() => stream[1].resume());
++      assert.deepEqual(ids(), ["cx3", "cx2", "cx1"]);
++      assert.equal(stream[0].pendingCount, 0);
++      await act(() => send({ type: "update", data: row("cx2", "claude-code") }));
++      assert.deepEqual(ids(), ["cx3", "cx1"]);
++      await act(() => root.render(<Probe />));
++      assert.deepEqual(ids(), ["cx3", "cx2", "cc2", "cx1", "cc1"]);
++      await act(() => stream[1].pause());
++      await act(() => {
++        send({ type: "new", data: row("cx4", "codex") });
++        send({ type: "new", data: row("cc3", "claude-code") });
++      });
++      await act(() => root.render(<Probe agent="codex" />));
++      assert.equal(stream[0].pendingCount, 1);
++      await act(() => stream[1].clear());
++      assert.deepEqual(ids(), []);
++      assert.equal(stream[0].pendingCount, 0);
++      await act(() => root.render(<Probe agent="claude-code" />));
++      assert.deepEqual(ids(), ["cx2", "cc2", "cc1"]);
++      assert.equal(stream[0].pendingCount, 1);
++      await act(() => stream[1].resume());
++      assert.deepEqual(ids(), ["cc3", "cx2", "cc2", "cc1"]);
++      await act(() => root.render(<Probe />));
++      await act(() => stream[1].clear());
++      assert.deepEqual(ids(), []);
++      assert.equal(stream[0].pendingCount, 0);
++      assert.equal(close.mock.calls.length, 0);
++    } finally {
++      await act(() => root.unmount());
++      vi.unstubAllGlobals();
++    }
+   });
+ });

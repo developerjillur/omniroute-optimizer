@@ -1,0 +1,176 @@
+diff --git a/tests/integration/codex-claude-combo-signature-15534.test.ts b/tests/integration/codex-claude-combo-signature-15534.test.ts
+index 3890dadf5d0f01049c9a9cb3f733ff8871ee2f16..7cbeb7a12c4108c00d9609b24446e233db558c34 100644
+--- a/tests/integration/codex-claude-combo-signature-15534.test.ts
++++ b/tests/integration/codex-claude-combo-signature-15534.test.ts
+@@ -14,13 +14,12 @@ import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
+  * 1. A normal codex Responses leg (encrypted-only reasoning) never yields a
+  *    signed thinking block on the Claude fallback attempt — provenance probes
+  *    at translator level are mirrored here end-to-end.
+- * 2. A deliberately FOREIGN signed-empty historical block is converted to
+- *    redacted_thinking before dispatch (the existing historical-turn path),
+- *    the mocked 400 triggers exactly one recovery retry, and the active
+- *    tool-use cycle survives that retry verbatim.
+- *
+- * No signature is ever attributed to codex by the fixtures themselves: the
+- * signed block in test 2 is explicitly the CLIENT's replayed history.
++ * 2. Foreign signed-empty history is removed before dispatch. A rejection at
++ *    an explicit position removes the dependent thinking suffix, but preserves
++ *    both halves of the active tool call.
++ * 3. A Claude Messages client replays the actual response from the same mocked
++ *    upstream. An unpositioned rejection removes historical thinking while
++ *    preserving the active tool cycle verbatim.
+  */
+
+ const harness = await createChatPipelineHarness("codex-claude-sig-15534");
+@@ -156,13 +155,13 @@ function codexResponsesSse() {
+     .join("");
+ }
+
+-function anthropicSignature400() {
++function anthropicSignature400(message: string) {
+   return new Response(
+     JSON.stringify({
+       type: "error",
+       error: {
+         type: "invalid_request_error",
+-        message: "messages.1.content.0: Invalid `signature` in `thinking` block",
++        message,
+       },
+     }),
+     { status: 400, headers: { "Content-Type": "application/json" } }
+@@ -261,7 +260,7 @@ test("#15534 real path: codex encrypted reasoning never sends a signed thinking
+   }
+ });
+
+-test("#15534 real path: a foreign signed-empty historical block is sanitized, rejected once, and recovered without touching the active tool cycle", async () => {
++test("#15534 real path: a positioned rejection removes the dependent thinking suffix and preserves the active tool call and result", async () => {
+   await seedConnection("claude", { apiKey: "sk-claude-15534-foreign" });
+   await combosDb.createCombo({
+     name: "sig-15534-foreign",
+@@ -271,7 +270,7 @@ test("#15534 real path: a foreign signed-empty historical block is sanitized, re
+   });
+
+   // Deliberately FOREIGN signed-empty thinking in HISTORICAL turns, plus a
+-  // complete active tool cycle whose thinking must survive recovery verbatim.
++  // complete active tool cycle behind the reported rejection position.
+   const FOREIGN_SIGNATURE = "FOREIGN_NON_ANTHROPIC_SIGNATURE_SENTINEL";
+   // A signed block WITH text cannot be told apart from a genuine one before dispatch, so it
+   // is forwarded; the mocked 400 below must then be recovered by the one-shot retry.
+@@ -319,7 +318,9 @@ test("#15534 real path: a foreign signed-empty historical block is sanitized, re
+     }
+     claudeBodies.push(parsed);
+     // First attempt: exact incident 400. Recovery retry: success.
+-    if (claudeBodies.length === 1) return anthropicSignature400();
++    if (claudeBodies.length === 1) {
++      return anthropicSignature400("messages.1.content.0: Invalid `signature` in `thinking` block");
++    }
+     return buildClaudeResponse("Recovered after signature retry", "claude-opus-5-5");
+   };
+
+@@ -328,10 +329,7 @@ test("#15534 real path: a foreign signed-empty historical block is sanitized, re
+
+   assert.equal(claudeBodies.length, 2, "recovery is bounded to one retry");
+
+-  // First wire body: the foreign signed thinking in HISTORICAL turns must NOT
+-  // reach Anthropic as a signed `thinking` block (claudeHelper's historical
+-  // sanitization converts it to redacted_thinking); the signed form only
+-  // survives verbatim on the latest assistant turn's verbatim-preserve path.
++  // Translation removes the foreign signed-empty history without adding a placeholder.
+   const firstContent = claudeBodies[0].messages.flatMap((m) => m.content ?? []);
+   const firstThinking = firstContent.filter((b) => b?.type === "thinking");
+   assert.equal(
+@@ -360,7 +358,10 @@ test("#15534 real path: a foreign signed-empty historical block is sanitized, re
+     "active tool_use is present on the first attempt"
+   );
+
+-  // Retry body: historical thinking removed, active-cycle thinking preserved.
++  const activeThinking = clientBody.messages[3].content[0];
++  assert.deepEqual(firstThinking.find((b) => b.signature === "ACTIVE_CYCLE_SIG"), activeThinking);
++
++  // Removing the indexed historical block changes the prefix bound to later signatures.
+   const retryContent = claudeBodies[1].messages.flatMap((m) => m.content ?? []);
+   const retryThinking = retryContent.filter((b) => b?.type === "thinking");
+   assert.equal(
+@@ -373,12 +374,78 @@ test("#15534 real path: a foreign signed-empty historical block is sanitized, re
+     false,
+     "the rejected signed historical block is stripped on the recovery retry"
+   );
+-  assert.ok(
+-    retryThinking.some((b) => b.signature === "ACTIVE_CYCLE_SIG"),
+-    "active tool-cycle thinking survives the recovery retry verbatim"
+-  );
++  assert.deepEqual(retryThinking, [], "no signature depending on the rejected prefix is replayed");
+   assert.ok(
+     retryContent.some((b) => b?.type === "tool_use" && b.id === "toolu_15534"),
+     "active tool_use survives the recovery retry"
+   );
++  const toolBlocks = (content: OutboundBlock[]) =>
++    content.filter((b) => b.type === "tool_use" || b.type === "tool_result");
++  assert.equal(toolBlocks(firstContent).length, 2);
++  assert.deepEqual(toolBlocks(retryContent), toolBlocks(firstContent));
++});
++
++test("#15534 real path: native Claude tool-cycle thinking survives an unpositioned recovery verbatim", async () => {
++  const model = "claude-opus-5-5";
++  await seedConnection("claude", { apiKey: "sk-claude-15534-native" });
++  const initialMessages = [
++    { role: "user", content: [{ type: "text", text: "Check the report." }] },
++    {
++      role: "assistant",
++      content: [
++        { type: "thinking", thinking: "old context", signature: "historical-fixture" },
++        { type: "text", text: "Ready." },
++      ],
++    },
++    { role: "user", content: [{ type: "text", text: "Read the status." }] },
++  ];
++  const active = [
++    { type: "thinking", thinking: "check the status", signature: "ACTIVE_CYCLE_SIG" },
++    { type: "tool_use", id: "toolu_native_15534", name: "status", input: { brief: true } },
++  ];
++  const toolResult = { type: "tool_result", tool_use_id: "toolu_native_15534", content: "ready" };
++  const bodies: OutboundBody[] = [];
++  globalThis.fetch = async (url, init = {}) => {
++    assert.equal(new URL(String(url)).hostname, "api.anthropic.com");
++    assert.equal(typeof init.body, "string");
++    bodies.push(JSON.parse(String(init.body)));
++    if (bodies.length === 1) {
++      const reply = await buildClaudeResponse("", model).json();
++      return Response.json({ ...reply, content: active, stop_reason: "tool_use" });
++    }
++    if (bodies.length === 2) return anthropicSignature400("Invalid signature in thinking block");
++    return buildClaudeResponse("Recovered", model);
++  };
++
++  const nativeRequest = (messages: unknown[]) =>
++    buildRequest({
++      url: "http://localhost/v1/messages",
++      body: {
++        model: `claude/${model}`,
++        max_tokens: 1024,
++        stream: false,
++        // Native clients can choose a cache breakpoint. Otherwise the translator
++        // adds its own to the tool block independently of replay recovery.
++        system: [{ type: "text", text: "Report status.", cache_control: { type: "ephemeral" } }],
++        messages,
++      },
++    });
++  const first = await handleChat(nativeRequest(initialMessages));
++  assert.equal(first.status, 200);
++  const received = await first.json();
++  assert.deepEqual(received.content, active, "same-provider client receives the opaque tool turn");
++
++  const next = await handleChat(nativeRequest([
++    ...initialMessages,
++    { role: "assistant", content: received.content },
++    { role: "user", content: [toolResult] },
++  ]));
++  assert.equal(next.status, 200, await next.text());
++  assert.equal(bodies.length, 3, "the continuation is retried exactly once");
++  assert.ok(JSON.stringify(bodies[1]).includes("historical-fixture"));
++  assert.ok(!JSON.stringify(bodies[2]).includes("historical-fixture"));
++  for (const wire of bodies.slice(1)) {
++    assert.deepEqual(wire.messages[3].content, received.content, "active thinking and tool input stay verbatim");
++    assert.deepEqual(wire.messages[4].content, [toolResult], "the original tool result stays paired");
++  }
+ });

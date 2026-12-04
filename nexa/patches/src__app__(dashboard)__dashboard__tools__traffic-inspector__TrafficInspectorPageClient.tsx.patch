@@ -1,0 +1,66 @@
+diff --git a/src/app/(dashboard)/dashboard/tools/traffic-inspector/TrafficInspectorPageClient.tsx b/src/app/(dashboard)/dashboard/tools/traffic-inspector/TrafficInspectorPageClient.tsx
+index ecdb6564cae1851745c26d24788d0dd1395ab97d..9d48fc232aa139415766d81577dc628decf30cf8 100644
+--- a/src/app/(dashboard)/dashboard/tools/traffic-inspector/TrafficInspectorPageClient.tsx
++++ b/src/app/(dashboard)/dashboard/tools/traffic-inspector/TrafficInspectorPageClient.tsx
+@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
+ import { useTranslations } from "next-intl";
+ import { PageHeader } from "@omniroute/ui-kit/page-header";
+ import Button from "@/shared/components/Button";
++import type { AgentId } from "@/mitm/types";
+ import type { InterceptedRequest } from "@/mitm/inspector/types";
+ import { useTrafficStream } from "./hooks/useTrafficStream";
+ import { useTrafficFilters } from "./hooks/useTrafficFilters";
+@@ -22,10 +23,12 @@ export function TrafficInspectorPageClient({
+   title,
+   subtitle,
+   purpose,
++  agentScope,
+ }: {
+   title?: string;
+   subtitle?: string;
+   purpose?: string;
++  agentScope?: AgentId;
+ } = {}) {
+   const t = useTranslations("trafficInspector");
+   const [containerHeight, setContainerHeight] = useState(600);
+@@ -42,7 +45,9 @@ export function TrafficInspectorPageClient({
+     toggleLive,
+   } = useTrafficFilters();
+   const [{ listWidth, collapsed }, { startDrag, toggleCollapse }] = useResizablePanels();
+-  const [streamState, streamActions] = useTrafficStream(filters);
++  const [streamState, streamActions] = useTrafficStream(filters, agentScope);
++  const visibleSelection =
++    !agentScope || selectedRequest?.agent === agentScope ? selectedRequest : null;
+   const recorder = useSessionRecorder();
+   const [captureModes, setCaptureModes] = useState<{ systemProxy?: { applied: boolean } } | null>(
+     null
+@@ -142,7 +147,10 @@ export function TrafficInspectorPageClient({
+           paused={streamState.paused}
+           onPause={streamActions.pause}
+           onResume={streamActions.resume}
+-          onClear={streamActions.clear}
++          onClear={() => {
++            streamActions.clear();
++            if (visibleSelection) setSelectedRequest(null);
++          }}
+           onExport={exportHar}
+           connected={streamState.connected}
+           total={streamState.total}
+@@ -185,7 +193,7 @@ export function TrafficInspectorPageClient({
+             <div className="flex-1 overflow-hidden">
+               <RequestStreamingList
+                 requests={streamState.requests}
+-                selectedId={selectedRequest?.id ?? null}
++                selectedId={visibleSelection?.id ?? null}
+                 onSelect={setSelectedRequest}
+                 containerHeight={containerHeight}
+                 onSameContext={setSameContext}
+@@ -216,7 +224,7 @@ export function TrafficInspectorPageClient({
+
+         {/* Detail pane */}
+         <div className="flex-1 overflow-hidden">
+-          <DetailsPanel request={selectedRequest} allRequests={streamState.requests} />
++          <DetailsPanel request={visibleSelection} allRequests={streamState.requests} />
+         </div>
+       </div>
+     </div>

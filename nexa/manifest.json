@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 959,
-    "patches": 744,
+    "total": 963,
+    "patches": 748,
     "new": 209,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 821,
+    "needsReview": 825,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -2117,6 +2117,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__app__(dashboard)__dashboard__tools__traffic-inspector__TrafficInspectorPageClient.tsx.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/(dashboard)/dashboard/tools/traffic-inspector/TrafficInspectorPageClient.tsx",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__app__(dashboard)__dashboard__tools__traffic-inspector__components__CustomHostsManager.tsx.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -2145,6 +2153,14 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__app__(dashboard)__dashboard__tools__traffic-inspector__page.tsx.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/(dashboard)/dashboard/tools/traffic-inspector/page.tsx",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4625,6 +4641,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__e2e__agent-bridge-traffic-cross.spec.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/e2e/agent-bridge-traffic-cross.spec.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__e2e__providers-management.spec.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -4653,6 +4677,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/integration/agent-bridge-routes.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__integration__codex-claude-combo-signature-15534.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/integration/codex-claude-combo-signature-15534.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

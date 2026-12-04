@@ -1,0 +1,29 @@
+diff --git a/src/app/(dashboard)/dashboard/tools/traffic-inspector/page.tsx b/src/app/(dashboard)/dashboard/tools/traffic-inspector/page.tsx
+index 2cb34f1504ef015e535e8338a6465c1ec9f3301a..946fc29523262217b1d51305c61200199a2bba2b 100644
+--- a/src/app/(dashboard)/dashboard/tools/traffic-inspector/page.tsx
++++ b/src/app/(dashboard)/dashboard/tools/traffic-inspector/page.tsx
+@@ -1,4 +1,5 @@
+ import { getTranslations } from "next-intl/server";
++import { MitmTargetSchema } from "@/mitm/types";
+ import { TrafficInspectorPageClient } from "./TrafficInspectorPageClient";
+
+ export async function generateMetadata() {
+@@ -9,10 +10,16 @@ export async function generateMetadata() {
+   };
+ }
+
+-export default async function TrafficInspectorPage() {
+-  const t = await getTranslations("sidebar");
++export default async function TrafficInspectorPage({
++  searchParams,
++}: {
++  searchParams: Promise<{ agent?: string | string[] }>;
++}) {
++  const [t, query] = await Promise.all([getTranslations("sidebar"), searchParams]);
++  const agent = MitmTargetSchema.shape.id.safeParse(query.agent);
+   return (
+     <TrafficInspectorPageClient
++      agentScope={agent.success ? agent.data : undefined}
+       title={t("trafficInspector")}
+       subtitle={t("trafficInspectorSubtitle")}
+       purpose={t("trafficInspectorPurpose")}

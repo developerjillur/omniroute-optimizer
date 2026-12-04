@@ -1,0 +1,339 @@
+diff --git a/tests/e2e/agent-bridge-traffic-cross.spec.ts b/tests/e2e/agent-bridge-traffic-cross.spec.ts
+index bfca6857e3f50569e7a4d89c67f76cbf57e1297b..addd077de7ebe5b41164f9c9ce4fe67cb2209d0b 100644
+--- a/tests/e2e/agent-bridge-traffic-cross.spec.ts
++++ b/tests/e2e/agent-bridge-traffic-cross.spec.ts
+@@ -1,155 +1,201 @@
+-/**
+- * E2E — Cross-page smoke: AgentBridge → Traffic Inspector
+- *
+- * Verifies that the integration between AgentBridge and Traffic Inspector
+- * works end-to-end:
+- *   1. AgentBridge page is accessible
+- *   2. "View in Traffic Inspector" link/button navigates to the Inspector
+- *   3. Traffic Inspector receives/shows source=agent-bridge entries when
+- *      an AgentBridge capture is active
+- *
+- * CI behaviour: marked `.skip` unless `RUN_CROSS_E2E=1` is set.
+- * These tests are best-effort: they verify page-level integration, not
+- * live MITM traffic (which requires real IDE agent activity).
+- *
+- * To run locally:
+- *   RUN_CROSS_E2E=1 npx playwright test tests/e2e/agent-bridge-traffic-cross.spec.ts
+- */
+-import { test, expect, type Page } from "@playwright/test";
++/** Cross-page checks use authenticated dashboard navigation and a local SSE fixture. */
++import { randomUUID } from "node:crypto";
++import { expect, test, type Page } from "@playwright/test";
++import { gotoDashboardRoute } from "./helpers/dashboardAuth";
+
+-const SKIP = !process.env["RUN_CROSS_E2E"];
++const inspector = "/dashboard/tools/traffic-inspector";
++const bridge = "/dashboard/tools/agent-bridge";
+
+-// ---------------------------------------------------------------------------
+-// Helpers
+-// ---------------------------------------------------------------------------
+-
+-async function isAuthenticated(page: Page): Promise<boolean> {
+-  return !page.url().includes("/login");
++async function openBridge(page: Page) {
++  await gotoDashboardRoute(page, bridge);
++  await expect(
++    page.getByRole("heading", { level: 1, name: "AgentBridge", exact: true }),
++  ).toBeVisible();
+ }
+
+-// ---------------------------------------------------------------------------
+-// Tests
+-// ---------------------------------------------------------------------------
++async function hasProvider(page: Page) {
++  const empty = page.getByRole("link", { name: "Go to Providers" });
++  const server = page.getByRole("heading", { name: /AgentBridge Server/ });
++  await expect(empty.or(server)).toBeVisible();
++  return await server.isVisible();
++}
+
+ test.describe("AgentBridge ↔ Traffic Inspector cross-page integration", () => {
+-  test.skip(SKIP, "Set RUN_CROSS_E2E=1 to run cross-page E2E tests");
++  test.skip(
++    !process.env.RUN_CROSS_E2E,
++    "Set RUN_CROSS_E2E=1 for local cross-page tests",
++  );
+
+-  test("sidebar shows both agent-bridge and traffic-inspector entries", async ({ page }) => {
+-    await page.goto("/dashboard");
+-    await page.waitForLoadState("networkidle");
+-    if (!(await isAuthenticated(page))) {
+-      test.skip();
+-      return;
++  test("sidebar search makes both tools reachable", async ({ page }) => {
++    await gotoDashboardRoute(page, "/home");
++    const search = page.getByRole("searchbox", { name: "Search", exact: true });
++    const nav = page.getByRole("navigation", { name: "Main navigation" });
++    for (const [name, path] of [
++      ["Agent Bridge", bridge],
++      ["Traffic Inspector", inspector],
++    ]) {
++      await search.fill(name);
++      const entry = nav.getByRole("link", { name, exact: true }).first();
++      await expect(entry).toBeVisible();
++      await expect(entry).toHaveAttribute("href", path);
+     }
+-    // Both Tools items should be in the sidebar
+-    const agentBridgeLink = page.locator(
+-      "a[href*='agent-bridge'], [data-testid='sidebar-agent-bridge']"
+-    ).first();
+-    const inspectorLink = page.locator(
+-      "a[href*='traffic-inspector'], [data-testid='sidebar-traffic-inspector']"
+-    ).first();
++  });
+
+-    await expect(agentBridgeLink).toBeVisible({ timeout: 5000 });
+-    await expect(inspectorLink).toBeVisible({ timeout: 5000 });
++  test("AgentBridge's quick link opens the traffic inspector", async ({
++    page,
++  }) => {
++    await openBridge(page);
++    test.skip(
++      !(await hasProvider(page)),
++      "The Bridge quick links require a configured provider",
++    );
++    await page
++      .getByRole("link", { name: "View traffic in Traffic Inspector" })
++      .click();
++    await expect(page).toHaveURL(/\/dashboard\/tools\/traffic-inspector$/);
++    await expect(
++      page
++        .locator("#main-content")
++        .getByRole("heading", { level: 1, name: "Traffic Inspector" }),
++    ).toBeVisible();
+   });
+
+-  test("View in Traffic Inspector link from AgentBridge navigates correctly", async ({ page }) => {
+-    await page.goto("/dashboard/tools/agent-bridge");
+-    await page.waitForLoadState("networkidle");
+-    if (!(await isAuthenticated(page))) {
+-      test.skip();
+-      return;
+-    }
+-    // Look for a "View traffic" / "Traffic Inspector" link on the AgentBridge page
+-    const viewTrafficLink = page.locator(
+-      "a[href*='traffic-inspector'], a:has-text('Traffic Inspector'), [data-testid='view-traffic-link']"
+-    ).first();
+-    const isVisible = await viewTrafficLink.isVisible({ timeout: 5000 }).catch(() => false);
+-    if (!isVisible) {
+-      // Quick links section may not render without providers configured
+-      test.skip();
+-      return;
+-    }
+-    await viewTrafficLink.click();
+-    await page.waitForLoadState("networkidle");
+-    expect(page.url()).toContain("traffic-inspector");
++  test("the source filter lists AgentBridge when present", async ({ page }) => {
++    await gotoDashboardRoute(page, inspector);
++    await expect(page.getByTestId("capture-toolbar")).toBeVisible();
++    const source = page
++      .locator(
++        "[data-testid='source-filter'], select[name='source'], [aria-label='Source filter']",
++      )
++      .first();
++    test.skip(
++      !(await source.isVisible()),
++      "This Inspector version exposes capture modes without a source filter",
++    );
++    await source.click();
++    await expect(
++      source.getByRole("option", { name: /Agent ?Bridge/i }),
++    ).toHaveCount(1);
+   });
+
+-  test("Traffic Inspector source filter includes agent-bridge option", async ({ page }) => {
+-    await page.goto("/dashboard/tools/traffic-inspector");
+-    await page.waitForLoadState("networkidle");
+-    if (!(await isAuthenticated(page))) {
+-      test.skip();
+-      return;
+-    }
+-    // Source filter dropdown should list agent-bridge as an option
+-    const sourceFilter = page.locator(
+-      "[data-testid='source-filter'], select[name='source'], [aria-label*='source']"
+-    ).first();
+-    const isVisible = await sourceFilter.isVisible({ timeout: 5000 }).catch(() => false);
+-    if (!isVisible) {
+-      test.skip();
+-      return;
+-    }
+-    // Open the dropdown
+-    await sourceFilter.click();
+-    const agentBridgeOption = page.locator(
+-      "option[value='agent-bridge'], [data-value='agent-bridge'], li:has-text('Agent Bridge'), li:has-text('agent-bridge')"
+-    ).first();
+-    await expect(agentBridgeOption).toBeVisible({ timeout: 3000 });
++  test("the idle Bridge server offers Start, Stop and Restart controls", async ({
++    page,
++  }) => {
++    await openBridge(page);
++    test.skip(
++      !(await hasProvider(page)),
++      "The server controls require a configured provider",
++    );
++    const start = page.getByRole("button", { name: "Start", exact: true });
++    await expect(start).toBeVisible();
++    await expect(start).toBeEnabled();
++    await expect(
++      page.getByRole("button", { name: "Stop", exact: true }),
++    ).toBeDisabled();
++    await expect(
++      page
++        .locator("#main-content")
++        .getByRole("button", { name: "Restart", exact: true }),
++    ).toBeEnabled();
+   });
+
+-  test("AgentBridge server control buttons exist and are interactable", async ({ page }) => {
+-    await page.goto("/dashboard/tools/agent-bridge");
+-    await page.waitForLoadState("networkidle");
+-    if (!(await isAuthenticated(page))) {
+-      test.skip();
+-      return;
+-    }
+-    // Start / Stop / Restart buttons should be present in server card
+-    const startBtn = page.locator(
+-      "button:has-text('Start'), button:has-text('Start Server'), [data-testid='start-server-btn']"
+-    ).first();
+-    const isVisible = await startBtn.isVisible({ timeout: 5000 }).catch(() => false);
+-    if (!isVisible) {
+-      test.skip();
+-      return;
+-    }
+-    // Verify button is not disabled in an error state
+-    const disabled = await startBtn.getAttribute("disabled");
+-    // We just check it exists and is rendered — not clicking (would spawn the MITM server)
+-    await expect(startBtn).toBeVisible();
+-    expect(disabled === null || disabled === "false").toBe(true);
++  test("returning from the Inspector restores the Bridge page", async ({
++    page,
++  }) => {
++    await openBridge(page);
++    const configured = await hasProvider(page);
++    await gotoDashboardRoute(page, inspector);
++    await expect(page.getByTestId("capture-toolbar")).toBeVisible();
++    await page.goBack({ waitUntil: "commit" });
++    await expect(page).toHaveURL(/\/dashboard\/tools\/agent-bridge$/);
++    await expect(
++      page.getByRole("heading", { level: 1, name: "AgentBridge", exact: true }),
++    ).toBeVisible();
++    expect(await hasProvider(page)).toBe(configured);
+   });
+
+-  test("navigating from Inspector back to AgentBridge preserves state", async ({ page }) => {
+-    // Navigate to Inspector first
+-    await page.goto("/dashboard/tools/traffic-inspector");
+-    await page.waitForLoadState("networkidle");
+-    if (!(await isAuthenticated(page))) {
+-      test.skip();
+-      return;
+-    }
+-    // Then navigate to AgentBridge
+-    await page.goto("/dashboard/tools/agent-bridge");
+-    await page.waitForLoadState("networkidle");
+-    // Page should render without errors
+-    const errorBoundary = page.locator("[data-testid='error-boundary'], text=Something went wrong");
+-    await expect(errorBoundary).not.toBeVisible();
+-    await expect(page.locator("body")).toBeVisible();
++  test("AgentBridge capture is on and cannot be disabled in the Inspector", async ({
++    page,
++  }) => {
++    await gotoDashboardRoute(page, inspector);
++    const alwaysOn = page
++      .getByTestId("capture-toolbar")
++      .getByRole("button", { name: "AgentBridge", exact: true });
++    await expect(alwaysOn).toBeVisible();
++    await expect(alwaysOn).toBeDisabled();
++    await expect(alwaysOn).toHaveAttribute("aria-pressed", "true");
+   });
+
+-  test("Traffic Inspector shows AgentBridge mode as always-on in capture sources", async ({ page }) => {
+-    await page.goto("/dashboard/tools/traffic-inspector");
+-    await page.waitForLoadState("networkidle");
+-    if (!(await isAuthenticated(page))) {
+-      test.skip();
+-      return;
++  test("View traffic shows the selected agent's requests, and the direct Inspector shows both", async ({
++    page,
++  }) => {
++    const captures = ["claude-code", "codex"].map((agent) => ({
++      id: randomUUID(),
++      agent,
++      source: "agent-bridge",
++      detectedKind: "llm",
++      timestamp: "2026-01-01T00:00:00Z",
++      host: "fixture.invalid",
++      path: "/from-" + agent,
++      method: "POST",
++      status: 200,
++      requestHeaders: {},
++      responseHeaders: {},
++      requestBody: null,
++      responseBody: null,
++      requestSize: 0,
++      responseSize: 0,
++    }));
++    await page.route(
++      "**/api/tools/traffic-inspector/events?view=latest",
++      (route) =>
++        route.fulfill({
++          status: 200,
++          contentType: "text/event-stream",
++          body:
++            "data: " +
++            JSON.stringify({ type: "snapshot", data: captures }) +
++            "\n\n",
++        }),
++    );
++    const rows = page.getByTestId("request-row");
++    await gotoDashboardRoute(page, inspector);
++    await expect(rows).toHaveCount(2);
++    for (const [id, other, label] of [
++      ["claude-code", "codex", /Claude Code/i],
++      ["codex", "claude-code", /Codex/i],
++    ] as const) {
++      await gotoDashboardRoute(page, bridge);
++      const server = page.getByRole("heading", { name: /AgentBridge Server/ });
++      const empty = page.getByRole("link", { name: "Go to Providers" });
++      await expect(server.or(empty)).toBeVisible();
++      if (await server.isVisible()) {
++        await page.getByRole("button", { name: label }).first().click();
++        const link = page.locator(`a[href="${inspector}?agent=${id}"]`);
++        await expect(link).toBeVisible();
++        await link.click();
++      } else {
++        await gotoDashboardRoute(page, inspector + "?agent=" + id);
++      }
++      await expect(page).toHaveURL(
++        new RegExp("traffic-inspector\\?agent=" + id + "$"),
++      );
++      await expect(rows.filter({ hasText: "/from-" + id })).toHaveCount(1);
++      await expect(rows.filter({ hasText: "/from-" + other })).toHaveCount(0, {
++        timeout: 5000,
++      });
++    }
++    for (const query of [
++      "",
++      "?agent=not-a-target",
++      "?agent=codex&agent=claude-code",
++    ]) {
++      await gotoDashboardRoute(page, inspector + query);
++      await expect(rows).toHaveCount(2);
++      await expect(rows.filter({ hasText: "/from-claude-code" })).toHaveCount(
++        1,
++      );
++      await expect(rows.filter({ hasText: "/from-codex" })).toHaveCount(1);
+     }
+-    // AgentBridge capture mode should be shown as active/always-on
+-    const agentBridgeToggle = page.locator(
+-      "[data-testid='capture-agent-bridge'], [aria-label*='AgentBridge'], text=AgentBridge"
+-    ).first();
+-    await expect(agentBridgeToggle).toBeVisible({ timeout: 5000 });
+   });
+ });

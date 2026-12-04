@@ -1,16 +1,32 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts b/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts
-index ebf5acde4fd30522199ee339839da32e755a0408..49e00e275867fc337ea08a57bfe961845ed774cf 100644
+index ebf5acde4fd30522199ee339839da32e755a0408..06ffcbe5592d6d4679e33f7687c765a5bc1367cd 100644
 --- a/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts
 +++ b/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts
-@@ -6,5 +6,5 @@ import { matchesTrafficFilter } from "@/lib/inspector/matchesTrafficFilter";
+@@ -1,10 +1,10 @@
+ "use client";
+
+-import { useCallback, useEffect, useRef, useState } from "react";
++import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+ import type { InterceptedRequest, ListFilters, WsEvent } from "@/mitm/inspector/types";
+ import { matchesTrafficFilter } from "@/lib/inspector/matchesTrafficFilter";
  import type { FiltersState } from "./useTrafficFilters";
 
 -const WS_PATH = "/api/tools/traffic-inspector/ws";
 +const STREAM_PATH = "/api/tools/traffic-inspector/events?view=latest";
  const INITIAL_BACKOFF_MS = 500;
  const MAX_BACKOFF_MS = 30_000;
-@@ -33,10 +33,11 @@ export function useTrafficStream(
-   const [pendingCount, setPendingCount] = useState(0);
+@@ -26,17 +26,19 @@ export interface TrafficStreamActions {
+
+ export function useTrafficStream(
+-  filters: FiltersState | ListFilters
++  filters: FiltersState | ListFilters,
++  agentScope?: ListFilters["agent"]
+ ): [TrafficStreamState, TrafficStreamActions] {
+   const [requests, setRequests] = useState<InterceptedRequest[]>([]);
+   const [connected, setConnected] = useState(false);
+   const [paused, setPaused] = useState(false);
+-  const [pendingCount, setPendingCount] = useState(0);
++  const [pendingRows, setPendingRows] = useState<InterceptedRequest[]>([]);
 
 -  const wsRef = useRef<WebSocket | null>(null);
 +  const wsRef = useRef<EventSource | null>(null);
@@ -20,10 +36,10 @@ index ebf5acde4fd30522199ee339839da32e755a0408..49e00e275867fc337ea08a57bfe96184
    const pausedRef = useRef(false);
 -  const pendingRef = useRef<InterceptedRequest[]>([]);
 +  const rowsRef = useRef<InterceptedRequest[]>([]);
-+  const displayedAtPause = useRef(new Set<string>());
++  const displayedAtPause = useRef(new Map<string, string | undefined>());
    const filtersRef = useRef(filters);
    // connectRef breaks the circular dep between connect's closure and onclose
-@@ -57,11 +58,9 @@ export function useTrafficStream(
+@@ -57,11 +59,9 @@ export function useTrafficStream(
      const connect = () => {
        if (!mountedRef.current) return;
 -      if (wsRef.current && wsRef.current.readyState < WebSocket.CLOSING) {
@@ -37,7 +53,7 @@ index ebf5acde4fd30522199ee339839da32e755a0408..49e00e275867fc337ea08a57bfe96184
 +      const ws = new EventSource(STREAM_PATH);
        wsRef.current = ws;
 
-@@ -81,30 +80,36 @@ export function useTrafficStream(
+@@ -81,30 +81,34 @@ export function useTrafficStream(
          }
 
 -        if (pausedRef.current) {
@@ -82,9 +98,7 @@ index ebf5acde4fd30522199ee339839da32e755a0408..49e00e275867fc337ea08a57bfe96184
 +        if (pausedRef.current) {
 +          // The visible table stays frozen. Keep only rows the live table can
 +          // actually display when it resumes, including reconnects and clears.
-+          setPendingCount(
-+            rows.reduce((count, row) => count + Number(!displayedAtPause.current.has(row.id)), 0)
-+          );
++          setPendingRows(rows.filter((row) => !displayedAtPause.current.has(row.id)));
 +        } else {
 +          setRequests(rows);
          }
@@ -95,7 +109,7 @@ index ebf5acde4fd30522199ee339839da32e755a0408..49e00e275867fc337ea08a57bfe96184
 +        ws.close();
          if (!mountedRef.current) return;
          setConnected(false);
-@@ -116,8 +121,4 @@ export function useTrafficStream(
+@@ -116,8 +120,4 @@ export function useTrafficStream(
          }, delay);
        };
 -
@@ -104,13 +118,13 @@ index ebf5acde4fd30522199ee339839da32e755a0408..49e00e275867fc337ea08a57bfe96184
 -      };
      };
 
-@@ -134,4 +135,5 @@ export function useTrafficStream(
+@@ -134,4 +134,5 @@ export function useTrafficStream(
 
    const pause = useCallback(() => {
-+    if (!pausedRef.current) displayedAtPause.current = new Set(rowsRef.current.map((row) => row.id));
++    if (!pausedRef.current) displayedAtPause.current = new Map(rowsRef.current.map((row) => [row.id, row.agent]));
      pausedRef.current = true;
      setPaused(true);
-@@ -141,15 +143,14 @@ export function useTrafficStream(
+@@ -141,23 +142,39 @@ export function useTrafficStream(
      pausedRef.current = false;
      setPaused(false);
 -    if (pendingRef.current.length > 0) {
@@ -120,15 +134,46 @@ index ebf5acde4fd30522199ee339839da32e755a0408..49e00e275867fc337ea08a57bfe96184
 -      setRequests((prev) => [...pending, ...prev].slice(0, 1000));
 -    }
 +    displayedAtPause.current.clear();
-+    setPendingCount(0);
++    setPendingRows([]);
 +    rowsRef.current = rowsRef.current.filter(applyFilter);
 +    setRequests(rowsRef.current);
    }, [applyFilter]);
 
    const clear = useCallback(() => {
-+    rowsRef.current = [];
-+    displayedAtPause.current.clear();
-     setRequests([]);
+-    setRequests([]);
 -    pendingRef.current = [];
-     setPendingCount(0);
-   }, []);
+-    setPendingCount(0);
+-  }, []);
+-
++    const keepOtherAgents = (rows: InterceptedRequest[]) =>
++      agentScope ? rows.filter((row) => row.agent !== agentScope) : [];
++    rowsRef.current = keepOtherAgents(rowsRef.current);
++    for (const [id, agent] of displayedAtPause.current) {
++      if (!agentScope || agent === agentScope) displayedAtPause.current.delete(id);
++    }
++    setRequests(keepOtherAgents);
++    setPendingRows(keepOtherAgents);
++  }, [agentScope]);
++
++  // The URL scopes the retained live view. Switching agents does not interrupt
++  // recording, the EventSource connection, or a paused table.
++  const visibleRequests = useMemo(
++    () => (agentScope ? requests.filter((row) => row.agent === agentScope) : requests),
++    [agentScope, requests]
++  );
++  const pendingCount = useMemo(
++    () =>
++      agentScope
++        ? pendingRows.reduce((count, row) => count + Number(row.agent === agentScope), 0)
++        : pendingRows.length,
++    [agentScope, pendingRows]
++  );
+   const state: TrafficStreamState = {
+-    requests,
++    requests: visibleRequests,
+     connected,
+     paused,
+-    total: requests.length,
++    total: visibleRequests.length,
+     pendingCount,
+   };

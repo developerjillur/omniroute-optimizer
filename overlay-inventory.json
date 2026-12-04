@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1164,
-  "totalNexaBytes": 4448721,
+  "trackedNexaFiles": 1168,
+  "totalNexaBytes": 4482642,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 252783,
-      "sha256": "de82db9889e7aae59039cac9d801ad8c7cb6ad766992157c2d1b0a2224a8861e",
-      "gitBlobSha": "23a9a2ea37a9df2a2ca8a5883a2e2b1a7975d40d"
+      "bytes": 254023,
+      "sha256": "b9ca85e4caf602bd2ad2aebc25bb0087d15bf8b1589b1ca93af674adbe6e6a2e",
+      "gitBlobSha": "ed0b58b3457b330c1f9725a5706c3109cb17e636"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -4246,6 +4246,13 @@
       "gitBlobSha": "3aaf6dad83ce8a0abe6e6d796ea96ae707dfa1ba"
     },
     {
+      "path": "nexa/patches/src__app__(dashboard)__dashboard__tools__traffic-inspector__TrafficInspectorPageClient.tsx.patch",
+      "mode": "100644",
+      "bytes": 3200,
+      "sha256": "bacd6619d7af3c843ea73b412dbb8564f91ab797eccd5d7775680ba83650674b",
+      "gitBlobSha": "265fc15bb8fbf0362a39f633bfc3ac9eba8dd1b8"
+    },
+    {
       "path": "nexa/patches/src__app__(dashboard)__dashboard__tools__traffic-inspector__components__CustomHostsManager.tsx.patch",
       "mode": "100644",
       "bytes": 871,
@@ -4269,9 +4276,16 @@
     {
       "path": "nexa/patches/src__app__(dashboard)__dashboard__tools__traffic-inspector__hooks__useTrafficStream.ts.patch",
       "mode": "100644",
-      "bytes": 5362,
-      "sha256": "231650e255462b5851fc58b2659c33247fd52a38a3205b8d94311c4c50bf588d",
-      "gitBlobSha": "783b55eca361b0aabd17944afd19712a7484c8c1"
+      "bytes": 7154,
+      "sha256": "8b9b4fcb8c9395cd1308503ecc98eb4a75688331b92d59d0a51141d820947e2f",
+      "gitBlobSha": "34b2e20b619f280182683d90ae5b8f0fb4693b15"
+    },
+    {
+      "path": "nexa/patches/src__app__(dashboard)__dashboard__tools__traffic-inspector__page.tsx.patch",
+      "mode": "100644",
+      "bytes": 1317,
+      "sha256": "41a939e8c52c7e05ea0645fc07b5ce327fee9366fd89d587edbfd23c51bb8e6d",
+      "gitBlobSha": "1cfe942dfb311eea50615d48aa2b9bc4c6f8ad28"
     },
     {
       "path": "nexa/patches/src__app__(dashboard)__dashboard__translator__components__MonitorTab.tsx.patch",
@@ -6458,6 +6472,13 @@
       "gitBlobSha": "e48438168ea8ca8f3e872e2eaefa8f828d4cef2a"
     },
     {
+      "path": "nexa/patches/tests__e2e__agent-bridge-traffic-cross.spec.ts.patch",
+      "mode": "100644",
+      "bytes": 13757,
+      "sha256": "6719649137b2ad0a558ded07654ca62fb2d8cfbf603589949ba6e357ca7645e7",
+      "gitBlobSha": "1765b1c0d54426a50ad51372fc4cd5ca17b4a53e"
+    },
+    {
       "path": "nexa/patches/tests__e2e__providers-management.spec.ts.patch",
       "mode": "100644",
       "bytes": 1102,
@@ -6484,6 +6505,13 @@
       "bytes": 864,
       "sha256": "2ac2d7d64202ca84174bac14d966e91b53bc0f0078b4c34d4f2fefb18d83a46f",
       "gitBlobSha": "fd788a9734878a475121816403176aa2c4187269"
+    },
+    {
+      "path": "nexa/patches/tests__integration__codex-claude-combo-signature-15534.test.ts.patch",
+      "mode": "100644",
+      "bytes": 9073,
+      "sha256": "dca99ddc969e25571c35dd3c60de667d99b65dc5ee2b9364f5f253b0b0386bad",
+      "gitBlobSha": "5865ef28c31e80c6c933773f964b8dc271bcb8c6"
     },
     {
       "path": "nexa/patches/tests__integration__memory-reindex.test.ts.patch",
@@ -7643,9 +7671,9 @@
     {
       "path": "nexa/patches/tests__unit__ui__use-traffic-stream.test.tsx.patch",
       "mode": "100644",
-      "bytes": 3550,
-      "sha256": "451175692001052d7d95eaa8d2f01eb14508798a49532246d0b5b82c5fde1cba",
-      "gitBlobSha": "2566092dc70bed69fa46f4f5b6462c0326779733"
+      "bytes": 7092,
+      "sha256": "beedab60f1965f27f4f974681af7c03997afb059fa552ee1fac99ea021b67f26",
+      "gitBlobSha": "aa24005a0bc7f5bb6b479734fadcc5094b4f9505"
     },
     {
       "path": "nexa/patches/tests__unit__upstream-error-call-log-16558.test.ts.patch",

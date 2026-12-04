@@ -1,0 +1,59 @@
+diff --git a/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/modelCompatPopover-escape-focus-18070.test.tsx b/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/modelCompatPopover-escape-focus-18070.test.tsx
+index a782af8ed27ac8130916185272de4a3978c9ccf8..9e5b7acb25b7d0c69adc43307156c0618d912af8 100644
+--- a/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/modelCompatPopover-escape-focus-18070.test.tsx
++++ b/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/modelCompatPopover-escape-focus-18070.test.tsx
+@@ -19,6 +19,13 @@ async function flushEffects() {
+   });
+ }
+
++// Radix FocusScope dispatches unmount autofocus from a zero-delay timer.
++async function flushCloseFocus() {
++  await act(async () => {
++    await new Promise<void>((resolve) => setTimeout(resolve, 0));
++  });
++}
++
+ function trigger() {
+   return container.querySelector("button") as HTMLButtonElement;
+ }
+@@ -65,8 +72,9 @@ describe("ModelCompatPopover — Escape and focus return (#18070)", () => {
+     root = createRoot(container);
+   });
+
+-  afterEach(() => {
++  afterEach(async () => {
+     act(() => root.unmount());
++    await flushCloseFocus();
+     document.body.innerHTML = "";
+     vi.unstubAllGlobals();
+   });
+@@ -87,7 +95,7 @@ describe("ModelCompatPopover — Escape and focus return (#18070)", () => {
+     field.focus();
+
+     await act(async () => pressEscape(field));
+-    await flushEffects();
++    await flushCloseFocus();
+
+     expect(panel()).toBeNull();
+     expect(trigger().getAttribute("aria-expanded")).toBe("false");
+@@ -96,8 +104,10 @@ describe("ModelCompatPopover — Escape and focus return (#18070)", () => {
+
+   it("Escape with focus on the trigger closes the panel", async () => {
+     await renderAndOpen();
++    trigger().focus();
++    expect(document.activeElement).toBe(trigger());
+     await act(async () => pressEscape(trigger()));
+-    await flushEffects();
++    await flushCloseFocus();
+     expect(panel()).toBeNull();
+     expect(document.activeElement).toBe(trigger());
+   });
+@@ -114,7 +124,7 @@ describe("ModelCompatPopover — Escape and focus return (#18070)", () => {
+       outside.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+       outside.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+     });
+-    await flushEffects();
++    await flushCloseFocus();
+     expect(panel()).toBeNull();
+     expect(document.activeElement).toBe(outside);
+   });

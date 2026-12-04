@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 952,
-    "patches": 738,
-    "new": 208,
+    "total": 958,
+    "patches": 743,
+    "new": 209,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 814,
+    "needsReview": 820,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -1985,6 +1985,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/kit-empty-skeleton-18070.test.tsx",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__app__(dashboard)__dashboard__providers__[id]__components____tests____modelCompatPopover-escape-focus-18070.test.tsx.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/modelCompatPopover-escape-focus-18070.test.tsx",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4641,10 +4649,34 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__integration__memory-reindex.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/integration/memory-reindex.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__integration__modelsDevSync.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/integration/modelsDevSync.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__integration__traffic-inspector-internal-ingest.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/integration/traffic-inspector-internal-ingest.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__integration__v1-models-swr-response-flush-8728.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/integration/v1-models-swr-response-flush-8728.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5525,6 +5557,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/ocr-embedding-cost-tracking.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__pack-artifact-policy.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/pack-artifact-policy.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -6555,6 +6595,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "src/sse/services/googleAccountVerification.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/fixtures/modelsDevCatalog.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/fixtures/modelsDevCatalog.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

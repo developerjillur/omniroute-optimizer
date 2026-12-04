@@ -1,0 +1,67 @@
+diff --git a/tests/integration/memory-reindex.test.ts b/tests/integration/memory-reindex.test.ts
+index 199416bfc80099199b7383aa7c5b61411b2f3f3f..443ca92409eb1bba5367d6ed60e289bc1fc8773e 100644
+--- a/tests/integration/memory-reindex.test.ts
++++ b/tests/integration/memory-reindex.test.ts
+@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
+ import fs from "node:fs";
+ import os from "node:os";
+ import path from "node:path";
++import { MemoryType } from "../../src/lib/memory/types.ts";
+ import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
+
+ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-reindex-"));
+@@ -23,6 +24,7 @@ const core = await import("../../src/lib/db/core.ts");
+ const { updateSettings } = await import("@/lib/db/settings");
+ const localDb = { updateSettings };
+ const memoryStore = await import("../../src/lib/memory/store.ts");
++const { getMemoryReindexQueue } = await import("../../src/lib/db/memoryVec.ts");
+
+ const reindexRoute = await import("../../src/app/api/memory/reindex/route.ts");
+ const { POST } = reindexRoute;
+@@ -42,13 +44,13 @@ async function makeAuthPostRequest(body: unknown) {
+   });
+ }
+
+-async function seedMemory(apiKeyId = "api-key-1") {
++async function seedMemory(key: string) {
+   return memoryStore.createMemory({
+     content: "Memory needing reindex",
+-    key: `key-${Date.now()}`,
+-    type: "factual" as any,
++    key,
++    type: MemoryType.FACTUAL,
+     sessionId: "",
+-    apiKeyId,
++    apiKeyId: "api-key-1",
+     metadata: {},
+     expiresAt: null,
+   });
+@@ -80,9 +82,10 @@ test("POST /api/memory/reindex — without force: returns {started:true, pending
+ });
+
+ test("POST /api/memory/reindex — force=true marks all memories needs_reindex=1", async () => {
+-  // Seed some memories first
+-  await seedMemory("api-key-1");
+-  await seedMemory("api-key-1");
++  const first = await seedMemory("memory-a");
++  const second = await seedMemory("memory-b");
++  assert.notEqual(first.id, second.id);
++  assert.deepEqual(getMemoryReindexQueue(2), []);
+
+   const req = await makeAuthPostRequest({ force: true });
+   const res = await POST(req);
+@@ -90,9 +93,11 @@ test("POST /api/memory/reindex — force=true marks all memories needs_reindex=1
+   assert.strictEqual(res.status, 200);
+   const body = await res.json();
+   assert.strictEqual(body.started, true, "should report started: true");
+-  assert.strictEqual(typeof body.pending, "number", "pending should be a number");
+-  // After force=true, pending should be >= 2 (the seeded memories)
+-  assert.ok(body.pending >= 2, `pending should be >= 2 after force: got ${body.pending}`);
++  assert.strictEqual(body.pending, 2);
++  assert.deepEqual(
++    getMemoryReindexQueue(2).map((memory) => memory.id).sort(),
++    [first.id, second.id].sort()
++  );
+ });
+
+ test("POST /api/memory/reindex — 401 without auth when requireLogin=true", async () => {

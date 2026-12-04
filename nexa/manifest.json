@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 897,
-    "patches": 686,
-    "new": 205,
+    "total": 909,
+    "patches": 697,
+    "new": 206,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 759,
+    "needsReview": 771,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -1178,6 +1178,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/open-sse__services__targetRequestSanitizer.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/services/targetRequestSanitizer.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/open-sse__services__thinkingBudget.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -2202,6 +2210,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__app__api__db-backups__exportAll__route.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/api/db-backups/exportAll/route.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__app__api__internal__codex-responses-ws__route.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -2713,6 +2729,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/app/api/v1/models/catalogCache.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__app__api__v1__models__catalogPricing.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/api/v1/models/catalogPricing.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4654,6 +4678,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__authz__client-api-policy-fallback.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/authz/client-api-policy-fallback.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__auto-update.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -4702,6 +4734,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__catalog-openrouter-pricing.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/catalog-openrouter-pricing.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__catalog-updates-v3x.test.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -4714,6 +4754,14 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "tests/unit/cc-compatible-provider.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__cch-signs-billing-header-only.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/cch-signs-billing-header-only.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4862,6 +4910,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__cli-untrusted-cwd-env.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/cli-untrusted-cwd-env.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__cloud-sync.test.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -4882,6 +4938,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/codex-dedicated-image-response-start-timeout.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__codex-discovered-reasoning.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/codex-discovered-reasoning.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4914,6 +4978,14 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "tests/unit/combo-strategies.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__combo__quota-weighted-pace.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/combo/quota-weighted-pace.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4986,6 +5058,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/db-migration-version-uniqueness.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__db-migrationrunner-constants-split.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/db-migrationrunner-constants-split.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5178,6 +5258,14 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "tests/unit/model-family-fallback-notation.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__model-test-audio-speech.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/model-test-audio-speech.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -6120,6 +6208,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "src/sse/services/googleAccountVerification.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/fixtures/native-upgrade/pinned-schema-blobs.json.gz",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/fixtures/native-upgrade/pinned-schema-blobs.json.gz",
       "conflictRisk": "none",
       "upstreamPR": null
     },

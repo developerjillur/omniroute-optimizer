@@ -1,0 +1,41 @@
+diff --git a/src/app/api/v1/models/catalogPricing.ts b/src/app/api/v1/models/catalogPricing.ts
+index 55e7576c1a215040aa3eadfbd36aafc57252845e..98816345ab9b93e4dc75060d6fd4ec3d3cf862e3 100644
+--- a/src/app/api/v1/models/catalogPricing.ts
++++ b/src/app/api/v1/models/catalogPricing.ts
+@@ -25,7 +25,7 @@
+  */
+
+ import { getCachedPricing } from "@/lib/db/readCache";
+-import { findModelPricing, findProviderPricing } from "@/lib/db/settings/pricing";
++import { findPricingRow, getProviderPricingTables } from "@/lib/db/settings/pricing";
+ import { getPricingLookupModels } from "@/lib/usage/costCalculator";
+ import { isCreditMeteredProvider } from "@/lib/usage/creditMeteredProviders";
+ import { isCatalogFreeModel } from "@/shared/utils/freeModels";
+@@ -140,7 +140,7 @@ function findIndexed<T>(obj: Record<string, T> | undefined | null, key: string):
+ export function createPricingRowLookup(
+   table: PricingTable
+ ): (provider: string, model: string) => PricingRow | null {
+-  const providers = new Map<string, Record<string, PricingRow> | null>();
++  const providers = new Map<string, Record<string, PricingRow>[]>();
+   const rows = new Map<string, PricingRow | null>();
+   return (provider, model) => {
+     const memoKey = `${provider}\u0000${model}`;
+@@ -149,16 +149,10 @@ export function createPricingRowLookup(
+     const providerKey = provider.toLowerCase();
+     let providerPricing = providers.get(providerKey);
+     if (providerPricing === undefined) {
+-      providerPricing = findProviderPricing(table, provider, findIndexed);
++      providerPricing = getProviderPricingTables(table, provider, findIndexed);
+       providers.set(providerKey, providerPricing);
+     }
+-    let row: PricingRow | null = null;
+-    if (providerPricing) {
+-      for (const key of getPricingLookupModels(provider, model)) {
+-        row = findModelPricing(providerPricing, key, findIndexed);
+-        if (row) break;
+-      }
+-    }
++    const row = findPricingRow(providerPricing, getPricingLookupModels(provider, model), findIndexed);
+     rows.set(memoKey, row);
+     return row;
+   };

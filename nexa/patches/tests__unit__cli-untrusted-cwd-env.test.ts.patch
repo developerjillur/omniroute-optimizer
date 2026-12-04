@@ -1,0 +1,33 @@
+diff --git a/tests/unit/cli-untrusted-cwd-env.test.ts b/tests/unit/cli-untrusted-cwd-env.test.ts
+index fb4b07630ef2b1697196879b006ad49b3c27d603..dbbb911bb15807abd55e0b173430740b283a4dd4 100644
+--- a/tests/unit/cli-untrusted-cwd-env.test.ts
++++ b/tests/unit/cli-untrusted-cwd-env.test.ts
+@@ -219,10 +219,25 @@ function makeServePackage(tmp: string) {
+   const pkg = path.join(tmp, "pkg");
+   fs.mkdirSync(path.join(pkg, "dist"), { recursive: true });
+   fs.cpSync(path.join(ROOT, "bin"), path.join(pkg, "bin"), { recursive: true });
+-  for (const entry of fs.readdirSync(ROOT)) {
+-    if (["bin", "dist", "app", ".git", ".env"].includes(entry)) continue;
+-    fs.symlinkSync(path.join(ROOT, entry), path.join(pkg, entry));
++  const deps = path.join(pkg, "node_modules");
++  fs.mkdirSync(deps);
++  fs.cpSync(path.join(ROOT, "node_modules", "picomatch"), path.join(deps, "picomatch"), {
++    recursive: true,
++    dereference: true,
++  });
++  const manifestPath = path.join(ROOT, "package.json");
++  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
++  for (const name of Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies })) {
++    const installed = path.join(ROOT, "node_modules", name);
++    if (name === "picomatch" || !fs.existsSync(installed)) continue;
++    const dest = path.join(deps, name);
++    fs.mkdirSync(path.dirname(dest), { recursive: true });
++    fs.symlinkSync(installed, dest, "junction");
++  }
++  for (const entry of ["src", "open-sse", "scripts", "config"]) {
++    fs.symlinkSync(path.join(ROOT, entry), path.join(pkg, entry), "junction");
+   }
++  fs.copyFileSync(manifestPath, path.join(pkg, "package.json"));
+   fs.writeFileSync(
+     path.join(pkg, "dist", "server.js"),
+     [

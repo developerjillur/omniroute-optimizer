@@ -1,0 +1,30 @@
+diff --git a/tests/unit/codex-discovered-reasoning.test.ts b/tests/unit/codex-discovered-reasoning.test.ts
+index 00043fb8142320352a9383d7eccd9e846f189cdd..81244688f82225ad75a17412c1eaa860bc5cd26f 100644
+--- a/tests/unit/codex-discovered-reasoning.test.ts
++++ b/tests/unit/codex-discovered-reasoning.test.ts
+@@ -155,6 +155,25 @@ test("future base default and explicit max are forwarded without xhigh clamping"
+   assert.equal((await capture(modelId, { reasoning_effort: "ultra" })).reasoning.effort, "ultra");
+ });
+
++test("Codex native effort metadata is scoped to the wire model and upstream rejections win", async (t) => {
++  const { sanitizeReasoningEffortForProvider } =
++    await import("../../open-sse/executors/base/reasoningEffort.ts");
++  const { recordLearnedReasoningEffort, __test_resetLearnedReasoningEffortCaps } =
++    await import("../../open-sse/services/learnedReasoningEffortCaps.ts");
++  const wire = { model: modelId, reasoning: { effort: "max" } };
++  const sanitize = (catalogModel: string, tiers: string[]) =>
++    sanitizeReasoningEffortForProvider(wire, "codex", modelId, undefined, {
++      model: catalogModel, supportedThinkingEfforts: tiers,
++    });
++  const expected = (effort: string) => ({ ...wire, reasoning: { effort } });
++  assert.deepEqual(sanitize(modelId, ["high", "max"]), expected("max"));
++  assert.deepEqual(sanitize("another-model", ["high", "max"]), expected("xhigh"));
++  assert.deepEqual(sanitize(modelId, ["high", "xhigh"]), expected("xhigh"));
++  t.after(__test_resetLearnedReasoningEffortCaps);
++  recordLearnedReasoningEffort("codex", modelId, ["high"]);
++  assert.deepEqual(sanitize(modelId, ["high", "max"]), expected("high"));
++});
++
+ test("exact discovered ids ending in max or high remain literal upstream model ids", async () => {
+   await sync();
+   for (const id of ["future-codex-max", "future-codex-high"]) {

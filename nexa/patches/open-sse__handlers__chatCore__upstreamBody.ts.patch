@@ -1,5 +1,5 @@
 diff --git a/open-sse/handlers/chatCore/upstreamBody.ts b/open-sse/handlers/chatCore/upstreamBody.ts
-index b1a86a8e0d3eb6c5e1b218ae82370ab7c4212b30..23fa3645ba4805f5678f2e453a5a67fd2ba95a5c 100644
+index b1a86a8e0d3eb6c5e1b218ae82370ab7c4212b30..a40d067984067e7564bf96bb6fdd5b2243d05f92 100644
 --- a/open-sse/handlers/chatCore/upstreamBody.ts
 +++ b/open-sse/handlers/chatCore/upstreamBody.ts
 @@ -9,6 +9,12 @@ import {
@@ -23,7 +23,7 @@ index b1a86a8e0d3eb6c5e1b218ae82370ab7c4212b30..23fa3645ba4805f5678f2e453a5a67fd
 +  if (provider === "nvidia" || provider === "xai") return true;
    return isOpenCodeLane(provider) && connectionCacheOverride?.supportsPromptCaching !== true;
  }
- 
+
 @@ -425,10 +431,10 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
      });
    }
@@ -37,7 +37,15 @@ index b1a86a8e0d3eb6c5e1b218ae82370ab7c4212b30..23fa3645ba4805f5678f2e453a5a67fd
    );
    if (strippedParams.length > 0) {
      log?.warn?.(
-@@ -520,28 +526,37 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
+@@ -500,6 +506,7 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
+     provider,
+     model: finalWireModel,
+     log,
++    codexThinkingMetadata: credentials?.providerSpecificData?._omnirouteCodexThinking,
+   });
+   if (reasoningControlResult.requiresNativeOff) {
+     const nativeKwargs =
+@@ -520,28 +527,37 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
    // After the sanitizers, which read `reasoning.effort`, and after payload rules can add it.
    bodyToSend = foldReasoningForOpenAIChat(bodyToSend, provider, targetFormat);
    bodyToSend = defaultImageDetail(bodyToSend, isOpencodeClient);
@@ -95,10 +103,10 @@ index b1a86a8e0d3eb6c5e1b218ae82370ab7c4212b30..23fa3645ba4805f5678f2e453a5a67fd
    const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
    bodyToSend = await injectPromptCacheKey(
      bodyToSend,
-@@ -550,5 +565,14 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
+@@ -550,5 +566,14 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
      connectionCacheOverride
    );
- 
+
 +  // Parameter filters and target sanitation must not change the native
 +  // Thread contract before the executor captures it.
 +  if (preserveNativeTools && isNativeClaudeThreadRequest(opts.rawBody)) {

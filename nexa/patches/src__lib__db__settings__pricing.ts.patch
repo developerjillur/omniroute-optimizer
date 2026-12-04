@@ -1,5 +1,5 @@
 diff --git a/src/lib/db/settings/pricing.ts b/src/lib/db/settings/pricing.ts
-index 4845d6385b8e8ac91c36a6f7eede9c741f37b3c3..a4daa708403e554e29c4ea6e57fdaba0ba8195f8 100644
+index 4845d6385b8e8ac91c36a6f7eede9c741f37b3c3..2fb57482c18096c4bee5d899aa84eb449e321826 100644
 --- a/src/lib/db/settings/pricing.ts
 +++ b/src/lib/db/settings/pricing.ts
 @@ -9,6 +9,7 @@ import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.
@@ -7,13 +7,13 @@ index 4845d6385b8e8ac91c36a6f7eede9c741f37b3c3..a4daa708403e554e29c4ea6e57fdaba0
  import { remapHistoricalLitellmRows } from "@/lib/litellmProviderMap";
  import { type JsonRecord, toRecord } from "./shared";
 +import { ANTIGRAVITY_GEMINI_4_PRICING } from "@/shared/constants/pricing/oauth-subscriptions";
- 
+
  type PricingModels = Record<string, JsonRecord>;
  type PricingByProvider = Record<string, PricingModels>;
 @@ -26,6 +27,25 @@ async function touchPricing(): Promise<void> {
    }
  }
- 
+
 +// Historical rows may spell these new default model IDs differently. Merge the
 +// same key at every layer so adding its lowercase default cannot shadow an override.
 +function pricingModelKey(provider: string, model: string): string {
@@ -38,7 +38,7 @@ index 4845d6385b8e8ac91c36a6f7eede9c741f37b3c3..a4daa708403e554e29c4ea6e57fdaba0
    namespace: string
 @@ -40,7 +60,8 @@ function readPricingNamespace(
      if (!key || rawValue === null) continue;
- 
+
      try {
 -      pricing[key] = toRecord(JSON.parse(rawValue)) as PricingModels;
 +      const models = toRecord(JSON.parse(rawValue)) as PricingModels;
@@ -46,38 +46,107 @@ index 4845d6385b8e8ac91c36a6f7eede9c741f37b3c3..a4daa708403e554e29c4ea6e57fdaba0
      } catch {
        // Corrupted data — skip silently, fallback to lower layers
      }
-@@ -204,8 +225,27 @@ export function findModelPricing(
- 
- export async function getPricingForModel(provider: string, model: string) {
+@@ -150,42 +171,37 @@ function findKeyInsensitive<T>(obj: Record<string, T> | undefined | null, key: s
+   return undefined;
+ }
+
+-/**
+- * Provider half of {@link getPricingForModel}: the provider's model table in a merged
+- * pricing table, matched by id, alias, reverse alias, then without a `-cn` suffix.
+- * Pure, so the `/v1/models` catalog can resolve prices with the same rules from one
+- * in-memory table (`find` lets it pass an indexed finder with identical semantics).
+- */
+-export function findProviderPricing(
++/** Provider namespaces in lookup order. A regional base is only used for a missing region. */
++export function getProviderPricingTables(
+   pricing: PricingByProvider,
+   provider: string,
+   find: PricingKeyFinder = findKeyInsensitive
+-): PricingModels | null {
+-  const pLower = (provider || "").toLowerCase();
+-  let providerPricing = find<PricingModels>(pricing, pLower);
+-
+-  if (!providerPricing) {
+-    const alias = find<string>(PROVIDER_ID_TO_ALIAS, pLower);
+-    if (alias) providerPricing = find(pricing, alias);
++): PricingModels[] {
++  const name = (provider || "").toLowerCase();
++  const namespaces = new Set([name]);
++  const alias = find<string>(PROVIDER_ID_TO_ALIAS, name);
++  if (alias) namespaces.add(alias);
++  for (const [id, mappedAlias] of Object.entries(PROVIDER_ID_TO_ALIAS)) {
++    if (typeof mappedAlias === "string" && mappedAlias.toLowerCase() === name) namespaces.add(id);
+   }
+-
+-  if (!providerPricing) {
+-    for (const [id, mappedAlias] of Object.entries(PROVIDER_ID_TO_ALIAS)) {
+-      if (typeof mappedAlias === "string" && mappedAlias.toLowerCase() === pLower) {
+-        providerPricing = find(pricing, id);
+-        if (providerPricing) break;
+-      }
+-    }
++  const tables: PricingModels[] = [];
++  for (const namespace of namespaces) {
++    const table = find<PricingModels>(pricing, namespace);
++    if (table) tables.push(table);
+   }
+-
+-  if (!providerPricing) {
+-    const np = pLower.replace(/-cn$/, "");
+-    if (np && np !== pLower) {
+-      providerPricing = find(pricing, np);
+-    }
++  if (tables.length === 0 && name.endsWith("-cn")) {
++    const regionalBase = find<PricingModels>(pricing, name.slice(0, -3));
++    if (regionalBase) tables.push(regionalBase);
+   }
++  return tables;
++}
+
+-  return providerPricing || null;
++export function findProviderPricing(
++  pricing: PricingByProvider,
++  provider: string,
++  find: PricingKeyFinder = findKeyInsensitive
++): PricingModels | null {
++  return getProviderPricingTables(pricing, provider, find)[0] ?? null;
+ }
+
+ /** Model half of {@link getPricingForModel}: exact id, then dots replaced by hyphens. */
+@@ -202,10 +218,28 @@ export function findModelPricing(
+   );
+ }
+
+-export async function getPricingForModel(provider: string, model: string) {
++/** Try every accepted model spelling in the requested namespace before alias defaults. */
++export function findPricingRow(
++  tables: readonly PricingModels[],
++  models: readonly string[],
++  find: PricingKeyFinder = findKeyInsensitive
++): JsonRecord | null {
++  for (const table of tables) {
++    for (const model of models) {
++      const row = findModelPricing(table, model, find);
++      if (row) return row;
++    }
++  }
++  return null;
++}
++
++export async function getPricingForModel(
++  provider: string,
++  model: string,
++  fallbackModels: readonly string[] = []
++) {
    const pricing = (await getCachedPricing()) as PricingByProvider;
 -  const providerPricing = findProviderPricing(pricing, provider);
 -  return providerPricing ? findModelPricing(providerPricing, model) : null;
-+  const pLower = (provider || "").toLowerCase();
-+  const namespaces = new Set([pLower]);
-+  const alias = findKeyInsensitive<string>(PROVIDER_ID_TO_ALIAS, pLower);
-+  if (alias) namespaces.add(alias);
-+  for (const [id, mappedAlias] of Object.entries(PROVIDER_ID_TO_ALIAS)) {
-+    if (typeof mappedAlias === "string" && mappedAlias.toLowerCase() === pLower) namespaces.add(id);
-+  }
-+  let matchedNamespace = false;
-+  for (const namespace of namespaces) {
-+    const prices = findKeyInsensitive<PricingModels>(pricing, namespace);
-+    if (!prices) continue;
-+    matchedNamespace = true;
-+    const match = findModelPricing(prices, model);
-+    if (match) return match;
-+  }
-+  if (!matchedNamespace) {
-+    const regionalBase = pLower.replace(/-cn$/, "");
-+    const prices = regionalBase !== pLower ? findKeyInsensitive<PricingModels>(pricing, regionalBase) : null;
-+    if (prices) return findModelPricing(prices, model);
-+  }
-+  return null;
++  return findPricingRow(getProviderPricingTables(pricing, provider), [model, ...fallbackModels]);
  }
- 
+
  export async function updatePricing(pricingData: PricingByProvider) {
-@@ -226,7 +266,13 @@ export async function updatePricing(pricingData: PricingByProvider) {
- 
+@@ -226,7 +260,13 @@ export async function updatePricing(pricingData: PricingByProvider) {
+
    const tx = db.transaction(() => {
      for (const [provider, models] of Object.entries(pricingData)) {
 -      insert.run(provider, JSON.stringify({ ...(existing[provider] || {}), ...models }));
@@ -91,7 +160,7 @@ index 4845d6385b8e8ac91c36a6f7eede9c741f37b3c3..a4daa708403e554e29c4ea6e57fdaba0
      }
    });
    tx();
-@@ -255,7 +301,10 @@ export async function resetPricing(provider: string, model?: string) {
+@@ -255,7 +295,10 @@ export async function resetPricing(provider: string, model?: string) {
        const rowRecord = toRecord(row);
        const value = typeof rowRecord.value === "string" ? rowRecord.value : "{}";
        const models = toRecord(JSON.parse(value));

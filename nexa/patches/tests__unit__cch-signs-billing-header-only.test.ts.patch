@@ -1,0 +1,34 @@
+diff --git a/tests/unit/cch-signs-billing-header-only.test.ts b/tests/unit/cch-signs-billing-header-only.test.ts
+index e83e52d3710b0359c7eeb7f3160d09ccbed78445..c034b1918ce3d561672335650508746443471dc5 100644
+--- a/tests/unit/cch-signs-billing-header-only.test.ts
++++ b/tests/unit/cch-signs-billing-header-only.test.ts
+@@ -1,6 +1,6 @@
+ /**
+- * CCH signing must only touch the `cch=00000;` placeholder inside the
+- * billing-header block, never user text that merely looks like `cch=xxxxx;`.
++ * Processing the accounting field must preserve an already-signed body and
++ * user text that merely looks like `cch=xxxxx;`.
+  *
+  * The billing header is injected as system block[0]
+  * (`x-anthropic-billing-header: cc_version=…; cc_entrypoint=…; cch=00000;`).
+@@ -75,7 +75,7 @@ describe("signRequestBody anchors on the billing header", () => {
+
+   it("does not reach past an already-signed billing header into later user text", async () => {
+     const body =
+-      '{"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.280.1e2; cc_entrypoint=cli; cch=a3ae1;"}],' +
++      '{"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.280.1e2; cc_entrypoint=cli; cch=00f3f;"}],' +
+       '"messages":[{"role":"user","content":"quote: cch=00000; end"}]}';
+     const signed = await signRequestBody(body);
+     assert.equal(signed, body, "the placeholder search must stay inside the billing header value");
+@@ -88,9 +88,9 @@ describe("signRequestBody anchors on the billing header", () => {
+     assert.equal(signed, body, "no billing header means nothing to sign");
+   });
+
+-  it("returns the body unchanged when the billing header has no placeholder", async () => {
++  it("preserves the exact bytes of an already-signed header-only body", async () => {
+     const body =
+-      '{"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.280.1e2; cc_entrypoint=cli; cch=a3ae1;"}]}';
++      '{"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.280.1e2; cc_entrypoint=cli; cch=f5a35;"}]}';
+     const signed = await signRequestBody(body);
+     assert.equal(signed, body, "an already-signed header must pass through");
+   });

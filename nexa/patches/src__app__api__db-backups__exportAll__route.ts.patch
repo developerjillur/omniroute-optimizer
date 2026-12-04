@@ -1,0 +1,39 @@
+diff --git a/src/app/api/db-backups/exportAll/route.ts b/src/app/api/db-backups/exportAll/route.ts
+index e489c4c3901fa9d597ed4f4b5abb863185b01786..406514256065ee40248c7e223caf7fa7af9fa7c4 100644
+--- a/src/app/api/db-backups/exportAll/route.ts
++++ b/src/app/api/db-backups/exportAll/route.ts
+@@ -95,9 +95,11 @@ function streamArchive(
+   headers: Record<string, string>
+ ): Response {
+   const archiveStream = createReadStream(tarPath);
++  const abort = () => archiveStream.destroy();
+   // `close` fires only after the descriptor is released, so the directory is
+   // removed from here alone: Windows can refuse to remove a file still open.
+   archiveStream.once("close", () => {
++    request.signal.removeEventListener("abort", abort);
+     try {
+       fs.rmSync(workDir, { recursive: true, force: true });
+     } catch {
+@@ -105,16 +107,15 @@ function streamArchive(
+     }
+   });
+
+-  // A client that left during the backup or tar has already fired `abort`, and
+-  // Next drops such a response without reading or cancelling its body.
+-  const abort = () => archiveStream.destroy();
+-  if (request.signal.aborted) abort();
+-  else request.signal.addEventListener("abort", abort, { once: true });
+-
+-  return new Response(Readable.toWeb(archiveStream) as ReadableStream<Uint8Array>, {
++  // Build the Response before destroying an already-aborted stream. Fetch rejects
++  // a disturbed body, and the archive descriptor must stay owned by the close handler.
++  const response = new Response(Readable.toWeb(archiveStream) as ReadableStream<Uint8Array>, {
+     status: 200,
+     headers,
+   });
++  if (request.signal.aborted) abort();
++  else request.signal.addEventListener("abort", abort, { once: true });
++  return response;
+ }
+
+ async function buildFullExportResponse(request: NextRequest): Promise<Response> {

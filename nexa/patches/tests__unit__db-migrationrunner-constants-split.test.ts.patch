@@ -1,0 +1,18 @@
+diff --git a/tests/unit/db-migrationrunner-constants-split.test.ts b/tests/unit/db-migrationrunner-constants-split.test.ts
+index f112492866bde7265fd3e69e22a7df3dad76f7b6..e065285461a6f62bed90ea762d034e1421851fca 100644
+--- a/tests/unit/db-migrationrunner-constants-split.test.ts
++++ b/tests/unit/db-migrationrunner-constants-split.test.ts
+@@ -29,10 +29,12 @@ import {
+ // ── small tables — full snapshot ─────────────────────────────────────────────
+
+ describe("migrationRunner/constants — exact small-table snapshots", () => {
+-  it("LEGACY_VERSION_SLOT_MIGRATIONS is the 16-entry list, in order", () => {
++  it("LEGACY_VERSION_SLOT_MIGRATIONS is the name-locked legacy slots in reconciliation order", () => {
+     assert.deepEqual(
+       LEGACY_VERSION_SLOT_MIGRATIONS.map((m) => `${m.version}:${m.name}`),
+       [
++        "197:native_claude_cache_details",
++        "198:usage_history_cache_ttl",
+         "028:evals_tables",
+         "029:webhooks_templates",
+         "030:mcp_scopes_api_keys",

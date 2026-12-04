@@ -1,0 +1,33 @@
+diff --git a/tests/unit/combo/quota-weighted-pace.test.ts b/tests/unit/combo/quota-weighted-pace.test.ts
+index 8137b4643cdeea4ead7bed34577eada4f8f24a14..617a983724d4b82d4ce83cca5cc23e8303000a72 100644
+--- a/tests/unit/combo/quota-weighted-pace.test.ts
++++ b/tests/unit/combo/quota-weighted-pace.test.ts
+@@ -211,12 +211,15 @@ test("pace review regression: invalid canonical reset cannot shadow a finite wee
+ });
+
+ test("pace review regression: normalized same-family model windows select the right account", async () => {
+-  const context = { provider: "antigravity", requestedModel: "gemini-3-flash" };
++  // No exact window for this Flash model: both Flash siblings contribute, Pro and Argon do not.
++  const context = { provider: "antigravity", requestedModel: "gemini-3.8-flash" };
+   const quota = convertUsageToQuotaInfo(
+     {
+       quotas: {
+         "gemini-3-flash": { remainingPercentage: 50, resetAt: resetAt(12) },
+-        "gemini-3-pro": { remainingPercentage: 80, resetAt: resetAt(120) },
++        "gemini-3.7-flash": { remainingPercentage: 80, resetAt: resetAt(120) },
++        "gemini-3-pro": { remainingPercentage: 1, resetAt: resetAt(500) },
++        gemini_4_argon_weekly: { remainingPercentage: 1, resetAt: resetAt(700) },
+         "claude-sonnet-5": { remainingPercentage: 1, resetAt: resetAt(1000) },
+       },
+     },
+@@ -228,8 +231,8 @@ test("pace review regression: normalized same-family model windows select the ri
+   );
+   assert.ok(quota && peer);
+   assert.equal(quota.window5h?.resetAt, resetAt(12));
+-  assert.deepEqual(Object.keys(quota.windows!), ["gemini-3-flash", "gemini-3-pro"]);
+-  const targets = await seedTargets([quota, peer], "antigravity", "gemini-3-flash");
++  assert.deepEqual(Object.keys(quota.windows!), ["gemini-3-flash", "gemini-3.7-flash"]);
++  const targets = await seedTargets([quota, peer], context.provider, context.requestedModel);
+   // The collapsed collector gives the first account 2/3 of the draw; its actual
+   // outer-window pace is lower than the peer's, so RNG 0.5 must pick the peer.
+   assertOrder(await draw(targets, { quotaWeightedScoring: "pace" }, 0.5), [targets[1], targets[0]]);

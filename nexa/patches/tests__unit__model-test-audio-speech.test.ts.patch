@@ -1,0 +1,99 @@
+diff --git a/tests/unit/model-test-audio-speech.test.ts b/tests/unit/model-test-audio-speech.test.ts
+index 8a52c39954afc9e356e409599f7310ca7b286465..f6adcbcbe707a663acd21f22d7741aa73ab18ce5 100644
+--- a/tests/unit/model-test-audio-speech.test.ts
++++ b/tests/unit/model-test-audio-speech.test.ts
+@@ -68,42 +68,62 @@ test("speech probe accepts nonempty audio but rejects empty or non-audio respons
+   }
+ });
+
+-test("speech model tests dispatch to speech handler and consume returned audio", async () => {
+-  await providers.createProviderNode({
+-    id: "openai-compatible-speech-probe",
+-    type: "openai-compatible",
+-    name: "Speech probe",
+-    prefix: "speechprobe",
+-    apiType: "audio-speech",
+-    baseUrl: "http://127.0.0.1:19876/v1",
+-  });
+-  const connection = await providers.createProviderConnection({
+-    provider: "openai-compatible-speech-probe",
+-    authType: "apikey",
+-    name: "Speech test",
+-    apiKey: "test-only-not-a-real-key",
+-    isActive: true,
+-    testStatus: "active",
+-  });
+-  const originalFetch = globalThis.fetch;
+-  const requests: { url: string; body: Record<string, unknown> }[] = [];
+-  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+-    requests.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+-    return new Response(new Uint8Array([1, 2, 3]), { headers: { "Content-Type": "audio/mpeg" } });
+-  }) as typeof fetch;
+-  try {
++for (const scenario of [
++  { prefix: "speechprobe", host: "fixture-speech.internal", usesCredential: true },
++  { prefix: "keylessprobe", host: "127.0.0.1", usesCredential: false },
++]) {
++  test(`speech probe reports its pinned connection only when ${scenario.prefix} uses that credential`, async (t) => {
++    const providerId = `openai-compatible-${scenario.prefix}`;
++    const localHosts = process.env.OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS;
++    process.env.OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS = "fixture-speech.internal";
++    t.after(() => {
++      if (localHosts === undefined) delete process.env.OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS;
++      else process.env.OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS = localHosts;
++    });
++    await providers.createProviderNode({
++      id: providerId,
++      type: "openai-compatible",
++      name: "Speech probe",
++      prefix: scenario.prefix,
++      apiType: "audio-speech",
++      baseUrl: `http://${scenario.host}:19876/v1`,
++    });
++    const apiKey = "fixture-speech-connection";
++    const connection = await providers.createProviderConnection({
++      provider: providerId,
++      authType: "apikey",
++      name: "Speech test",
++      apiKey,
++      isActive: true,
++      testStatus: "active",
++    });
++    const requests: Array<{ url: string; body: Record<string, unknown>; auth: string | null }> = [];
++    t.mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
++      requests.push({
++        url: String(input),
++        body: JSON.parse(String(init?.body)),
++        auth: new Headers(init?.headers).get("authorization"),
++      });
++      return new Response(new Uint8Array([1, 2, 3]), { headers: { "Content-Type": "audio/mpeg" } });
++    });
+     const result = await runSingleModelTest({
+-      providerId: "openai-compatible-speech-probe",
+-      modelId: "speechprobe/opaque-voice",
++      providerId,
++      modelId: `${scenario.prefix}/opaque-voice`,
+       connectionId: connection.id,
+       timeoutMs: 5000,
+     });
+-    assert.equal(result.status, "ok", JSON.stringify(result));
+-    assert.equal(requests.length, 1);
++    assert.equal(requests.length, 1, JSON.stringify(result));
+     assert.match(requests[0].url, /\/audio\/speech$/);
+     assert.equal(requests[0].body.input, "Hi");
+     assert.equal(requests[0].body.messages, undefined);
+-  } finally {
+-    globalThis.fetch = originalFetch;
+-  }
+-});
++    if (scenario.usesCredential) {
++      assert.equal(requests[0].auth, `Bearer ${apiKey}`);
++      assert.equal(result.status, "ok", JSON.stringify(result));
++      assert.equal(result.selectedConnectionId, connection.id);
++    } else {
++      assert.equal(requests[0].auth, null);
++      assert.equal(result.httpStatus, 409);
++      assert.equal(result.status, "error");
++    }
++  });
++}

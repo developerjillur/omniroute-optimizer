@@ -1,0 +1,22 @@
+diff --git a/open-sse/services/targetRequestSanitizer.ts b/open-sse/services/targetRequestSanitizer.ts
+index 11f3b90dcfffbf7596ff33fde8f96b7be2c572c2..a82849869799649af3e8f64d7f2534b5146e58e2 100644
+--- a/open-sse/services/targetRequestSanitizer.ts
++++ b/open-sse/services/targetRequestSanitizer.ts
+@@ -83,6 +83,7 @@ export function sanitizeRequestForResolvedTarget<T extends JsonRecord>(
+     provider: string | null | undefined;
+     model: string;
+     log?: LoggerLike;
++    codexThinkingMetadata?: unknown;
+   }
+ ): T {
+   let next = { ...body } as T;
+@@ -97,7 +98,8 @@ export function sanitizeRequestForResolvedTarget<T extends JsonRecord>(
+     next,
+     options.provider || "",
+     options.model,
+-    options.log
++    options.log,
++    options.codexThinkingMetadata
+   ) as T;
+
+   // Apply operator-configured provider/model filters at the common dispatch

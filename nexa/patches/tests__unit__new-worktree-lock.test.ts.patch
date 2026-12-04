@@ -1,0 +1,80 @@
+diff --git a/tests/unit/new-worktree-lock.test.ts b/tests/unit/new-worktree-lock.test.ts
+index ea205af42cb4f3c1e2baea1817b31b83d0aac41f..a4e298bd6455788003838699c72669dc74548aa4 100644
+--- a/tests/unit/new-worktree-lock.test.ts
++++ b/tests/unit/new-worktree-lock.test.ts
+@@ -6,6 +6,7 @@
+ // Every fixture is a throwaway repository; the real repo is never touched.
+ import { after, test } from "node:test";
+ import assert from "node:assert/strict";
++import { once } from "node:events";
+ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+ import {
+   chmodSync,
+@@ -93,27 +94,40 @@ function runScriptAsync(main: string, branch: string) {
+   });
+ }
+
+-/** Holds `lock` with flock for `seconds`, resolving once the holder has really acquired it. */
+-function holdLock(lock: string, seconds: number): ChildProcess {
+-  const holder = spawn("flock", [lock, "sleep", String(seconds)], { env: ENV });
+-  for (let i = 0; i < 100; i++) {
+-    const probe = spawnSync("flock", ["-n", lock, "true"], { env: ENV });
+-    if (probe.status !== 0) return holder; // contended: the holder owns it now
+-    spawnSync("sleep", ["0.05"]);
+-  }
+-  holder.kill();
+-  assert.fail("lock holder never acquired the lock");
++/** Acquire the same host lock as the script and acknowledge it before the contender starts. */
++async function holdLock(lock: string, seconds?: number) {
++  const holder = spawn(
++    "bash",
++    [
++      "-ec",
++      `if command -v flock >/dev/null 2>&1; then
++         exec 9>"$1"; flock 9
++       else
++         mkdir "$1.d"; trap 'rmdir "$1.d"' EXIT
++       fi
++       echo ready
++       if [ -n "$2" ]; then sleep "$2"; else read -r || true; fi`,
++      "fixture-lock",
++      lock,
++      seconds === undefined ? "" : String(seconds),
++    ],
++    { env: ENV }
++  );
++  const closed = once(holder, "close");
++  const [ready] = await Promise.race([once(holder.stdout, "data"), closed]);
++  assert.equal(String(ready).trim(), "ready", "fixture holder exited before acquiring the lock");
++  return { holder, closed };
+ }
+
+ function waitFor(child: ChildProcess) {
+   return new Promise<void>((resolve) => child.on("close", () => resolve()));
+ }
+
+-test("waits for a running invocation (flock) instead of racing it", async () => {
++test("waits for a running invocation instead of racing it", async () => {
+   const { main, lock } = makeFixture();
+-  const holder = holdLock(lock, 1.5);
++  const { closed } = await holdLock(lock, 1.5);
+   const r = runScript(main, "fix/waits");
+-  await waitFor(holder);
++  assert.equal((await closed)[0], 0);
+   assert.equal(r.status, 0, `stdout:\n${r.stdout}\nstderr:\n${r.stderr}`);
+   assert.match(r.stderr, WAITING_RE);
+   assert.match(r.stdout, /hooks: ativos/);
+@@ -137,10 +151,10 @@ test("two concurrent invocations both succeed", async () => {
+
+ test("gives up with a clear error when the lock is never released within the wait", async () => {
+   const { main, lock } = makeFixture();
+-  const holder = holdLock(lock, 3);
++  const { holder, closed } = await holdLock(lock);
+   const r = runScript(main, "fix/starved", { NEW_WORKTREE_LOCK_WAIT: "1" });
+-  holder.kill();
+-  await waitFor(holder);
++  holder.stdin.end();
++  assert.equal((await closed)[0], 0);
+   assert.equal(r.status, 1, `stdout:\n${r.stdout}\nstderr:\n${r.stderr}`);
+   assert.match(r.stderr, WAITING_RE);
+   assert.match(r.stderr, /lock/);

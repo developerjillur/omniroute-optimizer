@@ -1,0 +1,19 @@
+diff --git a/tests/unit/tailscaleTunnel.test.ts b/tests/unit/tailscaleTunnel.test.ts
+index 171962702deaa2a1453a3150f719e798b5774e61..5f74f700b6942ebb13f9bf215a84a9c3d37a6cf6 100644
+--- a/tests/unit/tailscaleTunnel.test.ts
++++ b/tests/unit/tailscaleTunnel.test.ts
+@@ -111,6 +111,14 @@ test.after(async () => {
+   await fs.rm(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+ });
+
++test("Tailscale and the native MITM manager share the session password cache", async () => {
++  const cache = await import("@/mitm/passwordCache");
++  cache.setCachedPassword("test-session");
++  assert.equal(mitmManager.getCachedPassword(), "test-session");
++  mitmManager.clearCachedPassword();
++  assert.equal(cache.getCachedPassword(), null);
++});
++
+ test("extractTailscaleAuthUrl and extractTailscaleEnableUrl parse login URLs", () => {
+   assert.equal(
+     tailscaleTunnel.extractTailscaleAuthUrl(

@@ -1,29 +1,26 @@
 diff --git a/open-sse/utils/proxyFetchTransportSupport.ts b/open-sse/utils/proxyFetchTransportSupport.ts
-index 82d9af917a00f92511a15b6fa08f1374da8e5f07..b1ee7f14d07626350acdcb0b365a2c0608b4969d 100644
+index 82d9af917a00f92511a15b6fa08f1374da8e5f07..dcbb02a870f347af361f0086e1ed404b3186d4f2 100644
 --- a/open-sse/utils/proxyFetchTransportSupport.ts
 +++ b/open-sse/utils/proxyFetchTransportSupport.ts
-@@ -2,7 +2,6 @@
- import type { ConnectGuardMode } from "./connectGuardDispatcher.ts";
+@@ -3,5 +3,4 @@ import type { ConnectGuardMode } from "./connectGuardDispatcher.ts";
  import tlsClient, { type TlsFetchOptions } from "./tlsClient.ts";
  import { isUpstreamHttp2Enabled } from "./proxyDispatcher.ts";
 -import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
  export type FetchWithDispatcherOptions = RequestInit & {
    dispatcher?: unknown;
-   connectGuard?: ConnectGuardMode;
-@@ -90,10 +89,8 @@
-   "ECONNREFUSED",
+@@ -91,8 +90,8 @@ const PROXY_UNREACHABLE_ERROR_CODES = new Set([
    "ECONNRESET",
    "ETIMEDOUT",
 -  "ENETUNREACH",
    "EHOSTUNREACH",
-   "EPIPE",
--  "UND_ERR_CONNECT_TIMEOUT",
+-  "EPIPE",
++  "ENETUNREACH",
+   "UND_ERR_CONNECT_TIMEOUT",
++  "EPIPE",
    "UND_ERR_SOCKET",
  ]);
- 
-@@ -247,13 +244,7 @@
- }
- 
+@@ -248,17 +247,13 @@ export function isAmbiguousFailureReplaySafe(
+
  // These connection failures prove no request byte was sent. ETIMEDOUT can happen after a write.
 -const PRE_SEND_ERROR_CODES = new Set([
 -  "ECONNREFUSED",
@@ -32,23 +29,28 @@ index 82d9af917a00f92511a15b6fa08f1374da8e5f07..b1ee7f14d07626350acdcb0b365a2c06
 -  "ENETUNREACH",
 -  "UND_ERR_CONNECT_TIMEOUT",
 -]);
-+const PRE_SEND_ERROR_CODES = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN"]);
- 
++const PRE_SEND_ERROR_CODES = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"]);
+
  function isPreSendConnectionError(error: unknown): boolean {
    let current = error;
-@@ -265,14 +256,13 @@
-   return false;
+   for (let depth = 0; depth < 4 && current && typeof current === "object"; depth++) {
+-    const { code, cause } = current as { code?: unknown; cause?: unknown };
++    const { code, cause, syscall } = current as { code?: unknown; cause?: unknown; syscall?: unknown };
+     if (typeof code === "string" && PRE_SEND_ERROR_CODES.has(code)) return true;
++    // A network-unreachable error can also arrive on an established socket.
++    if (code === "ENETUNREACH" && syscall === "connect") return true;
+     current = cause;
+   }
+@@ -266,5 +261,5 @@ function isPreSendConnectionError(error: unknown): boolean {
  }
- 
+
 -/** Retain the upstream opt-in replay policy across each extracted transport. */
 +/** Generation writes replay only when a failure proves the request was never accepted. */
  export function canResendAfterTransportError(
    input: RequestInfo | URL,
-   options: FetchWithDispatcherOptions,
-   error: unknown
+@@ -273,5 +268,4 @@ export function canResendAfterTransportError(
  ): boolean {
    if (requestHasNonReplayableBody(input, options)) return false;
 -  if (!isRegisteredFeatureFlagEnabled("PROXY_STRICT_POST_REPLAY_ENABLED")) return true;
    return isAmbiguousFailureReplaySafe(input, options) || isPreSendConnectionError(error);
  }
- 

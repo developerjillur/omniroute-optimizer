@@ -1,10 +1,10 @@
 diff --git a/src/lib/db/adapters/nodeSqliteShared.ts b/src/lib/db/adapters/nodeSqliteShared.ts
-index 4a378e8126e08b4a8ad47ea0a54270a9ad4a1156..0ed339e79cb5b1e1d443e1504cd6efc75a4fe7c6 100644
+index 4a378e8126e08b4a8ad47ea0a54270a9ad4a1156..8a3a36b4682fef4308202690ffe33d87b3f8d8f9 100644
 --- a/src/lib/db/adapters/nodeSqliteShared.ts
 +++ b/src/lib/db/adapters/nodeSqliteShared.ts
 @@ -1,4 +1,4 @@
 -import fs from "node:fs";
-+import { backupWithSqliteShell } from "./fileSnapshot.mjs";
++import { backupFileSnapshot } from "./fileSnapshot.mjs";
  import type { PreparedStatement, RunResult, SqliteAdapter } from "./types";
 
  export interface NodeSqliteDatabaseLike {
@@ -28,7 +28,7 @@ index 4a378e8126e08b4a8ad47ea0a54270a9ad4a1156..0ed339e79cb5b1e1d443e1504cd6efc7
          transactionDepth += 1;
          try {
            return runSavepoint(fn, ...args);
-@@ -228,10 +228,12 @@ export function createNodeSqliteAdapterFromDatabase(
+@@ -228,10 +228,11 @@ export function createNodeSqliteAdapterFromDatabase(
          return;
        }
 
@@ -40,8 +40,7 @@ index 4a378e8126e08b4a8ad47ea0a54270a9ad4a1156..0ed339e79cb5b1e1d443e1504cd6efc7
 +        db.prepare("VACUUM INTO ?").run(destination);
 +        return;
 +      }
-+      const journal = db.prepare("PRAGMA journal_mode").get() as { journal_mode?: string } | undefined;
-+      await backupWithSqliteShell(filePath, destination, journal?.journal_mode);
++      await backupFileSnapshot(filePath, destination);
      },
      checkpoint(mode = "TRUNCATE"): void {
        try {

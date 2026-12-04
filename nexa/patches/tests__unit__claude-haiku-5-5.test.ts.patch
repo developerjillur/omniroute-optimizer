@@ -1,0 +1,30 @@
+diff --git a/tests/unit/claude-haiku-5-5.test.ts b/tests/unit/claude-haiku-5-5.test.ts
+index 2c43da9f0bd5402f67b5cca139ee0965142772a3..2183a0b0ac383316ba9e4200731031e194a210e0 100644
+--- a/tests/unit/claude-haiku-5-5.test.ts
++++ b/tests/unit/claude-haiku-5-5.test.ts
+@@ -8,6 +8,7 @@ import {
+   supportsClaudeMaxEffort,
+ } from "../../open-sse/config/providerModels.ts";
+ import { getNextFamilyFallback } from "../../open-sse/services/modelFamilyFallback.ts";
++import { getNextRequestFamilyFallback } from "../../open-sse/services/modelFamilyFallbackPolicy.ts";
+ import { getDefaultPricing } from "../../src/shared/constants/pricing.ts";
+ import { getModelSpec } from "../../src/shared/constants/modelSpecs.ts";
+ import { normalizeClaudeHaikuConstraints } from "../../open-sse/services/claudeHaikuConstraints.ts";
+@@ -99,9 +100,15 @@ test("Claude Haiku 5.5 is registered on first-party and cloud providers", () =>
+     (entry) => entry.id === "anthropic.claude-haiku-5-5"
+   );
+   assert.deepEqual(bedrock?.supportedThinkingEfforts, ["low", "medium", "high", "xhigh", "max"]);
++});
++
++test("native Claude keeps the requested model and Anthropic resolves its registered sibling", async () => {
++  const native = `claude/${MODEL_ID}`;
++  const tried = new Set([native]);
++  assert.equal(getNextFamilyFallback(native, tried), null);
+   assert.equal(
+-    getNextFamilyFallback(`claude/${MODEL_ID}`, new Set()),
+-    "claude/claude-haiku-4-5-20251001"
++    await getNextRequestFamilyFallback(native, tried, "claude", { connectionId: "fixture" }),
++    null
+   );
+   assert.equal(
+     getNextFamilyFallback(`anthropic/${MODEL_ID}`, new Set()),

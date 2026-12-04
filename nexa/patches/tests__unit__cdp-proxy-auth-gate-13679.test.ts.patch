@@ -1,0 +1,131 @@
+diff --git a/tests/unit/cdp-proxy-auth-gate-13679.test.ts b/tests/unit/cdp-proxy-auth-gate-13679.test.ts
+index 13dfa946c684ec2e33d34155e247a439c13aff28..b6661d6e99029e0a2ddda2d8daadeea7e74f61e7 100644
+--- a/tests/unit/cdp-proxy-auth-gate-13679.test.ts
++++ b/tests/unit/cdp-proxy-auth-gate-13679.test.ts
+@@ -10,8 +10,7 @@ const PROXY_SCRIPT = path.resolve(
+   __dirname,
+   "../../docker/chatgpt-web-codex-browser/cdp-proxy.mjs"
+ );
+-const UPSTREAM_PORT = 9222; // upstreamPort in cdp-proxy.mjs
+-const PROXY_PORT = 9223; // listenPort in cdp-proxy.mjs
++const LOOPBACK = "127.0.0.1";
+ const TOKEN = "test-secret-token-13679";
+ const TOKEN_HEADER = "X-Omni-Cdp-Token";
+
+@@ -29,16 +28,19 @@ function waitForListening(server: http.Server): Promise<void> {
+   });
+ }
+
+-function waitForProxyReady(child: ChildProcess): Promise<void> {
++function waitForProxyReady(child: ChildProcess): Promise<number> {
+   return new Promise((resolve, reject) => {
+     const timer = setTimeout(
+       () => reject(new Error("cdp-proxy.mjs did not report ready in time")),
+       5000
+     );
++    let message = "";
+     child.stderr?.on("data", (chunk: Buffer) => {
+-      if (chunk.toString("utf8").includes("listening on")) {
++      message += chunk.toString("utf8");
++      const ready = /listening on 127\.0\.0\.1:(\d+)\r?\n/.exec(message);
++      if (ready) {
+         clearTimeout(timer);
+-        resolve();
++        resolve(Number(ready[1]));
+       }
+     });
+     child.once("error", (err) => {
+@@ -52,7 +54,7 @@ function waitForProxyReady(child: ChildProcess): Promise<void> {
+   });
+ }
+
+-function startUpstream(): Promise<{ server: http.Server; receivedAnyRequest: () => boolean }> {
++async function startUpstream() {
+   let received = false;
+   const server = http.createServer((_req, res) => {
+     received = true;
+@@ -66,47 +68,49 @@ function startUpstream(): Promise<{ server: http.Server; receivedAnyRequest: ()
+     });
+     res.end(body);
+   });
+-  return waitForListening(server.listen(UPSTREAM_PORT, "127.0.0.1")).then(() => ({
+-    server,
+-    receivedAnyRequest: () => received,
+-  }));
++  await waitForListening(server.listen(0, LOOPBACK));
++  const address = server.address();
++  assert.ok(address && typeof address === "object");
++  return { server, port: address.port, receivedAnyRequest: () => received };
+ }
+
+-function startProxy(): ChildProcess {
++function startProxy(upstreamPort: number): ChildProcess {
+   return spawn(process.execPath, [PROXY_SCRIPT], {
+     stdio: ["ignore", "ignore", "pipe"],
+-    env: { ...process.env, CDP_PROXY_TOKEN: TOKEN },
++    env: {
++      ...process.env,
++      CDP_PROXY_TOKEN: TOKEN,
++      CDP_PROXY_LISTEN_HOST: LOOPBACK,
++      CDP_PROXY_LISTEN_PORT: "0",
++      CDP_PROXY_UPSTREAM_PORT: String(upstreamPort),
++    },
+   });
+ }
+
+-function requestProxy(headers: Record<string, string>): Promise<number | null> {
+-  return new Promise((resolve) => {
++function requestProxy(port: number, headers: Record<string, string>): Promise<number | undefined> {
++  return new Promise((resolve, reject) => {
+     const req = http.request(
+-      { host: "127.0.0.1", port: PROXY_PORT, path: "/json/version", method: "GET", headers },
++      { host: LOOPBACK, port, path: "/fixture", method: "GET", headers },
+       (res) => {
+         res.resume();
+-        resolve(res.statusCode ?? null);
++        resolve(res.statusCode);
+       }
+     );
+-    req.on("error", () => resolve(null));
++    req.on("error", reject);
+     req.end();
+   });
+ }
+
+ test("cdp-proxy.mjs must reject a request with no CDP token once CDP_PROXY_TOKEN is set (#13679)", async () => {
+   const upstream = await startUpstream();
+-  const proxy = startProxy();
++  const proxy = startProxy(upstream.port);
+
+   try {
+-    await waitForProxyReady(proxy);
+-    const status = await requestProxy({});
++    const port = await waitForProxyReady(proxy);
++    const status = await requestProxy(port, {});
+
+-    assert.notEqual(
+-      status,
+-      200,
+-      "cdp-proxy.mjs forwarded an unauthenticated request straight through to Chromium's CDP " +
+-        "port even though CDP_PROXY_TOKEN was set — the proxy has no auth gate at all"
+-    );
++    assert.equal(status, 403);
++    assert.equal(await requestProxy(port, { [TOKEN_HEADER]: "incorrect" }), 403);
+     assert.equal(
+       upstream.receivedAnyRequest(),
+       false,
+@@ -120,11 +124,11 @@ test("cdp-proxy.mjs must reject a request with no CDP token once CDP_PROXY_TOKEN
+
+ test("cdp-proxy.mjs forwards the request once the caller presents the configured token (#13679)", async () => {
+   const upstream = await startUpstream();
+-  const proxy = startProxy();
++  const proxy = startProxy(upstream.port);
+
+   try {
+-    await waitForProxyReady(proxy);
+-    const status = await requestProxy({ [TOKEN_HEADER]: TOKEN });
++    const port = await waitForProxyReady(proxy);
++    const status = await requestProxy(port, { [TOKEN_HEADER]: TOKEN });
+
+     assert.equal(
+       status,

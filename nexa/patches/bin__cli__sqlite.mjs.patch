@@ -1,10 +1,10 @@
 diff --git a/bin/cli/sqlite.mjs b/bin/cli/sqlite.mjs
-index 982fef3520afbf00c5b48bc4d0bb83e2a62d49ac..76ecb8942858a37b15a4bbe0880a4598eab0f963 100644
+index 982fef3520afbf00c5b48bc4d0bb83e2a62d49ac..67537c63e1624c40ab6f7ac21a8768485e6dd396 100644
 --- a/bin/cli/sqlite.mjs
 +++ b/bin/cli/sqlite.mjs
 @@ -1,4 +1,5 @@
  import fs from "node:fs";
-+import { backupWithSqliteShell } from "../../src/lib/db/adapters/fileSnapshot.mjs";
++import { backupFileSnapshot } from "../../src/lib/db/adapters/fileSnapshot.mjs";
  import { resolveDataDir, resolveStoragePath } from "./data-dir.mjs";
  import { ensureProviderSchema } from "./provider-store.mjs";
  import { ensureSettingsSchema, hashManagementPassword, updateSettings } from "./settings-store.mjs";
@@ -28,7 +28,7 @@ index 982fef3520afbf00c5b48bc4d0bb83e2a62d49ac..76ecb8942858a37b15a4bbe0880a4598
 -        db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
 -      } catch {}
 -      fs.copyFileSync(sourcePath, destPath);
-+      await backupWithSqliteShell(sourcePath, destPath, db.pragma("journal_mode", { simple: true }));
++      await backupFileSnapshot(sourcePath, destPath);
      }
    } finally {
      db.close();

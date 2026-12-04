@@ -1,8 +1,8 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/hooks/useAgentBridgeState.ts b/src/app/(dashboard)/dashboard/tools/agent-bridge/hooks/useAgentBridgeState.ts
-index 630cac8344d33aa81c1ad7cf61c0436fd7cfa6c1..ff03fc7252495c072b465267d61cd46f9a5d096e 100644
+index 630cac8344d33aa81c1ad7cf61c0436fd7cfa6c1..9fbcd1030fdaa1b7a6dc19a6c4c4a18917cadd4d 100644
 --- a/src/app/(dashboard)/dashboard/tools/agent-bridge/hooks/useAgentBridgeState.ts
 +++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/hooks/useAgentBridgeState.ts
-@@ -1,7 +1,7 @@
+@@ -1,11 +1,11 @@
  "use client";
 
  import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,8 +11,22 @@ index 630cac8344d33aa81c1ad7cf61c0436fd7cfa6c1..ff03fc7252495c072b465267d61cd46f
  import { normalizeAgentBridgeState } from "../normalizeState";
 
  interface UseAgentBridgeStateOptions {
-@@ -29,16 +29,19 @@ export function useAgentBridgeState({
-   const [error, setError] = useState<string | null>(null);
+-  initialData: AgentBridgePageData;
++  initialData: AgentBridgePageData | null;
+   pollingInterval?: number;
+ }
+
+@@ -24,43 +24,69 @@ export function useAgentBridgeState({
+   initialData,
+   pollingInterval = 5000,
+ }: UseAgentBridgeStateOptions): UseAgentBridgeStateReturn {
+-  const [data, setData] = useState<AgentBridgePageData>(initialData);
++  const [data, setData] = useState<AgentBridgePageData>(
++    () => initialData ?? normalizeAgentBridgeState(null)
++  );
+   const [loading, setLoading] = useState(false);
+-  const [error, setError] = useState<string | null>(null);
++  const [error, setError] = useState<string | null>(initialData ? null : "State unavailable");
    const abortRef = useRef<AbortController | null>(null);
 
 -  const refresh = useCallback(async () => {
@@ -21,7 +35,7 @@ index 630cac8344d33aa81c1ad7cf61c0436fd7cfa6c1..ff03fc7252495c072b465267d61cd46f
      const ctrl = new AbortController();
      abortRef.current = ctrl;
      setLoading(true);
-     setError(null);
+-    setError(null);
      try {
 -      const res = await fetch("/api/tools/agent-bridge/state", {
 -        signal: ctrl.signal,
@@ -35,7 +49,14 @@ index 630cac8344d33aa81c1ad7cf61c0436fd7cfa6c1..ff03fc7252495c072b465267d61cd46f
        if (!res.ok) throw new Error(`HTTP ${res.status}`);
        // #3318: normalize the /state response so a key mismatch can't leave
        // serverState undefined and crash the page on the next render.
-@@ -49,18 +52,37 @@ export function useAgentBridgeState({
+       const json = normalizeAgentBridgeState(await res.json());
+-      if (!ctrl.signal.aborted) setData(json);
++      if (!ctrl.signal.aborted) {
++        setData(json);
++        setError(null);
++      }
+     } catch (err) {
+       if (!ctrl.signal.aborted) {
          setError(err instanceof Error ? err.message : "Unknown error");
        }
      } finally {

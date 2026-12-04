@@ -1,0 +1,62 @@
+diff --git a/tests/unit/ui/agent-bridge-page.test.tsx b/tests/unit/ui/agent-bridge-page.test.tsx
+index c1fcf46f574490b764f0816dbdcb7243a2c48208..8541f9ce8591b76f6fdb0a3fdff2212ec346582d 100644
+--- a/tests/unit/ui/agent-bridge-page.test.tsx
++++ b/tests/unit/ui/agent-bridge-page.test.tsx
+@@ -198,3 +198,57 @@ describe("BypassListEditor", () => {
+     expect(textarea?.value).toContain("*.internal.corp");
+   });
+ });
++
++describe("AgentBridge status polling", () => {
++  it("keeps cached data through an unavailable or pending poll and restores confirmed status", async () => {
++    const { default: Page } = await import(
++      "../../../src/app/(dashboard)/dashboard/tools/agent-bridge/AgentBridgePageClient"
++    );
++    const { normalizeAgentBridgeState } = await import(
++      "../../../src/app/(dashboard)/dashboard/tools/agent-bridge/normalizeState"
++    );
++    const initialData = normalizeAgentBridgeState({ server: { running: true, activeConns: 3 } });
++    const recovery = Promise.withResolvers<Response>();
++    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
++    const fetchStatus = vi.fn()
++      .mockRejectedValueOnce(new TypeError("offline"))
++      .mockReturnValueOnce(recovery.promise);
++    vi.stubGlobal("fetch", fetchStatus);
++    vi.useFakeTimers();
++    const container = document.createElement("div");
++    document.body.appendChild(container);
++    const root = createRoot(container);
++    try {
++      await act(async () => {
++        root.render(<Page initialData={initialData} targets={[]} hasProviders />);
++      });
++      expect(container.textContent).toContain("statusRunning");
++      await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
++      const status = () => container.querySelector('[role="status"][title="failedToLoad"]');
++      expect(status()?.textContent).toBe("unavailable");
++      expect(container.textContent).not.toContain("statusStopped");
++      expect(container.textContent).not.toContain("statusRunning");
++      expect(container.textContent).toContain("serverConns: 3");
++
++      await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
++      expect(container.textContent).toContain("unavailable");
++      await act(async () => {
++        recovery.resolve(Response.json({ server: { running: true, activeConns: 2 } }));
++      });
++      expect(container.textContent).not.toContain("unavailable");
++      expect(container.textContent).toContain("statusRunning");
++      expect(container.textContent).toContain("serverConns: 2");
++
++      await act(async () => {
++        root.render(<Page key="cold-start" initialData={null} targets={[]} hasProviders />);
++      });
++      expect(status()?.textContent).toBe("unavailable");
++      expect(container.textContent).not.toContain("statusStopped");
++    } finally {
++      await act(async () => { root.unmount(); });
++      container.remove();
++      vi.useRealTimers();
++      vi.unstubAllGlobals();
++    }
++  });
++});

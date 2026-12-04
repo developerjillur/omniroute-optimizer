@@ -1,0 +1,13 @@
+diff --git a/tests/unit/proxy-traffic-transport.test.ts b/tests/unit/proxy-traffic-transport.test.ts
+index 095fbc2d9bd5c1547bdee2619ac2a088c7c445f3..ba2518ac8a43b589eea8a4c5be9429ccd5a03d6b 100644
+--- a/tests/unit/proxy-traffic-transport.test.ts
++++ b/tests/unit/proxy-traffic-transport.test.ts
+@@ -265,7 +265,7 @@ for (const route of ["direct", "relay", "proxy"] as const) {
+   for (const scenario of [
+     { name: "strict ambiguous POST", strict: true, code: "UND_ERR_SOCKET", expected: 1 },
+     { name: "strict pre-send POST", strict: true, code: "ECONNREFUSED", expected: 2 },
+-    { name: "legacy ambiguous POST", strict: false, code: "UND_ERR_SOCKET", expected: 2 },
++    { name: "ambiguous POST with the legacy flag off", strict: false, code: "UND_ERR_SOCKET", expected: 1 },
+     { name: "strict established timeout", strict: true, code: "ETIMEDOUT", expected: 1 },
+   ]) {
+     test(`${route} traffic preserves ${scenario.name} resend policy`, async () => {

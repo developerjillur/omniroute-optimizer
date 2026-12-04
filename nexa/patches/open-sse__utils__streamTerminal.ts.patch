@@ -1,0 +1,41 @@
+diff --git a/open-sse/utils/streamTerminal.ts b/open-sse/utils/streamTerminal.ts
+index 0c8ad3d97855862c20888687bcf5b1db5c67b39b..94633a206faeeabd19be7746ea5a1227bebe7c04 100644
+--- a/open-sse/utils/streamTerminal.ts
++++ b/open-sse/utils/streamTerminal.ts
+@@ -12,6 +12,7 @@ const RESPONSES_TERMINAL_TYPES = new Set([
+ type WatcherState = {
+   format?: string | null;
+   terminal: boolean;
++  claudeError: boolean;
+   observeResponses: boolean;
+   context: ResponsesStreamContext;
+   boundary: boolean;
+@@ -35,6 +36,7 @@ function createState(format?: string | null): WatcherState {
+   return {
+     format,
+     terminal: false,
++    claudeError: false,
+     observeResponses,
+     context: {},
+     boundary: true,
+@@ -118,10 +120,11 @@ function finishEventData(w: WatcherState): void {
+       absorbIdentity(w.context, metadata);
+     }
+   }
+-  if (!w.doneInvalid && w.doneIndex === DONE.length) w.terminal = true;
++  if (w.format !== FORMATS.CLAUDE && !w.doneInvalid && w.doneIndex === DONE.length) w.terminal = true;
+   else if (result.valid) {
+     const verdict = validEventTerminal(w, type, result.finishedChoice);
+     if (verdict !== undefined) w.terminal = verdict;
++    if (w.format === FORMATS.CLAUDE && type === "error") w.claudeError = true;
+   }
+ }
+
+@@ -228,6 +231,7 @@ export function createClientTerminalWatcher(format?: string | null) {
+     // Already forwarded malformed data cannot be retracted. A synthetic error
+     // needs its own boundary so a recovering downstream can dispatch it.
+     atBoundary: () => state.boundary,
++    sawClaudeError: () => state.claudeError,
+     responsesContext: (): ResponsesStreamContext => ({ ...state.context }),
+   };
+ }

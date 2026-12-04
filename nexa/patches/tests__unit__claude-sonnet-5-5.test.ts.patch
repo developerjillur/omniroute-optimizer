@@ -1,0 +1,32 @@
+diff --git a/tests/unit/claude-sonnet-5-5.test.ts b/tests/unit/claude-sonnet-5-5.test.ts
+index 604b7bbb29e3cbd1f9ef7f4b97d94f9ddeab2b6a..7daae1ed1767929c45af6a90beb24348de56c0c1 100644
+--- a/tests/unit/claude-sonnet-5-5.test.ts
++++ b/tests/unit/claude-sonnet-5-5.test.ts
+@@ -9,6 +9,7 @@ import {
+ } from "../../open-sse/config/providerModels.ts";
+ import { modelSupportsContext1mBeta } from "../../open-sse/config/context1m.ts";
+ import { getNextFamilyFallback } from "../../open-sse/services/modelFamilyFallback.ts";
++import { getNextRequestFamilyFallback } from "../../open-sse/services/modelFamilyFallbackPolicy.ts";
+ import { getDefaultPricing } from "../../src/shared/constants/pricing.ts";
+ import {
+   getModelSpec,
+@@ -94,5 +95,18 @@ test("Claude Sonnet 5.5 is registered on the first-party providers", () => {
+   const claude = getModelsByProviderId("claude").find((entry) => entry.id === MODEL_ID);
+   assert.deepEqual(claude?.supportedThinkingEfforts, ["low", "medium", "high", "xhigh"]);
+   assert.equal(modelSupportsContext1mBeta(MODEL_ID), true);
+-  assert.equal(getNextFamilyFallback(`claude/${MODEL_ID}`, new Set()), "claude/claude-sonnet-5");
++});
++
++test("native Claude keeps the requested model and Anthropic resolves its registered sibling", async () => {
++  const native = `claude/${MODEL_ID}`;
++  const tried = new Set([native]);
++  assert.equal(getNextFamilyFallback(native, tried), null);
++  assert.equal(
++    await getNextRequestFamilyFallback(native, tried, "claude", { connectionId: "fixture" }),
++    null
++  );
++  assert.equal(
++    getNextFamilyFallback(`anthropic/${MODEL_ID}`, new Set()),
++    "anthropic/claude-sonnet-5"
++  );
+ });

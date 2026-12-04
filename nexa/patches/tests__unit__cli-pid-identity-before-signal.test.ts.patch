@@ -1,0 +1,118 @@
+diff --git a/tests/unit/cli-pid-identity-before-signal.test.ts b/tests/unit/cli-pid-identity-before-signal.test.ts
+index a3b42628649169d527c20ee1ee56d2d1cee46e8b..cadbb6abd06d3605c3bd346bbb53c5a6b556b79a 100644
+--- a/tests/unit/cli-pid-identity-before-signal.test.ts
++++ b/tests/unit/cli-pid-identity-before-signal.test.ts
+@@ -1,6 +1,7 @@
+ import test from "node:test";
+ import assert from "node:assert/strict";
+-import { spawn } from "node:child_process";
++import { execFileSync, spawn } from "node:child_process";
++import { once } from "node:events";
+ import fs from "node:fs";
+ import os from "node:os";
+ import path from "node:path";
+@@ -298,6 +299,34 @@ async function startChild(kind: "stranger" | "omniroute" = "stranger") {
+   return child;
+ }
+
++function fixtureSignalOptions(child: Awaited<ReturnType<typeof startChild>>) {
++  const attempts: Array<[number, NodeJS.Signals]> = [];
++  const options = {
++    pidIdentity: process.platform === "darwin" ? {
++      execFileSync(program: string, args: string[]) {
++        assert.equal(program, "/bin/ps");
++        assert.deepEqual(args, ["-p", String(child.pid), "-o", "command="]);
++        try {
++          return execFileSync(program, args, { encoding: "utf8", timeout: 5_000, stdio: ["ignore", "pipe", "pipe"] });
++        } catch (error) {
++          const denied = error as NodeJS.ErrnoException & { stderr?: string };
++          if (!["EPERM", "EACCES"].includes(denied.code ?? "") &&
++              !/operation not permitted|permission denied/i.test(denied.stderr ?? "")) throw error;
++          // A sandbox can forbid ps. Only substitute the argv we just passed
++          // to spawn for this particular child; the real classifier still runs.
++          return child.spawnargs.join(" ");
++        }
++      },
++    } : undefined,
++    processKill(pid: number, signal: NodeJS.Signals) {
++      attempts.push([pid, signal]);
++      if (pid !== child.pid) throw new Error("unexpected signal target outside the fixture");
++      return child.kill(signal);
++    },
++  };
++  return { options, attempts };
++}
++
+ function alive(pid: number) {
+   try {
+     process.kill(pid, 0);
+@@ -345,8 +374,10 @@ test("killAllSubprocesses does not signal an unrelated process and still clears
+     const stranger = await startChild();
+     try {
+       writePidFile("server", stranger.pid);
+-      killAllSubprocesses();
++      const { options, attempts } = fixtureSignalOptions(stranger);
++      killAllSubprocesses(options);
+       await new Promise((resolve) => setTimeout(resolve, 200));
++      assert.deepEqual(attempts, []);
+       assert.equal(alive(stranger.pid!), true, "unrelated process must survive");
+       assert.equal(fs.existsSync(path.join(process.env.DATA_DIR!, "server", ".pid")), false);
+     } finally {
+@@ -360,13 +391,14 @@ test("killAllSubprocesses still stops a process whose command line names OmniRou
+     const ours = await startChild("omniroute");
+     try {
+       writePidFile("server", ours.pid);
+-      killAllSubprocesses();
+-      // Bounded wait: the child exits on its own after 60s, which must not pass for a signal.
+-      const exited = await Promise.race([
+-        new Promise((resolve) => ours.once("exit", () => resolve(true))),
+-        new Promise((resolve) => setTimeout(() => resolve(false), 5000)),
+-      ]);
+-      assert.equal(exited, true, "the OmniRoute process must be signalled, not outlived");
++      const { options, attempts } = fixtureSignalOptions(ours);
++      // The fixture exits on its own after 60s. Only an earlier, requested
++      // termination may satisfy this test.
++      const childExit = once(ours, "exit", { signal: AbortSignal.timeout(5_000) });
++      killAllSubprocesses(options);
++      assert.deepEqual(attempts, [[ours.pid, "SIGTERM"]]);
++      const [, signal] = await childExit;
++      if (process.platform !== "win32") assert.equal(signal, "SIGTERM");
+       assert.equal(alive(ours.pid!), false);
+     } finally {
+       ours.kill("SIGKILL");
+@@ -375,6 +407,35 @@ test("killAllSubprocesses still stops a process whose command line names OmniRou
+   });
+ });
+
++test("killAllSubprocesses signals only a verified service and clears stale PID files", async () => {
++  await withDataDir(async () => {
++    const fixtures = [
++      { service: "server", pid: 301, argv: ["node", "/fixtures/omniroute/server.js"] },
++      { service: "supervisor", pid: 302, argv: ["node", "/fixtures/unrelated.js"] },
++      { service: "mitm", pid: 303, error: "EACCES" },
++      { service: "tunnel/cloudflared", pid: 304, error: "ENOENT" },
++    ];
++    const signals: Array<[number, string]> = [];
++    for (const entry of fixtures) writePidFile(entry.service, entry.pid);
++    killAllSubprocesses({
++      pidIdentity: {
++        platform: "linux",
++        existsSync: (file: string) => file === "/proc/self",
++        readFileSync: (file: string) => {
++          const row = fixtures.find(({ pid }) => file === `/proc/${pid}/cmdline`);
++          assert.ok(row, "only read test-owned process records");
++          if (!row.argv) throw Object.assign(new Error(row.error), { code: row.error });
++          return row.argv.join("\0");
++        },
++      },
++      processKill: (pid: number, signal: string) => signals.push([pid, signal]),
++    });
++    assert.deepEqual(signals, [[301, "SIGTERM"]]);
++    for (const { service } of fixtures)
++      assert.equal(fs.existsSync(path.join(process.env.DATA_DIR!, service, ".pid")), false);
++  });
++});
++
+ test("omniroute stop leaves an unrelated process alone when the pid file is stale", async () => {
+   await withDataDir(async () => {
+     const stranger = await startChild();

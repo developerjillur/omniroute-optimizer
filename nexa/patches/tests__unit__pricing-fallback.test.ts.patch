@@ -1,0 +1,23 @@
+diff --git a/tests/unit/pricing-fallback.test.ts b/tests/unit/pricing-fallback.test.ts
+index b23ebfaea35b6ce6a56fa678a864cda2aa6bebdb..1f15d7f794fb6f5880ae0c32bc4d78ec4cdf0b6b 100644
+--- a/tests/unit/pricing-fallback.test.ts
++++ b/tests/unit/pricing-fallback.test.ts
+@@ -35,7 +35,10 @@ test("empty model id falls back to the estimated guess without throwing", () =>
+ });
+
+ test("table hits are untouched", () => {
+-  assert.equal(Object.keys(KNOWN_MODEL_PRICING).length, 24);
++  const originalTable = structuredClone(KNOWN_MODEL_PRICING);
++  const fable = { inputCostPer1M: 8, outputCostPer1M: 40, isFree: false };
++  assert.deepEqual(KNOWN_MODEL_PRICING["claude-fable-5-2"], fable);
++  assert.deepEqual(getModelPricing("claude", "claude-fable-5-2"), { ...fable, isEstimated: false });
+   assert.deepEqual(getModelPricing("openai", "gpt-4o"), {
+     ...KNOWN_MODEL_PRICING["gpt-4o"],
+     isEstimated: false,
+@@ -46,5 +49,5 @@ test("table hits are untouched", () => {
+   });
+   // Spread preserves the quota field and never mutates the shared table.
+   assert.equal(getModelPricing("longcat", "LongCat-2.0").freeQuotaLimit, 10000000);
+-  assert.equal("isEstimated" in KNOWN_MODEL_PRICING["gpt-4o"], false);
++  assert.deepEqual(KNOWN_MODEL_PRICING, originalTable);
+ });

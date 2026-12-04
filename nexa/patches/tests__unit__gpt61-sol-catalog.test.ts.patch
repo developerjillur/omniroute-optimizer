@@ -1,0 +1,43 @@
+diff --git a/tests/unit/gpt61-sol-catalog.test.ts b/tests/unit/gpt61-sol-catalog.test.ts
+index 3455f76eef9e98af1a045e31462420182aae290c..ee22209a85942fb555b3a76b20e51f5122b99b77 100644
+--- a/tests/unit/gpt61-sol-catalog.test.ts
++++ b/tests/unit/gpt61-sol-catalog.test.ts
+@@ -108,7 +108,7 @@ test("GPT-6.1 Sol uses the catalog medium default without changing explicit effo
+   );
+ });
+
+-test("GPT-6.1 Sol USD pricing uses the current Standard rates and the GPT-6 Fast multiplier", () => {
++test("GPT-6.1 Sol USD pricing separates Standard, Fast and Ultrafast tiers", () => {
+   for (const [provider, ids] of [
+     ["openai", [MODEL]],
+     ["cx", IDS],
+@@ -123,15 +123,17 @@ test("GPT-6.1 Sol USD pricing uses the current Standard rates and the GPT-6 Fast
+       if (provider === "openai") assert.equal(price.cache_creation, 2.5);
+       assert.equal(
+         getCodexFastCostMultiplier(provider, id, "priority"),
+-        provider === "cx" ? 2.5 : 1
++        provider === "cx" ? 2 : 1
+       );
+     }
+   }
+-  assert.equal(getCodexFastCostMultiplier("codex", `${MODEL}-ultra`, "fast"), 2.5);
++  assert.equal(getCodexFastCostMultiplier("codex", `${MODEL}-ultra`, "fast"), 2);
++  assert.equal(getCodexFastCostMultiplier("cx", MODEL, "ultrafast"), 6);
++  assert.equal(getCodexFastCostMultiplier("cx", "gpt-6-sol", "fast"), 2.5);
+   assert.equal(getCodexFastCostMultiplier("codex", MODEL, "default"), 1);
+   const price = getPricingForModel("cx", MODEL);
+   assert.ok(price);
+-  // 500 uncached input + 500 cached input + 100 output = $0.00205, Fast (2.5x) = $0.005125.
++  // 500 uncached input + 500 cached input + 100 output = $0.00205, Fast (2x) = $0.0041.
+   const tokens = { prompt_tokens: 1000, cached_tokens: 500, completion_tokens: 100 };
+   assert.ok(
+     Math.abs(
+@@ -139,7 +141,7 @@ test("GPT-6.1 Sol USD pricing uses the current Standard rates and the GPT-6 Fast
+         provider: "codex",
+         model: MODEL,
+         serviceTier: "priority",
+-      }) - 0.005125
++      }) - 0.0041
+     ) < 1e-12
+   );
+ });

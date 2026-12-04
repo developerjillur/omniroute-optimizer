@@ -1,11 +1,11 @@
 diff --git a/src/lib/db/adapters/bunSqliteAdapter.ts b/src/lib/db/adapters/bunSqliteAdapter.ts
-index 11ce5c4a31d4e00fea59838b847965cf598b7377..4af96ab18010f51d72041ff7b7eda198668175c0 100644
+index 11ce5c4a31d4e00fea59838b847965cf598b7377..2d0ca23ef7047c08c8f097df6600a6757f2bec22 100644
 --- a/src/lib/db/adapters/bunSqliteAdapter.ts
 +++ b/src/lib/db/adapters/bunSqliteAdapter.ts
 @@ -1,4 +1,5 @@
 -import fs from "node:fs";
 +import { writeFile } from "node:fs/promises";
-+import { backupWithSqliteShell } from "./fileSnapshot.mjs";
++import { backupFileSnapshot } from "./fileSnapshot.mjs";
  import type { PreparedStatement, RunResult, SqliteAdapter } from "./types";
 
  /**
@@ -31,7 +31,7 @@ index 11ce5c4a31d4e00fea59838b847965cf598b7377..4af96ab18010f51d72041ff7b7eda198
        return db.transaction(fn);
      },
 
-@@ -127,11 +128,13 @@ export function createBunSqliteAdapter(db: BunSqliteDatabaseLike, filePath: stri
+@@ -127,11 +128,12 @@ export function createBunSqliteAdapter(db: BunSqliteDatabaseLike, filePath: stri
      },
 
      async backup(destination: string): Promise<void> {
@@ -45,8 +45,7 @@ index 11ce5c4a31d4e00fea59838b847965cf598b7377..4af96ab18010f51d72041ff7b7eda198
 +        await writeFile(destination, db.serialize());
 +        return;
 +      }
-+      const journal = db.query("PRAGMA journal_mode").get() as { journal_mode?: string } | undefined;
-+      await backupWithSqliteShell(filePath, destination, journal?.journal_mode);
++      await backupFileSnapshot(filePath, destination);
      },
 
      checkpoint(mode = "TRUNCATE"): void {

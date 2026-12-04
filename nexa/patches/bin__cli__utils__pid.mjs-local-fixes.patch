@@ -1,0 +1,23 @@
+diff --git a/bin/cli/utils/pid.mjs b/bin/cli/utils/pid.mjs
+index 8c4eed38af368ba6f405d7540ad63e5de073c397..4de26d3293d1a2597ef9ab2fafd5a6c3e98111a0 100644
+--- a/bin/cli/utils/pid.mjs
++++ b/bin/cli/utils/pid.mjs
+@@ -220,13 +220,15 @@ export function cleanupPidFile(service) {
+   } catch {}
+ }
+
+-export function killAllSubprocesses() {
++export function killAllSubprocesses({ pidIdentity, processKill = process.kill } = {}) {
+   for (const service of SERVICES) {
+     const pid = readRawPid(service);
+     if (!pid) continue;
+-    if (readPidFile(service) === pid) {
++    // readPidFile also returns dead PIDs for stale-file handling. Only a
++    // positively identified process is a signal target.
++    if (classifyPidIdentity(pid, pidIdentity) === "ours") {
+       try {
+-        process.kill(pid, "SIGTERM");
++        processKill(pid, "SIGTERM");
+       } catch {}
+     }
+     cleanupPidFile(service);

@@ -1,8 +1,8 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx
-index ea05476594990532097a733e721aa58a2b928901..68d0b6339be5df29bde4b428d0eb02dff846ef17 100644
+index ea05476594990532097a733e721aa58a2b928901..856e4a00e2c7e94257bb47364b1d2eb6dea94cda 100644
 --- a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx
 +++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx
-@@ -10,7 +10,7 @@ import Icon from "@/shared/components/Icon";
+@@ -10,10 +10,11 @@ import Icon from "@/shared/components/Icon";
  import { CertStatusIcon } from "./shared/CertStatusIcon";
  import { UpstreamCaField } from "./UpstreamCaField";
  import { BypassListEditor } from "./BypassListEditor";
@@ -11,3 +11,48 @@ index ea05476594990532097a733e721aa58a2b928901..68d0b6339be5df29bde4b428d0eb02df
 
  interface AgentBridgeServerCardProps {
    serverState: AgentBridgeServerState;
++  stateUnavailable?: boolean;
+   onAction: (
+     action: "start" | "stop" | "restart" | "trust-cert" | "regenerate-cert"
+   ) => Promise<void>;
+@@ -28,12 +29,15 @@ interface AgentBridgeServerCardProps {
+  */
+ export function AgentBridgeServerCard({
+   serverState,
++  stateUnavailable = false,
+   onAction,
+   onUpstreamCaSave,
+   onBypassSave,
+   bypassPatterns,
+ }: AgentBridgeServerCardProps) {
+   const t = useTranslations("agentBridge");
++  const providers = useTranslations("providers");
++  const common = useTranslations("common");
+   const [loading, setLoading] = useState<string | null>(null);
+   const [expanded, setExpanded] = useState(false);
+   const [upstreamCa, setUpstreamCa] = useState(serverState.upstreamCa ?? "");
+@@ -62,9 +66,21 @@ export function AgentBridgeServerCard({
+           <div className="min-w-0">
+             <h2 className="ci-heading flex flex-wrap items-center gap-2 text-sm">
+               {t("serverCardTitle") || "AgentBridge Server"}
+-              <Badge variant={isRunning ? "success" : "default"} size="sm" dot>
+-                {isRunning ? t("statusRunning") || "Running" : t("statusStopped") || "Stopped"}
+-              </Badge>
++              {stateUnavailable ? (
++                <Badge
++                  variant="warning"
++                  size="sm"
++                  icon="warning"
++                  title={common("failedToLoad")}
++                  role="status"
++                >
++                  {providers("unavailable")}
++                </Badge>
++              ) : (
++                <Badge variant={isRunning ? "success" : "default"} size="sm" dot>
++                  {isRunning ? t("statusRunning") || "Running" : t("statusStopped") || "Stopped"}
++                </Badge>
++              )}
+             </h2>
+             <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-text-muted">
+               <span>

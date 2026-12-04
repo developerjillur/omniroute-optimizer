@@ -1,0 +1,15 @@
+diff --git a/scripts/build/mitm-stub-flag.mjs b/scripts/build/mitm-stub-flag.mjs
+index 606dbcede4c859106fa9d6c13c3b6270ca173c0c..7d59489c99c071f14dacfb842d567b120ac8c49b 100644
+--- a/scripts/build/mitm-stub-flag.mjs
++++ b/scripts/build/mitm-stub-flag.mjs
+@@ -19,5 +19,9 @@ export function shouldStubMitmManager(env = process.env) {
+
+ /** Turbopack resolveAlias fragment for @/mitm/manager, derived from the env. */
+ export function mitmManagerAliasFor(env = process.env) {
+-  return shouldStubMitmManager(env) ? { "@/mitm/manager": "./src/mitm/manager.stub.ts" } : {};
++  if (!shouldStubMitmManager(env)) return {};
++  return {
++    "@/mitm/manager": "./src/mitm/manager.stub.ts",
++    "@/mitm/passwordCache": "./src/mitm/manager.stub.ts",
++  };
+ }

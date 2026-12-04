@@ -1,0 +1,62 @@
+diff --git a/tests/unit/proxy-fetch-replay-policy.test.ts b/tests/unit/proxy-fetch-replay-policy.test.ts
+index a87a7265d141b5f775d06a6e36926b877682faca..187e6369f7edf2c6f6e74f829a5ab5c36746bf25 100644
+--- a/tests/unit/proxy-fetch-replay-policy.test.ts
++++ b/tests/unit/proxy-fetch-replay-policy.test.ts
+@@ -159,7 +159,12 @@ for (const code of PRE_SEND_CODES) {
+         proxyFetch(
+           target,
+           { method: "POST", body: "never left this host" },
+-          failOnceThenServe(transportError(code), calls)
++          failOnceThenServe(
++            code === "ENETUNREACH"
++              ? Object.assign(transportError(code), { syscall: "connect" })
++              : transportError(code),
++            calls
++          )
+         );
+       const context = route === "relay" ? relay : route === "proxy" ? proxied : null;
+       const response = await (context ? runWithProxyContext(context, perform) : perform());
+@@ -282,10 +287,10 @@ test("strict: a consumed stream body is never resent, even for a pre-send error"
+   assert.equal(calls.native, 0);
+ });
+
+-// Flag off (default): the release behaviour, including the stale pooled socket case (#4252).
+-for (const code of ["UND_ERR_SOCKET", "ECONNREFUSED", "ETIMEDOUT"]) {
++// The local routing contract also protects generation writes in the default mode.
++for (const code of ["UND_ERR_SOCKET", "ECONNREFUSED", "ETIMEDOUT", "ENETUNREACH"]) {
+   for (const route of ["direct", "relay", "proxy"] as const) {
+-    test(`default: ${route} POST with a replayable body retries once after ${code}`, async (t) => {
++    test(`default: ${route} generation POST handles ${code} without duplicate delivery`, async (t) => {
+       scrubEnv(t, false);
+       const calls = { dispatches: 0, native: 0 };
+       const perform = () =>
+@@ -296,19 +301,25 @@ for (const code of ["UND_ERR_SOCKET", "ECONNREFUSED", "ETIMEDOUT"]) {
+         );
+       const context = route === "relay" ? relay : route === "proxy" ? proxied : null;
+       const run = context ? runWithProxyContext(context, perform) : perform();
+-      assert.equal(await (await run).text(), "recovered");
+-      assert.equal(calls.dispatches, 2);
++      if (code === "ECONNREFUSED") {
++        assert.equal(await (await run).text(), "recovered");
++        assert.equal(calls.dispatches, 2);
++      } else {
++        await assert.rejects(run);
++        assert.equal(calls.dispatches, 1);
++      }
++      assert.equal(calls.native, 0);
+     });
+   }
+ }
+
+-test("default: a transport failure on both attempts falls back to native fetch", async (t) => {
++test("default: a replay-safe GET can fall back to native fetch after both attempts fail", async (t) => {
+   scrubEnv(t, false);
+   let dispatches = 0;
+   let native = 0;
+   const response = await proxyFetch(
+     target,
+-    { method: "POST", body: "x" },
++    { method: "GET" },
+     {
+       undiciFetch: async () => {
+         dispatches++;

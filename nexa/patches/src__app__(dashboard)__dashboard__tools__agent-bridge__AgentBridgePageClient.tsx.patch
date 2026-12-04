@@ -1,8 +1,8 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/AgentBridgePageClient.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/AgentBridgePageClient.tsx
-index b477397099ca93f5daca45226429c8dee0877c2b..ceccdcf526dd755c050d5caa379a1b49ae6fb8f2 100644
+index b477397099ca93f5daca45226429c8dee0877c2b..f71dc3416081aeb84ee2d1ca6e4609efeac77243 100644
 --- a/src/app/(dashboard)/dashboard/tools/agent-bridge/AgentBridgePageClient.tsx
 +++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/AgentBridgePageClient.tsx
-@@ -16,55 +16,14 @@ import { EmptyStateNoProviders } from "./components/EmptyStateNoProviders";
+@@ -16,58 +16,17 @@ import { EmptyStateNoProviders } from "./components/EmptyStateNoProviders";
  import { useAgentBridgeState } from "./hooks/useAgentBridgeState";
  import { useMitmSudoPrompt, MitmSudoPasswordModal } from "./hooks/useMitmSudoPrompt";
  import type { MitmTargetView } from "@/mitm/types";
@@ -65,7 +65,20 @@ index b477397099ca93f5daca45226429c8dee0877c2b..ceccdcf526dd755c050d5caa379a1b49
 +} from "./types";
 
  interface AgentBridgePageClientProps {
-   initialData: AgentBridgePageData;
+-  initialData: AgentBridgePageData;
++  initialData: AgentBridgePageData | null;
+   targets: MitmTargetView[];
+   hasProviders: boolean;
+ }
+@@ -81,7 +40,7 @@ export default function AgentBridgePageClient({
+ }: AgentBridgePageClientProps) {
+   const t = useTranslations("agentBridge");
+   const tc = useTranslations("common");
+-  const { data, refresh } = useAgentBridgeState({ initialData });
++  const { data, error: stateError, refresh } = useAgentBridgeState({ initialData });
+   const [actionError, setActionError] = useState<string | null>(null);
+   const [certGuide, setCertGuide] = useState<CertManualGuide | null>(null);
+
 @@ -124,9 +83,9 @@ export default function AgentBridgePageClient({
    const handleServerAction = useCallback(
      async (action: "start" | "stop" | "restart" | "trust-cert" | "regenerate-cert") => {
@@ -78,3 +91,11 @@ index b477397099ca93f5daca45226429c8dee0877c2b..ceccdcf526dd755c050d5caa379a1b49
          });
          return;
        }
+@@ -314,6 +273,7 @@ export default function AgentBridgePageClient({
+           {/* Server card */}
+           <AgentBridgeServerCard
+             serverState={data.serverState}
++            stateUnavailable={stateError !== null}
+             onAction={handleServerAction}
+             onUpstreamCaSave={handleUpstreamCaSave}
+             onBypassSave={handleBypassSave}

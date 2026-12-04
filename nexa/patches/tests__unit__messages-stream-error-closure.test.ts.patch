@@ -1,0 +1,73 @@
+diff --git a/tests/unit/messages-stream-error-closure.test.ts b/tests/unit/messages-stream-error-closure.test.ts
+index 84eacbf04dd57a4965700f7fd443073b1887515d..c7904c4c02003013b7c528527235b026f1e9ffcf 100644
+--- a/tests/unit/messages-stream-error-closure.test.ts
++++ b/tests/unit/messages-stream-error-closure.test.ts
+@@ -17,10 +17,14 @@ test.after(() => {
+ const frame = (value: Record<string, unknown>) =>
+   `event: ${String(value.type)}\ndata: ${JSON.stringify(value)}\n\n`;
+ function packets(wire: string): Array<Record<string, unknown>> {
+-  return wire
+-    .split("\n")
+-    .filter((line) => line.startsWith("data: {"))
+-    .map((line) => JSON.parse(line.slice(5)));
++  return wire.split(/\r?\n\r?\n/).flatMap((event) => {
++    const data = event
++      .split(/\r?\n/)
++      .filter((line) => line.startsWith("data:"))
++      .map((line) => line.slice(5).trimStart())
++      .join("\n");
++    return data.startsWith("{") ? [JSON.parse(data)] : [];
++  });
+ }
+ async function run(wire: string, ending: "error" | "eof", fragment: boolean, onError?: () => void) {
+   const encoded = new TextEncoder().encode(wire);
+@@ -54,6 +58,7 @@ for (const ending of ["error", "eof"] as const)
+           message: "fixture rejection",
+         },
+       };
++      let transportFailures = 0;
+       const events = await run(
+         frame({
+           type: "content_block_delta",
+@@ -61,8 +66,10 @@ for (const ending of ["error", "eof"] as const)
+           delta: { type: "text_delta", text: "partial" },
+         }) + frame(original),
+         ending,
+-        fragmented
++        fragmented,
++        () => transportFailures++
+       );
++      assert.equal(transportFailures, 0, "the delivered provider error is already classified");
+       assert.deepEqual(
+         events.filter((event) => event.type === "error"),
+         [original]
+@@ -133,3 +140,29 @@ test("closing a delivered Messages error at EOF does not invent a second provide
+     "protocol closure must not reclassify a known request error as an extra 502/cooldown"
+   );
+ });
++
++test("a folded data-only Messages error remains terminal at EOF", async () => {
++  let failures = 0;
++  const events = await run(
++    'data: {"type":\r\ndata: "error","error":{"message":"busy"}}\r\n\r\n',
++    "eof",
++    true,
++    () => failures++
++  );
++  assert.deepEqual(events, [{ type: "error", error: { message: "busy" } }]);
++  assert.equal(failures, 0);
++});
++
++test("OpenAI DONE cannot hide a later transport failure on a Messages stream", async () => {
++  let failures = 0;
++  const events = await run("data: [DONE]\n\n", "error", true, () => failures++);
++  assert.equal(events.filter((event) => event.type === "error").length, 1);
++  assert.equal(failures, 1);
++});
++
++test("a torn Messages error header at EOF cannot suppress the real failure", async () => {
++  let failures = 0;
++  const events = await run("event: error\n", "eof", true, () => failures++);
++  assert.equal(events.filter((event) => event.type === "error").length, 1);
++  assert.equal(failures, 1);
++});

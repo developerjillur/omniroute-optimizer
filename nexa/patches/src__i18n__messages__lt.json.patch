@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/lt.json b/src/i18n/messages/lt.json
+index 09c1031a7fb6b92cd3a175b0281af4367744e4f4..b223f378dce6972b0683f6c86d8df692ca1af25f 100644
+--- a/src/i18n/messages/lt.json
++++ b/src/i18n/messages/lt.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Rezultatai bus rodomi greta, nurodant delsą, kainą ir URL sutapimus"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminalas: tiesioginė „Claude“ prenumerata (išjungta)",
++    "claudeTerminalModeGateway": "Terminalas: „OmniRoute“ (įjungta)",
++    "claudeTerminalNote": "Čia konfigūruojamas failas ~/.claude/omniroute-terminal/settings.json. Bendros „Claude“ programos nuostatos išsaugomos. Įdiegę valdomą paleidyklę atverkite naują terminalą.",
+     "title": "CLI įrankiai",
+     "classifierCompatTitle": "Automatinio leidimų klasifikatoriaus suderinamumas",
+     "classifierCompatDescription": "Apeiti Claude Code <code>--permission-mode auto</code> saugumo klasifikatorių naudojant sintetinį leidžiamąjį atsaką, kad atsarginiai maršrutai klaidos atveju nebūtų užblokuoti. Pagal numatytuosius nustatymus išjungta.",

@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/bn.json b/src/i18n/messages/bn.json
+index 341d3d6d94aca4c21a5923588d5741120d1cbfb8..39dfaf2f2ecb9cf298e352e45f8937a869c3a3b4 100644
+--- a/src/i18n/messages/bn.json
++++ b/src/i18n/messages/bn.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "লেটেন্সি, খরচ এবং URL ওভারল্যাপ সহ ফলাফল পাশাপাশি দেখানো হবে"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "টার্মিনাল: সরাসরি Claude সাবস্ক্রিপশন (রাউটিং বন্ধ)",
++    "claudeTerminalModeGateway": "টার্মিনাল: OmniRoute (রাউটিং চালু)",
++    "claudeTerminalNote": "এখানে ~/.claude/omniroute-terminal/settings.json ফাইলটি কনফিগার করা হয়। Claude অ্যাপের শেয়ার করা সেটিংস অক্ষুণ্ণ থাকে। পরিচালিত লঞ্চারটি ইনস্টল করার পর নতুন টার্মিনাল খুলুন।",
+     "title": "CLI টুলসমূহ",
+     "classifierCompatTitle": "অটো-পারমিশন ক্লাসিফায়ার সামঞ্জস্যতা",
+     "classifierCompatDescription": "একটি সিন্থেটিক allow রেসপন্স দিয়ে Claude Code-এর <code>--permission-mode auto</code> সিকিউরিটি ক্লাসিফায়ারকে শর্ট-সার্কিট করুন যাতে ফলব্যাক রুটগুলি ফেইল ক্লোজড না হয়। ডিফল্টভাবে বন্ধ।",

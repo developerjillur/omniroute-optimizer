@@ -1,0 +1,12 @@
+diff --git a/tests/unit/provider-test-local-runtime-probe.test.ts b/tests/unit/provider-test-local-runtime-probe.test.ts
+index 6408d0d08140a68bdd10f14e2228834869c5d91e..f5a2ba7db66c80301d9637c57bc204bf688fe6c9 100644
+--- a/tests/unit/provider-test-local-runtime-probe.test.ts
++++ b/tests/unit/provider-test-local-runtime-probe.test.ts
+@@ -113,6 +113,6 @@ test("all three connection-test entry points pass the caller's locality", () =>
+   );
+   assert.match(
+     create,
+-    /testSingleConnection\(newConnection\.id, undefined, \{\s*allowLocalRuntimeProbe: getRequestPeerLocality\(request\) !== "remote",/
++    /testSingleConnection\(connectionId, undefined, \{\s*allowLocalRuntimeProbe: getRequestPeerLocality\(request\) !== "remote",\s*allowLocalSpawn: getRequestPeerLocality\(request\) !== "remote",/
+   );
+ });

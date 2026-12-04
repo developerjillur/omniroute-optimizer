@@ -1,0 +1,41 @@
+diff --git a/tests/unit/sse-bypass-x-accel-buffering.test.ts b/tests/unit/sse-bypass-x-accel-buffering.test.ts
+index f051382078d5dfcdb2cca1f267cf8a04a562fd33..2bfdb137498184947c9c3f72481067db073bb1f0 100644
+--- a/tests/unit/sse-bypass-x-accel-buffering.test.ts
++++ b/tests/unit/sse-bypass-x-accel-buffering.test.ts
+@@ -39,23 +39,19 @@ test("2. protectMcpSseResponse leaves non-SSE responses untouched", () => {
+   assert.equal(untouched.headers.get("cache-control"), null);
+ });
+
+-test("3. the early-keepalive and bypass-stream constructors carry the header", () => {
+-  const keepalive = fs.readFileSync(
+-    path.join(ROOT, "open-sse/utils/earlyStreamKeepalive.ts"),
+-    "utf-8"
+-  );
+-  assert.ok(
+-    keepalive.includes('"X-Accel-Buffering": "no"'),
+-    "earlyStreamKeepalive's self-built SSE response must set X-Accel-Buffering: no"
+-  );
+-  const bypass = fs.readFileSync(
+-    path.join(ROOT, "open-sse/utils/bypassResponse.ts"),
+-    "utf-8"
+-  );
+-  assert.ok(
+-    bypass.includes('"X-Accel-Buffering": "no"'),
+-    "bypassResponse's synthetic SSE response must set X-Accel-Buffering: no"
+-  );
++test("3. the early-keepalive and bypass-stream constructors carry the header", async () => {
++  const { withEarlyStreamKeepalive } = await import("../../open-sse/utils/earlyStreamKeepalive.ts");
++  const { createStreamingResponse } = await import("../../open-sse/utils/bypassResponse.ts");
++  const pending = Promise.withResolvers<Response>();
++  const keepalive = await withEarlyStreamKeepalive(pending.promise, { thresholdMs: 0 });
++  pending.resolve(new Response("data: [DONE]\n\n", {
++    headers: { "Content-Type": "text/event-stream" },
++  }));
++  assert.equal(keepalive.headers.get("x-accel-buffering"), "no");
++  await keepalive.text();
++  const bypass = createStreamingResponse("openai", "fixture-model").response;
++  assert.equal(bypass.headers.get("x-accel-buffering"), "no");
++  await bypass.text();
+ });
+
+ test("4. the semantic-cache SSE hit carries the header; JSON hits stay clean", () => {

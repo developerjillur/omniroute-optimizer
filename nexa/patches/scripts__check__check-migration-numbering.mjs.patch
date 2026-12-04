@@ -1,0 +1,21 @@
+diff --git a/scripts/check/check-migration-numbering.mjs b/scripts/check/check-migration-numbering.mjs
+index 8b4b11d7b1b5409de381a8e8564244247c96bdff..f7a7123caa4512d96af7498ed3b8bffafca7ff07 100644
+--- a/scripts/check/check-migration-numbering.mjs
++++ b/scripts/check/check-migration-numbering.mjs
+@@ -44,6 +44,7 @@
+ import fs from "node:fs";
+ import path from "node:path";
+ import { pathToFileURL } from "node:url";
++import { resolveMigrationIdentity } from "../../src/lib/db/migrationIdentity.ts";
+ import { assertNoStale } from "./lib/allowlist.mjs";
+ import {
+   APPLIED_AGAIN_PHRASE,
+@@ -211,6 +212,8 @@ export function findMigrationAnomalies(filenames, knownDuplicates, knownGaps, op
+     }
+     if (parsed.kind === "legacy") {
+       legacyCount += 1;
++      // A preserved file may have its own non-numeric ledger identity after a slot collision.
++      if (resolveMigrationIdentity(filename)?.version !== parsed.version) continue;
+       legacyVersions.add(parsed.version);
+     } else {
+       timestampCount += 1;

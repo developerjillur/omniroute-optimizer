@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/phi.json b/src/i18n/messages/phi.json
+index ad44c4998d90b0fa339a36d074c7530240e4f620..935db922972244dae8206ffcd81e67760d651b96 100644
+--- a/src/i18n/messages/phi.json
++++ b/src/i18n/messages/phi.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Ipapakita ang mga resulta nang magkatabi kasama ang latency, gastos, at overlap ng URL"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: direktang suskripsiyon sa Claude (naka-off)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (naka-on)",
++    "claudeTerminalNote": "Dito iko-configure ang ~/.claude/omniroute-terminal/settings.json. Mananatili ang mga nakabahaging setting ng Claude app. Magbukas ng bagong terminal pagkatapos i-install ang pinamamahalaang launcher.",
+     "title": "Mga CLI Tool",
+     "classifierCompatTitle": "Compatibility ng auto-permission classifier",
+     "classifierCompatDescription": "I-short-circuit ang security classifier ng <code>--permission-mode auto</code> ng Claude Code gamit ang isang synthetic allow response upang hindi mag-fail closed ang mga fallback route. Naka-off bilang default.",

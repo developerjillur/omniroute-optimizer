@@ -1,0 +1,83 @@
+diff --git a/tests/unit/stream-completion-summary-fidelity.test.ts b/tests/unit/stream-completion-summary-fidelity.test.ts
+index 016f39a52a0eea69abbfb4ac816df37c9bac21ef..7f23928d33e76a27e4755c08b8a1023fd972969e 100644
+--- a/tests/unit/stream-completion-summary-fidelity.test.ts
++++ b/tests/unit/stream-completion-summary-fidelity.test.ts
+@@ -21,10 +21,11 @@ type Choice = {
+   finish_reason: string;
+   message: { content: string | null; tool_calls?: ToolCall[] };
+ };
+-type Completion = { status: number; responseBody: { choices: Choice[] } };
++type ClaudeSummary = { type: string; stop_reason: string; content: unknown[] };
++type Completion<Body> = { status: number; responseBody: Body };
+
+-async function run(frames: string[], options: Record<string, unknown>) {
+-  let completion: Completion | null = null;
++async function run<Body = { choices: Choice[] }>(frames: string[], options: Record<string, unknown>) {
++  let completion: Completion<Body> | null = null;
+   const source = new ReadableStream({
+     start(controller) {
+       for (const f of frames) controller.enqueue(textEncoder.encode(f));
+@@ -33,13 +34,13 @@ async function run(frames: string[], options: Record<string, unknown>) {
+   });
+   const stream = createSSEStream({
+     ...options,
+-    onComplete(payload: Completion) {
++    onComplete(payload: Completion<Body>) {
+       completion = payload;
+     },
+   } as never);
+   const text = await new Response(source.pipeThrough(stream)).text();
+   assert.ok(completion, "onComplete must fire");
+-  return { text, completion: completion as Completion };
++  return { text, completion: completion as Completion<Body> };
+ }
+
+ const sse = (event: object, name?: string) =>
+@@ -155,7 +156,7 @@ const CLAUDE_FRAMES = [
+ ];
+
+ test("native Claude tool_use reaches the completion summary and the wire is unchanged", async () => {
+-  const { text, completion } = await run(CLAUDE_FRAMES, {
++  const { text, completion } = await run<ClaudeSummary>(CLAUDE_FRAMES, {
+     mode: "passthrough",
+     clientResponseFormat: FORMATS.CLAUDE,
+     provider: "claude",
+@@ -163,12 +164,12 @@ test("native Claude tool_use reaches the completion summary and the wire is unch
+     body: { messages: [] },
+   });
+   assert.equal(text, CLAUDE_FRAMES.join(""), "wire events must not change");
+-  const choice = completion.responseBody.choices[0];
+-  assert.equal(choice.finish_reason, "tool_calls");
+-  assert.equal(choice.message.tool_calls.length, 1);
+-  assert.equal(choice.message.tool_calls[0].id, "toolu_1");
+-  assert.equal(choice.message.tool_calls[0].function.name, "get_weather");
+-  assert.deepEqual(JSON.parse(choice.message.tool_calls[0].function.arguments), { city: "Paris" });
++  const body = completion.responseBody;
++  assert.equal(body.type, "message");
++  assert.equal(body.stop_reason, "tool_use");
++  assert.deepEqual(body.content, [
++    { type: "tool_use", id: "toolu_1", name: "get_weather", input: { city: "Paris" } },
++  ]);
+ });
+
+ test("native Responses function_call reaches the completion summary and the wire is unchanged", async () => {
+@@ -244,15 +245,14 @@ test("a text-only native Claude turn stays a stop summary without tool calls", a
+     ),
+     sse({ type: "message_stop" }, "message_stop"),
+   ];
+-  const { completion } = await run(frames, {
++  const { completion } = await run<ClaudeSummary>(frames, {
+     mode: "passthrough",
+     clientResponseFormat: FORMATS.CLAUDE,
+     provider: "claude",
+     model: "m",
+     body: { messages: [] },
+   });
+-  const choice = completion.responseBody.choices[0];
+-  assert.equal(choice.finish_reason, "stop");
+-  assert.equal(choice.message.tool_calls, undefined);
+-  assert.equal(choice.message.content, "Hello");
++  assert.equal(completion.responseBody.type, "message");
++  assert.equal(completion.responseBody.stop_reason, "end_turn");
++  assert.deepEqual(completion.responseBody.content, [{ type: "text", text: "Hello" }]);
+ });

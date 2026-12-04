@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/pl.json b/src/i18n/messages/pl.json
+index 07aa2a7d8370597efcd6dcda7451057820478a73..0f4f4447323cb3e24b9bb9fabb0b2eeb4c74f990 100644
+--- a/src/i18n/messages/pl.json
++++ b/src/i18n/messages/pl.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Wyniki zostaną wyświetlone obok siebie wraz z opóźnieniem, kosztem i pokryciem adresów URL"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: bezpośrednia subskrypcja Claude (wył.)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (wł.)",
++    "claudeTerminalNote": "Ta karta konfiguruje plik ~/.claude/omniroute-terminal/settings.json. Wspólne ustawienia aplikacji Claude zostają zachowane. Po zainstalowaniu zarządzanego programu uruchamiającego otwórz nowy terminal.",
+     "title": "Narzędzia CLI",
+     "classifierCompatTitle": "Zgodność klasyfikatora automatycznych uprawnień",
+     "classifierCompatDescription": "Omiń klasyfikator bezpieczeństwa <code>--permission-mode auto</code> narzędzia Claude Code za pomocą syntetycznej odpowiedzi zezwalającej, aby trasy zapasowe nie blokowały dostępu. Domyślnie wyłączone.",

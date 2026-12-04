@@ -1,0 +1,51 @@
+diff --git a/tests/unit/claude-refusal-stop-reason.test.ts b/tests/unit/claude-refusal-stop-reason.test.ts
+index 5628a8ea0253402738e53986017121270d3bff0e..474cc4cbd2828489d6b72e4f580bf53bd5ff47ce 100644
+--- a/tests/unit/claude-refusal-stop-reason.test.ts
++++ b/tests/unit/claude-refusal-stop-reason.test.ts
+@@ -51,7 +51,7 @@ function stopReasonOf(events: Event[]): unknown {
+   return events.find((event) => event.type === "message_delta")?.delta?.stop_reason;
+ }
+
+-function nonStream(finishReason: string): Record<string, unknown> {
++function nonStream(finishReason: string, toolCalls: unknown[] = []): Record<string, unknown> {
+   return translateNonStreamingResponse(
+     {
+       id: "chatcmpl-refusal",
+@@ -59,7 +59,7 @@ function nonStream(finishReason: string): Record<string, unknown> {
+       choices: [
+         {
+           index: 0,
+-          message: { role: "assistant", content: "partial" },
++          message: { role: "assistant", content: "partial", tool_calls: toolCalls },
+           finish_reason: finishReason,
+         },
+       ],
+@@ -97,8 +97,26 @@ test("non-streaming: content_filter → refusal and length → max_tokens", () =
+   assert.equal(nonStream("content_filter").stop_reason, "refusal");
+   assert.equal(nonStream("length").stop_reason, "max_tokens");
+   assert.equal(nonStream("stop").stop_reason, "end_turn");
+-  assert.equal(nonStream("tool_calls").stop_reason, "tool_use");
+-  assert.equal(nonStream("malformed_function_call").stop_reason, "tool_use");
++});
++
++test("non-streaming: a tool finish carries a callable block, a malformed finish without one fails", () => {
++  const call = {
++    id: "call_read",
++    type: "function",
++    function: { name: "Read", arguments: '{"file_path":"sample.txt"}' },
++  };
++  for (const finish of ["tool_calls", "malformed_function_call"]) {
++    const response = nonStream(finish, [call]);
++    assert.equal(response.stop_reason, "tool_use");
++    assert.deepEqual(response.content, [
++      { type: "text", text: "partial" },
++      { type: "tool_use", id: "call_read", name: "Read", input: { file_path: "sample.txt" } },
++    ]);
++  }
++  assert.throws(() => nonStream("malformed_function_call"), {
++    name: "SyntaxError",
++    message: /without a callable tool/,
++  });
+ });
+
+ test("shared mapper keeps valid Claude stop reasons and defaults unknown to end_turn", () => {

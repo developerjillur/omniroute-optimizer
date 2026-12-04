@@ -1,0 +1,58 @@
+diff --git a/open-sse/services/accountFallback.ts b/open-sse/services/accountFallback.ts
+index aeef74504f0c6b7bd65cff476479bad1795440bd..cb5ca66a20ce701e02f28b5470222786de490d18 100644
+--- a/open-sse/services/accountFallback.ts
++++ b/open-sse/services/accountFallback.ts
+@@ -60,6 +60,7 @@ import {
+ import { resolveUseUpstream429BreakerHints } from "../../src/shared/utils/providerHints";
+ import { getCodexModelScope } from "../config/codexQuotaScopes.ts";
+ import {
++  getAntigravityQuotaFamily,
+   getQuotaScopedModelForProvider,
+   isAntigravityQuotaProvider,
+ } from "./antigravityQuotaFamily.ts";
+@@ -1157,6 +1158,18 @@ export function clearAllModelLockouts(): void {
+  * Check if a specific model on a specific account is locked
+  * @returns {boolean}
+  */
++function getReadableModelLockKeys(provider: string, connectionId: string, model: string) {
++  const keys = getModelLockKeys(provider, connectionId, model);
++  if (isAntigravityQuotaProvider(provider)) {
++    const family = getAntigravityQuotaFamily(model);
++    if (family === "gemini-flash" || family === "gemini-pro") {
++      // A tier-specific success must not clear a saved account's shared Gemini lock.
++      keys.push(getModelLockKey(provider, connectionId, "gemini-family-lock"));
++    }
++  }
++  return keys;
++}
++
+ export function isModelLocked(
+   provider: string,
+   connectionId: string,
+@@ -1166,7 +1179,7 @@ export function isModelLocked(
+   return exactModelLock.isAnyKeyLocked(
+     modelLockouts,
+     cleanupModelLockKey,
+-    getModelLockKeys(provider, connectionId, model)
++    getReadableModelLockKeys(provider, connectionId, model)
+   );
+ }
+
+@@ -1182,7 +1195,7 @@ export function getModelLockoutInfo(
+   const entry = exactModelLock.findLatestLockEntry(
+     modelLockouts,
+     cleanupModelLockKey,
+-    getModelLockKeys(provider, connectionId, model)
++    getReadableModelLockKeys(provider, connectionId, model)
+   );
+   if (!entry) return null;
+   return {
+@@ -1196,7 +1209,7 @@ export function getModelLockoutInfo(
+ export function scanTransientModelLock(provider: string, model: string | null | undefined) {
+   if (!model) return null;
+   const marker = "__omniroute_connection_probe__";
+-  const templates = getModelLockKeys(provider, marker, model)
++  const templates = getReadableModelLockKeys(provider, marker, model)
+     .map((key) => {
+       const markerIndex = key.indexOf(`:${marker}:`);
+       if (markerIndex < 0) return null;

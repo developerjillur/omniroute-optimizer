@@ -1,0 +1,48 @@
+diff --git a/tests/unit/translator-nonstream-reasoning-leak-502.test.ts b/tests/unit/translator-nonstream-reasoning-leak-502.test.ts
+index 193f220e937a4afea1ff8f04d00b3bfb1c60b926..8bca12351e6cfa700b00875713f91ac68fabec65 100644
+--- a/tests/unit/translator-nonstream-reasoning-leak-502.test.ts
++++ b/tests/unit/translator-nonstream-reasoning-leak-502.test.ts
+@@ -54,28 +54,22 @@ const typesOf = (r: unknown): string[] => {
+   return Array.isArray(content) ? content.map((b) => b?.type ?? "?") : [];
+ };
+
+-test("REGRESSION guard: non-stream reasoning-only with requestedThinking=false relays reasoning as a TEXT block (no thinking leak, no 502)", () => {
+-  // requestedThinking EXPLICITLY false — client opted out of thinking.
+-  const translated = translateNonStreamingResponse(
+-    reasoningOnlyResponse,
+-    "openai",
+-    "claude",
+-    null,
+-    null,
+-    false
+-  ) as { content?: Array<{ type?: string }> };
+-
+-  const ts = typesOf(translated);
+-  console.log("  reasoning-only requestedThinking=false -> content types:", ts);
++test("an opted-out, truncated reply keeps max_tokens without publishing reasoning as an answer", () => {
++  const translated = translateNonStreamingResponse(reasoningOnlyResponse, "openai", "claude", null, null, false);
++  assert.deepEqual(translated.content, []);
++  assert.equal(translated.stop_reason, "max_tokens");
++});
+
+-  // FIX: reasoning must NOT surface as a thinking block when the client opted out.
+-  assert.ok(!ts.includes("thinking"), "no thinking block leaked to a thinking-opt-out client");
+-  // FIX: a content block must still be produced (reasoning relayed as text) so the
+-  // response is not empty — mirrors the streaming 502 fix.
+-  assert.ok(
+-    ts.includes("text"),
+-    "reasoning relayed as an ordinary text block (not dropped, not 502)"
+-  );
++test("a completed reasoning-only turn keeps the ordinary-text fallback for opt-out clients", () => {
++  const completed = {
++    ...reasoningOnlyResponse,
++    choices: [{ ...reasoningOnlyResponse.choices[0], finish_reason: "stop" }],
++  };
++  const translated = translateNonStreamingResponse(completed, "openai", "claude", null, null, false);
++  assert.deepEqual(translated.content, [
++    { type: "text", text: reasoningOnlyResponse.choices[0].message.reasoning_content },
++  ]);
++  assert.equal(translated.stop_reason, "end_turn");
+ });
+
+ test("REGRESSION guard: non-stream reasoning+content with requestedThinking=false drops reasoning, keeps only the text block", () => {

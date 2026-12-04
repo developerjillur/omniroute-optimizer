@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/he.json b/src/i18n/messages/he.json
+index a04f7c54243b7d0112c2b52ae0aa7a4002a6357c..9c19dcaa54a8d56c9aef503f14a2d102af237787 100644
+--- a/src/i18n/messages/he.json
++++ b/src/i18n/messages/he.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "התוצאות יוצגו זו לצד זו עם השהיה, עלות וחפיפת כתובות URL"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "מסוף: מנוי ישיר ל־Claude (כבוי)",
++    "claudeTerminalModeGateway": "מסוף: OmniRoute (פעיל)",
++    "claudeTerminalNote": "בכרטיס הזה מגדירים את ~/.claude/omniroute-terminal/settings.json. ההגדרות המשותפות של יישום Claude נשמרות. לאחר התקנת המשגר המנוהל יש לפתוח מסוף חדש.",
+     "title": "כלי CLI",
+     "classifierCompatTitle": "תאימות מסווג הרשאות אוטומטי",
+     "classifierCompatDescription": "עקיפת מסווג האבטחה <code>--permission-mode auto</code> של Claude Code באמצעות תגובת אישור סינתטית כדי שנתיבי גיבוי לא ייכשלו במצב סגור. כבוי כברירת מחדל.",

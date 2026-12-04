@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/de.json b/src/i18n/messages/de.json
+index 93ba10f793cba4d2697cbc86805b28f82d9c0f19..210e12bb181b17ad173f6ce4d24da72e368f8b8b 100644
+--- a/src/i18n/messages/de.json
++++ b/src/i18n/messages/de.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Ergebnisse werden nebeneinander mit Latenz, Kosten und URL-Überschneidung angezeigt"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: direktes Claude-Abo (aus)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (ein)",
++    "claudeTerminalNote": "Diese Karte konfiguriert ~/.claude/omniroute-terminal/settings.json. Die gemeinsamen Einstellungen der Claude-App bleiben erhalten. Öffnen Sie nach der Installation des verwalteten Startprogramms ein neues Terminal.",
+     "title": "CLI-Tools",
+     "classifierCompatTitle": "Kompatibilität des automatischen Berechtigungsklassifizierers",
+     "classifierCompatDescription": "Den Sicherheitsklassifizierer von Claude Code <code>--permission-mode auto</code> mit einer synthetischen Freigabe-Antwort kurzschließen, damit Fallback-Routen nicht geschlossen fehlschlagen. Standardmäßig deaktiviert.",

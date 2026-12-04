@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/hy.json b/src/i18n/messages/hy.json
+index 4a79bbfaecd1c434098427b6c2439046cefe20a0..4b883f9ac1718850b707875e833f88d986e0c549 100644
+--- a/src/i18n/messages/hy.json
++++ b/src/i18n/messages/hy.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Արդյունքները կցուցադրվեն կողք կողքի՝ ուշացման, արժեքի և URL-ների համընկնման տվյալներով"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Տերմինալ․ Claude-ի ուղղակի բաժանորդագրություն (անջատված)",
++    "claudeTerminalModeGateway": "Տերմինալ․ OmniRoute (միացված)",
++    "claudeTerminalNote": "Այս բաժինը կարգավորում է ~/.claude/omniroute-terminal/settings.json ֆայլը։ Claude հավելվածի ընդհանուր կարգավորումները պահպանվում են։ Կառավարվող գործարկիչը տեղադրելուց հետո բացեք նոր տերմինալ։",
+     "title": "CLI գործիքներ",
+     "classifierCompatTitle": "Ավտոմատ թույլտվության դասակարգչի համատեղելիություն",
+     "classifierCompatDescription": "Շրջանցեք Claude Code-ի <code>--permission-mode auto</code> անվտանգության դասակարգիչը՝ օգտագործելով թույլտվությունը հաստատող արհեստական պատասխան, որպեսզի պահուստային երթուղիները չարգելափակվեն։ Լռելյայն անջատված է։",

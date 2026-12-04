@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/uk-UA.json b/src/i18n/messages/uk-UA.json
+index 0b5d0c43c4202f81ca294acbaac0b4714db1fdee..49285ba4a59ef807e805d4a2b1d8ca93d63ff436 100644
+--- a/src/i18n/messages/uk-UA.json
++++ b/src/i18n/messages/uk-UA.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Результати відображатимуться поруч із затримкою, вартістю та збігом URL-адрес"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Термінал: пряма передплата Claude (вимкнено)",
++    "claudeTerminalModeGateway": "Термінал: OmniRoute (увімкнено)",
++    "claudeTerminalNote": "Тут налаштовується файл ~/.claude/omniroute-terminal/settings.json. Спільні налаштування застосунку Claude зберігаються. Після встановлення керованого засобу запуску відкрийте новий термінал.",
+     "title": "Інструменти CLI",
+     "classifierCompatTitle": "Сумісність класифікатора автоматичних дозволів",
+     "classifierCompatDescription": "Переривати класифікатор безпеки <code>--permission-mode auto</code> у Claude Code синтетичною відповіддю дозволу, щоб резервні маршрути не блокувалися. За замовчуванням вимкнено.",

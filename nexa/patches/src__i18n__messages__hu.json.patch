@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/hu.json b/src/i18n/messages/hu.json
+index 39ffbb581922ddb6c34c84eb733e858c4715fdb9..e0cf57ac99b41cf1b07a871a3c6d963c799274f1 100644
+--- a/src/i18n/messages/hu.json
++++ b/src/i18n/messages/hu.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Az eredmények egymás mellett jelennek meg a késleltetéssel, a költséggel és az URL-átfedéssel együtt"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminál: közvetlen Claude-előfizetés (kikapcsolva)",
++    "claudeTerminalModeGateway": "Terminál: OmniRoute (bekapcsolva)",
++    "claudeTerminalNote": "Ez a kártya a ~/.claude/omniroute-terminal/settings.json fájlt állítja be. A Claude alkalmazás közös beállításai megmaradnak. A felügyelt indító telepítése után nyisson új terminált.",
+     "title": "CLI eszközök",
+     "classifierCompatTitle": "Automatikus engedélyosztályozó kompatibilitás",
+     "classifierCompatDescription": "Kerülje meg a Claude Code <code>--permission-mode auto</code> biztonsági osztályozóját egy szintetikus engedélyezési válasszal, hogy a tartalék útvonalak ne záródjanak be hiba esetén. Alapértelmezés szerint kikapcsolva.",

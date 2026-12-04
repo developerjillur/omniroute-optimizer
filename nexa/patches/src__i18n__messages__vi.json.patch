@@ -1,8 +1,18 @@
 diff --git a/src/i18n/messages/vi.json b/src/i18n/messages/vi.json
-index 0dca72816f95261ff54e77e99bb0e5be4ef443c3..c803813f6f2f56f4981c7cf04b0e2e52cf718e32 100644
+index 0dca72816f95261ff54e77e99bb0e5be4ef443c3..d3a250c1935aa0c6878fcd482641b5408b2cdf3a 100644
 --- a/src/i18n/messages/vi.json
 +++ b/src/i18n/messages/vi.json
-@@ -3555,6 +3555,10 @@
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Kết quả sẽ được hiển thị song song kèm độ trễ, chi phí và mức trùng lặp URL"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: dùng trực tiếp gói đăng ký Claude (tắt)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (bật)",
++    "claudeTerminalNote": "Thẻ này cấu hình tệp ~/.claude/omniroute-terminal/settings.json và giữ nguyên các thiết lập dùng chung của ứng dụng Claude. Sau khi cài trình khởi chạy được quản lý, hãy mở một cửa sổ Terminal mới.",
+     "title": "Công cụ CLI",
+     "classifierCompatTitle": "Tương thích bộ phân loại quyền tự động",
+     "classifierCompatDescription": "Trả về phản hồi cho phép giả lập ngay cho bộ phân loại bảo mật <code>--permission-mode auto</code> của Claude Code, giúp tuyến dự phòng không bị từ chối mặc định. Mặc định tắt.",
+@@ -3555,6 +3558,10 @@
      "other": "Khác",
      "preview": "Xem trước",
      "refreshAll": "Làm mới tất cả",

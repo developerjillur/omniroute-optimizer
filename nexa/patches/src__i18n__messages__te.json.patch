@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/te.json b/src/i18n/messages/te.json
+index 1818830d3dd620014dd827fd948801ee67ff1ec9..c71f4080e420f45dcaf2bce4ceba641bfd884a3a 100644
+--- a/src/i18n/messages/te.json
++++ b/src/i18n/messages/te.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "లేటెన్సీ, ఖర్చు మరియు URL ఓవర్‌లాప్‌తో ఫలితాలు పక్కపక్కనే చూపబడతాయి"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "టెర్మినల్: నేరుగా Claude సబ్‌స్క్రిప్షన్ (ఆఫ్)",
++    "claudeTerminalModeGateway": "టెర్మినల్: OmniRoute (ఆన్)",
++    "claudeTerminalNote": "ఈ కార్డ్ ~/.claude/omniroute-terminal/settings.json ఫైల్‌ను కాన్ఫిగర్ చేస్తుంది. Claude యాప్ షేర్ చేసుకునే సెట్టింగ్‌లు అలాగే ఉంటాయి. నిర్వహిత లాంచర్‌ను ఇన్‌స్టాల్ చేసిన తర్వాత కొత్త టెర్మినల్ తెరవండి.",
+     "title": "CLI సాధనాలు",
+     "classifierCompatTitle": "ఆటో-పర్మిషన్ క్లాసిఫైయర్ అనుకూలత",
+     "classifierCompatDescription": "ఫాల్‌బ్యాక్ రూట్‌లు ఫెయిల్ క్లోజ్ కాకుండా ఉండేందుకు సింథటిక్ అలౌ రెస్పాన్స్‌తో Claude Code యొక్క <code>--permission-mode auto</code> సెక్యూరిటీ క్లాసిఫైయర్‌ను షార్ట్-సర్క్యూట్ చేయండి. డిఫాల్ట్‌గా ఆఫ్ చేయబడి ఉంటుంది.",

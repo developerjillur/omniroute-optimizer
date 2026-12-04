@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/lv.json b/src/i18n/messages/lv.json
+index eaa9b4fa027c1b3a14b58f85582fe9370d38e48c..ec7dd4d93840ef59cae13a8781d80691a4424143 100644
+--- a/src/i18n/messages/lv.json
++++ b/src/i18n/messages/lv.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Rezultāti tiks parādīti līdzās, norādot latentumu, izmaksas un URL pārklāšanos"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminālis: tiešs Claude abonements (izslēgts)",
++    "claudeTerminalModeGateway": "Terminālis: OmniRoute (ieslēgts)",
++    "claudeTerminalNote": "Šeit konfigurē failu ~/.claude/omniroute-terminal/settings.json. Claude lietotnes kopīgie iestatījumi tiek saglabāti. Pēc pārvaldītā palaidēja instalēšanas atveriet jaunu termināli.",
+     "title": "CLI rīki",
+     "classifierCompatTitle": "Automātisko atļauju klasifikatora saderība",
+     "classifierCompatDescription": "Apiet Claude Code drošības klasifikatoru <code>--permission-mode auto</code>, izmantojot sintētisku atļaujas atbildi, lai rezerves maršruti netiktu bloķēti. Pēc noklusējuma izslēgts.",

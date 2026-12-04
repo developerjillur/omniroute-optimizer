@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/or.json b/src/i18n/messages/or.json
+index 13320fb1a4a65ca88e09d12d1a05ad25730e7cd1..0d21b7c9055966fdb529910e08b8c99efe5cb569 100644
+--- a/src/i18n/messages/or.json
++++ b/src/i18n/messages/or.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "ବିଳମ୍ବ, ଖର୍ଚ୍ଚ ଏବଂ URLର ସାମ୍ୟ ସହିତ ଫଳାଫଳଗୁଡ଼ିକ ପାଖାପାଖି ଦେଖାଯିବ"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "ଟର୍ମିନାଲ୍: ସିଧାସଳଖ Claude ସଦସ୍ୟତା (ବନ୍ଦ)",
++    "claudeTerminalModeGateway": "ଟର୍ମିନାଲ୍: OmniRoute (ଚାଲୁ)",
++    "claudeTerminalNote": "ଏହି କାର୍ଡ ~/.claude/omniroute-terminal/settings.json ଫାଇଲ୍‌କୁ ବିନ୍ୟାସ କରେ। Claude ଆପ୍‌ର ସାଧାରଣ ସେଟିଂସ ସୁରକ୍ଷିତ ରହେ। ପରିଚାଳିତ ଲଞ୍ଚର୍ ସ୍ଥାପନ କରିବା ପରେ ଏକ ନୂଆ ଟର୍ମିନାଲ୍ ଖୋଲନ୍ତୁ।",
+     "title": "CLI ଟୁଲ୍ଗୁଡ଼ିକ",
+     "classifierCompatTitle": "ସ୍ୱୟଂଚାଳିତ ଅନୁମତି ବର୍ଗୀକାରକ ସୁସଙ୍ଗତତା",
+     "classifierCompatDescription": "ଏକ କୃତ୍ରିମ ଅନୁମୋଦନ ପ୍ରତିକ୍ରିୟା ଦ୍ୱାରା Claude Codeର <code>--permission-mode auto</code> ସୁରକ୍ଷା ବର୍ଗୀକାରକକୁ ସର୍ଟ-ସର୍କିଟ୍ କରନ୍ତୁ, ଯାହାଦ୍ୱାରା ଫଲ୍ବ୍ୟାକ୍ ରୁଟ୍ଗୁଡ଼ିକ ସୁରକ୍ଷାମୂଳକ ଭାବେ ଅବରୋଧ ନ କରେ। ଡିଫଲ୍ଟ ଭାବେ ବନ୍ଦ।",

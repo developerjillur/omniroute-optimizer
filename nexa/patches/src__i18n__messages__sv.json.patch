@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/sv.json b/src/i18n/messages/sv.json
+index d66c2e8982e6a45ad9f11e4875b9934b6fd42f9c..2c730fdc0692fb55261f633f9dc72189b1565346 100644
+--- a/src/i18n/messages/sv.json
++++ b/src/i18n/messages/sv.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Resultat visas sida vid sida med latens, kostnad och URL-överlappning"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: direkt Claude-prenumeration (av)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (på)",
++    "claudeTerminalNote": "Här konfigurerar du ~/.claude/omniroute-terminal/settings.json. Claude-appens gemensamma inställningar bevaras. Öppna en ny terminal när du har installerat det hanterade startprogrammet.",
+     "title": "CLI-verktyg",
+     "classifierCompatTitle": "Kompatibilitet för automatisk behörighetsklassificerare",
+     "classifierCompatDescription": "Kortslut Claude Codes säkerhetsklassificerare <code>--permission-mode auto</code> med ett syntetiskt tillåt-svar så att reservrutter inte blockeras vid fel. Avstängd som standard.",

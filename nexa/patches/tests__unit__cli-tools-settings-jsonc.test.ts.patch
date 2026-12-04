@@ -1,0 +1,28 @@
+diff --git a/tests/unit/cli-tools-settings-jsonc.test.ts b/tests/unit/cli-tools-settings-jsonc.test.ts
+index 300d24140d0ee47b399b4c12ead4efa13f3ef28c..9f0c6706030de6f9915cd6093517c519fabcb971 100644
+--- a/tests/unit/cli-tools-settings-jsonc.test.ts
++++ b/tests/unit/cli-tools-settings-jsonc.test.ts
+@@ -82,6 +82,23 @@ test("readJsoncConfig returns fallback on corrupted config instead of throwing",
+   }
+ });
+
++test("the Claude reader preserves quoted text and safely rejects an invalid environment", async () => {
++  const { parseSettingsJson } = await import("../../src/shared/services/claudeCliConfig.ts");
++  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "claude-jsonc-"));
++  const config = path.join(dir, "settings.json");
++  try {
++    const value = "https://example.test/a,}";
++    await fs.writeFile(config, `{/* comment */ "env": {"URL": "${value}",},}`);
++    assert.deepEqual(await readJsoncConfig(config, {}, parseSettingsJson), { env: { URL: value } });
++    await fs.writeFile(config, '{"env": 3}');
++    assert.deepEqual(await readJsoncConfig(config, {}, parseSettingsJson), {});
++    assert.equal(await fs.readFile(config, "utf8"), '{"env": 3}');
++  } finally {
++    await fs.unlink(config);
++    await fs.rmdir(dir);
++  }
++});
++
+ /**
+  * Source-guard: every cli-tools settings route's read helper must go through
+  * the JSONC-tolerant reader. A regression to raw `JSON.parse(content)` inside

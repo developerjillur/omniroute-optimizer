@@ -1,0 +1,30 @@
+diff --git a/tests/unit/log-export-otlp.test.ts b/tests/unit/log-export-otlp.test.ts
+index f76983c7698a1e4affa9aca262f2544e5b7e6b14..cddfacdce85fdb1c4b5cd0571f2f6fb8b19f06e7 100644
+--- a/tests/unit/log-export-otlp.test.ts
++++ b/tests/unit/log-export-otlp.test.ts
+@@ -727,17 +727,19 @@ test("child runner end-to-end: cursor advances filtered rows, ttft mapped, secre
+   const output: string[] = [];
+   const originalError = console.error;
+   console.error = (...args: unknown[]) => output.push(args.join(" "));
++  // The real exporter imports this probe before opening the destination, on every OS.
++  const envProbe = path.join(dir, "check-export-environment.mjs");
++  fs.writeFileSync(envProbe, [
++    'import assert from "node:assert/strict";',
++    `assert.equal(process.env.DATA_DIR, ${JSON.stringify(dir)});`,
++    `assert.ok(!Object.values(process.env).some(value => value.includes(${JSON.stringify(secret)})), "export secret in child environment");`,
++  ].join("\n"));
+   runner.__setLogExportChildOptionsForTest({
++    modulePath: envProbe,
+     onSpawn: (child) => {
+       assert.equal(JSON.stringify(child.spawnargs).includes(secret), false);
+       child.stdout?.on("data", (c: Buffer) => output.push(c.toString()));
+       child.stderr?.on("data", (c: Buffer) => output.push(c.toString()));
+-      // OS process environment is inspected via ps, not the parent's inherited environment.
+-      const { execFileSync } = process.getBuiltinModule("node:child_process");
+-      assert.equal(
+-        execFileSync("ps", ["eww", "-p", String(child.pid)], { encoding: "utf8" }).includes(secret),
+-        false
+-      );
+     },
+   });
+   try {

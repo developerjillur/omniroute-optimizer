@@ -1,0 +1,24 @@
+diff --git a/tests/unit/antigravity-model-aliases.test.ts b/tests/unit/antigravity-model-aliases.test.ts
+index 7d23cba9de0d7ba2669b39289ca690858464ab77..f2769900c7a8613b5ed4ebc7139ce86288d31c4a 100644
+--- a/tests/unit/antigravity-model-aliases.test.ts
++++ b/tests/unit/antigravity-model-aliases.test.ts
+@@ -242,16 +242,13 @@ test("AntigravityExecutor.transformRequest sends Claude through Gemini-compatibl
+   if (result instanceof Response) throw new Error("Unexpected Response from transformRequest");
+   const request = result.request as any;
+   assert.deepEqual(request.contents, [{ role: "user", parts: [{ text: "Hello" }] }]);
+-  // The thinkingBudget+1 bump lands on 32769 and survives, because this model
+-  // declares a limit above it. Asserting the declared limit first means a
+-  // catalogue change fails here with the reason rather than with a bare number
+-  // mismatch. The old fallback of 16384 (#4636) now applies only to models the
+-  // catalogue does not know, which is the case the Antigravity 400 was about.
++  // The model accepts more output than requested. Cloud Code Claude has no Gemini
++  // thinking budget, so high reasoning effort must not raise the caller's ceiling.
+   const declared = ANTIGRAVITY_PUBLIC_MODELS.find(
+     (m) => m.id === "claude-opus-4-6-thinking"
+   )?.maxOutputTokens;
+   assert.equal(declared, 65536, "claude-opus-4-6-thinking's declared output limit moved");
+-  assert.equal(request.generationConfig.maxOutputTokens, 32769);
++  assert.equal(request.generationConfig.maxOutputTokens, 32_000);
+   assert.equal(request.generationConfig.temperature, 0.5);
+   assert.equal(request.generationConfig.topK, 40);
+   assert.equal(request.generationConfig.topP, 1);

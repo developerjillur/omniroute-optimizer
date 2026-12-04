@@ -1,0 +1,65 @@
+diff --git a/tests/unit/antigravity-headers.test.ts b/tests/unit/antigravity-headers.test.ts
+index da825e38142ae83f6ecbe40279287404cae9950e..ce1449f9a8b33c37fc5c45200a375fb854559c6d 100644
+--- a/tests/unit/antigravity-headers.test.ts
++++ b/tests/unit/antigravity-headers.test.ts
+@@ -1,3 +1,4 @@
++import { hideInstalledAntigravityApp } from "../helpers/antigravityAppFixture.ts";
+ import assert from "node:assert/strict";
+ import test from "node:test";
+
+@@ -17,6 +18,9 @@ import {
+   seedAntigravityIdeVersionCache,
+ } from "../../open-sse/services/antigravityVersion.ts";
+
++// A cached release newer than the fallback should determine the IDE version in this fixture.
++test.beforeEach((context) => context.after(hideInstalledAntigravityApp()));
++
+ test.afterEach(() => {
+   clearAntigravityVersionCaches();
+ });
+@@ -65,13 +69,13 @@ test("User-Agent OS/arch token stays pinned to darwin/arm64 on the IDE path only
+ });
+
+ test("IDE and CLI content headers use independent cached versions", () => {
+-  seedAntigravityIdeVersionCache("2.2.0");
++  seedAntigravityIdeVersionCache("3.2.0");
+   seedAntigravityCliVersionCache("1.2.0");
+
+   const ideHeaders = new Headers(getAntigravityContentHeaders("ide", "ide-token"));
+   const cliHeaders = new Headers(getAntigravityContentHeaders("cli", "cli-token"));
+
+-  assert.match(ideHeaders.get("User-Agent") ?? "", /^antigravity\/ide\/2\.2\.0 /);
++  assert.match(ideHeaders.get("User-Agent") ?? "", /^antigravity\/ide\/3\.2\.0 /);
+   assert.match(cliHeaders.get("User-Agent") ?? "", /^antigravity\/cli\/1\.2\.0 /);
+   assert.equal(ideHeaders.get("Authorization"), "Bearer ide-token");
+   assert.equal(cliHeaders.get("Authorization"), "Bearer cli-token");
+@@ -91,12 +95,12 @@ test("IDE and CLI content headers use independent cached versions", () => {
+ });
+
+ test("IDE Node OAuth and onboarding headers use the captured Google Node identity", () => {
+-  seedAntigravityIdeVersionCache("2.1.1");
++  seedAntigravityIdeVersionCache("3.1.1");
+   const headers = new Headers(getAntigravityIdeNodeHeaders("token"));
+
+   assert.match(
+     headers.get("User-Agent") ?? "",
+-    /^antigravity\/2\.1\.1 [^ ]+\/[^ ]+ google-api-nodejs-client\/10\.3\.0$/
++    /^antigravity\/3\.1\.1 [^ ]+\/[^ ]+ google-api-nodejs-client\/10\.3\.0$/
+   );
+   assert.equal(headers.get("X-Goog-Api-Client"), "gl-node/22.21.1");
+   assert.equal(headers.get("Authorization"), "Bearer token");
+@@ -104,12 +108,12 @@ test("IDE Node OAuth and onboarding headers use the captured Google Node identit
+ });
+
+ test("OAuth User-Agent selection keeps IDE and CLI identities independent", () => {
+-  seedAntigravityIdeVersionCache("2.2.0");
++  seedAntigravityIdeVersionCache("3.2.0");
+   seedAntigravityCliVersionCache("1.2.0");
+
+   assert.match(
+     getAntigravityOAuthUserAgent("ide"),
+-    /^antigravity\/2\.2\.0 [^ ]+\/[^ ]+ google-api-nodejs-client\/10\.3\.0$/
++    /^antigravity\/3\.2\.0 [^ ]+\/[^ ]+ google-api-nodejs-client\/10\.3\.0$/
+   );
+   assert.match(getAntigravityOAuthUserAgent("cli"), /^antigravity\/cli\/1\.2\.0 /);
+ });

@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/el.json b/src/i18n/messages/el.json
+index a22a00883786f401c45dab7330054a18ba5e75da..43b654f6ad3f0476d0202c11d1f76434f9ea31c3 100644
+--- a/src/i18n/messages/el.json
++++ b/src/i18n/messages/el.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Τα αποτελέσματα θα εμφανιστούν δίπλα-δίπλα, μαζί με την καθυστέρηση, το κόστος και την επικάλυψη διευθύνσεων URL"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Τερματικό: απευθείας συνδρομή Claude (ανενεργό)",
++    "claudeTerminalModeGateway": "Τερματικό: OmniRoute (ενεργό)",
++    "claudeTerminalNote": "Αυτή η κάρτα ρυθμίζει το αρχείο ~/.claude/omniroute-terminal/settings.json. Οι κοινόχρηστες ρυθμίσεις της εφαρμογής Claude διατηρούνται. Ανοίξτε νέο τερματικό μετά την εγκατάσταση του διαχειριζόμενου εκκινητή.",
+     "title": "Εργαλεία CLI",
+     "classifierCompatTitle": "Συμβατότητα με τον ταξινομητή αυτόματων αδειών",
+     "classifierCompatDescription": "Παράκαμψη του ταξινομητή ασφαλείας <code>--permission-mode auto</code> του Claude Code με μια συνθετική απάντηση αποδοχής, ώστε οι εφεδρικές διαδρομές να μην αποκλείονται σε περίπτωση αποτυχίας. Απενεργοποιημένο από προεπιλογή.",

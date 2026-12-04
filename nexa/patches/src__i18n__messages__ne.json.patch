@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/ne.json b/src/i18n/messages/ne.json
+index e701041b4d3f58ee5d39969043fb3bbea3898cfb..b7f79b101ac65c57c36934c8af6297f30be8dcd2 100644
+--- a/src/i18n/messages/ne.json
++++ b/src/i18n/messages/ne.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "नतिजाहरू विलम्बता, लागत र URL समानतासहित छेउछाउमा देखाइनेछन्"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "टर्मिनल: सिधै Claude सदस्यता (बन्द)",
++    "claudeTerminalModeGateway": "टर्मिनल: OmniRoute (खुला)",
++    "claudeTerminalNote": "यो कार्डले ~/.claude/omniroute-terminal/settings.json फाइल कन्फिगर गर्छ। Claude एपका साझा सेटिङहरू सुरक्षित रहन्छन्। व्यवस्थित लन्चर स्थापना गरेपछि नयाँ टर्मिनल खोल्नुहोस्।",
+     "title": "CLI उपकरणहरू",
+     "classifierCompatTitle": "स्वचालित अनुमति वर्गीकारकसँगको अनुकूलता",
+     "classifierCompatDescription": "कृत्रिम अनुमति प्रतिक्रियामार्फत Claude Code को <code>--permission-mode auto</code> सुरक्षा वर्गीकारकलाई सर्ट-सर्किट गर्नुहोस्, ताकि फलब्याक रुटहरू असफल हुँदा अनुरोध अस्वीकार नगरून्। पूर्वनिर्धारित रूपमा बन्द छ।",

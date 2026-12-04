@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/sr.json b/src/i18n/messages/sr.json
+index d5cf9b7d86408d056670898f77624db73238462b..9c97d26119c89bea2a4bb0670a642b251a5dc620 100644
+--- a/src/i18n/messages/sr.json
++++ b/src/i18n/messages/sr.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Rezultati će biti prikazani jedan pored drugog, uz latenciju, trošak i preklapanje URL-ova"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Терминал: директна претплата на Claude (искључено)",
++    "claudeTerminalModeGateway": "Терминал: OmniRoute (укључено)",
++    "claudeTerminalNote": "Овде се подешава датотека ~/.claude/omniroute-terminal/settings.json. Заједничка подешавања апликације Claude остају сачувана. После инсталације управљаног покретача отворите нови терминал.",
+     "title": "CLI alati",
+     "classifierCompatTitle": "Kompatibilnost klasifikatora za automatske dozvole",
+     "classifierCompatDescription": "Заобиђи безбедносни класификатор опције <code>--permission-mode auto</code> у Claude Code-у синтетичким одговором којим се даје дозвола, како резервне руте не би подразумевано блокирале захтеве. Подразумевано је искључено.",

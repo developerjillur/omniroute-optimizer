@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/az.json b/src/i18n/messages/az.json
+index 3bef320c429eb305b3b1034e1bc52489b73d3cb0..f0d76e5957c4b16ba70f3ab0c130ef788955fb2f 100644
+--- a/src/i18n/messages/az.json
++++ b/src/i18n/messages/az.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Nəticələr gecikmə, xərc və URL üst-üstə düşməsi ilə yanaşı göstəriləcək"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: birbaşa Claude abunəliyi (söndürülüb)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (aktivdir)",
++    "claudeTerminalNote": "Bu bölmə ~/.claude/omniroute-terminal/settings.json faylını konfiqurasiya edir. Claude tətbiqinin ortaq parametrləri saxlanılır. İdarə olunan başlatma vasitəsini quraşdırdıqdan sonra yeni terminal açın.",
+     "title": "CLI alətləri",
+     "classifierCompatTitle": "Avtomatik icazə təsnifatçısı uyğunluğu",
+     "classifierCompatDescription": "Ehtiyat marşrutların qapalı vəziyyətdə xəta verməməsi üçün Claude Code-un <code>--permission-mode auto</code> təhlükəsizlik təsnifatçısını sintetik icazə cavabı ilə yan keçin. Standart olaraq qeyri-aktivdir.",

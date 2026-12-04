@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/ka.json b/src/i18n/messages/ka.json
+index 078e77efea854725c53d0486224adb369ac0e88f..d08d45d5ed07e97472166ebf25de2adcf6f0281a 100644
+--- a/src/i18n/messages/ka.json
++++ b/src/i18n/messages/ka.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "შედეგები გვერდიგვერდ გამოჩნდება დაყოვნების, ღირებულებისა და URL-ების დამთხვევის მითითებით"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "ტერმინალი: Claude-ის პირდაპირი გამოწერა (გამორთულია)",
++    "claudeTerminalModeGateway": "ტერმინალი: OmniRoute (ჩართულია)",
++    "claudeTerminalNote": "აქ კონფიგურირდება ~/.claude/omniroute-terminal/settings.json ფაილი. Claude-ის აპის საერთო პარამეტრები შენარჩუნდება. მართული გამშვების დაყენების შემდეგ გახსენით ახალი ტერმინალი.",
+     "title": "CLI ინსტრუმენტები",
+     "classifierCompatTitle": "ავტომატური ნებართვის კლასიფიკატორთან თავსებადობა",
+     "classifierCompatDescription": "Claude Code-ის <code>--permission-mode auto</code> უსაფრთხოების კლასიფიკატორს სინთეზური დაშვების პასუხით გვერდი აუარეთ, რათა სარეზერვო მარშრუტები ნაგულისხმევი უარყოფის გამო არ ჩავარდეს. ნაგულისხმევად გამორთულია.",

@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/ro.json b/src/i18n/messages/ro.json
+index f9d115862e0fd7125f308c5516d936029bd72f19..8ebfb6326e8116cadefb673f71a74ce308465d72 100644
+--- a/src/i18n/messages/ro.json
++++ b/src/i18n/messages/ro.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Rezultatele vor fi afișate alături, cu latență, cost și suprapunere URL"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: abonament direct la Claude (dezactivat)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (activat)",
++    "claudeTerminalNote": "Acest card configurează fișierul ~/.claude/omniroute-terminal/settings.json. Setările comune ale aplicației Claude se păstrează. Deschideți un terminal nou după instalarea lansatorului gestionat.",
+     "title": "Instrumente CLI",
+     "classifierCompatTitle": "Compatibilitate clasificator auto-permisiuni",
+     "classifierCompatDescription": "Scurtcircuitează clasificatorul de securitate <code>--permission-mode auto</code> al Claude Code cu un răspuns sintetic de permisiune, astfel încât rutele de rezervă să nu eșueze în mod închis. Dezactivat în mod implicit.",

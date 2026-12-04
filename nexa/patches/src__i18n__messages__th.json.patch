@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/th.json b/src/i18n/messages/th.json
+index 3a4d3d722bdcabfcc6a486308a69dee4050dd189..e8ab1cfda012a18848f96c0729b9b5c2b71f099e 100644
+--- a/src/i18n/messages/th.json
++++ b/src/i18n/messages/th.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "ผลลัพธ์จะแสดงแบบเคียงข้างกันพร้อมกับเวลาแฝง ค่าใช้จ่าย และ URL ที่ซ้ำกัน"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "เทอร์มินัล: ใช้การสมัครสมาชิก Claude โดยตรง (ปิด)",
++    "claudeTerminalModeGateway": "เทอร์มินัล: OmniRoute (เปิด)",
++    "claudeTerminalNote": "การ์ดนี้ใช้ตั้งค่าไฟล์ ~/.claude/omniroute-terminal/settings.json โดยคงการตั้งค่าที่แอป Claude ใช้ร่วมกันไว้ หลังติดตั้งตัวเรียกใช้งานที่มีการจัดการแล้ว ให้เปิดเทอร์มินัลใหม่",
+     "title": "เครื่องมือ CLI",
+     "classifierCompatTitle": "ความเข้ากันได้ของตัวจำแนกสิทธิ์อัตโนมัติ",
+     "classifierCompatDescription": "ข้ามขั้นตอนตัวจำแนกความปลอดภัย <code>--permission-mode auto</code> ของ Claude Code ด้วยการตอบกลับแบบอนุญาตจำลอง เพื่อไม่ให้เส้นทางสำรองล้มเหลวแบบปิดการทำงาน ปิดใช้งานเป็นค่าเริ่มต้น",

@@ -1,11 +1,11 @@
 diff --git a/open-sse/config/providers/registry/gemini/index.ts b/open-sse/config/providers/registry/gemini/index.ts
-index 6a51f8c5021ca38c3984b5f5597c2a4be64624c0..82e6ed3d7e8b9bc9fd6813151de9a9fa1278008b 100644
+index 6a51f8c5021ca38c3984b5f5597c2a4be64624c0..6001903482f7d440c1231b017aa1318466e36c43 100644
 --- a/open-sse/config/providers/registry/gemini/index.ts
 +++ b/open-sse/config/providers/registry/gemini/index.ts
-@@ -18,6 +18,28 @@ export const geminiProvider: RegistryEntry = {
-     clientSecretDefault: resolvePublicCred("gemini_alt"),
-   },
-   models: [
+@@ -24,6 +24,28 @@ export const geminiProvider: RegistryEntry = {
+       toolCalling: true,
+       supportsVision: true,
+     },
 +    // API support does not establish account access on Antigravity.
 +    {
 +      id: "gemini-4-hydrogen",
@@ -29,5 +29,5 @@ index 6a51f8c5021ca38c3984b5f5597c2a4be64624c0..82e6ed3d7e8b9bc9fd6813151de9a9fa
 +      maxOutputTokens: 32768,
 +    },
      {
-       id: "gemini-3.8-flash",
-       name: "Gemini 3.8 Flash",
+       id: "gemini-4-argon",
+       name: "Gemini 4 Argon",

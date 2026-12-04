@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/nl.json b/src/i18n/messages/nl.json
+index 87dcc1bb491e4716959616909801b2bcaa63bbb3..76b9f9d8de5da88104867ba26408718a132ed780 100644
+--- a/src/i18n/messages/nl.json
++++ b/src/i18n/messages/nl.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Resultaten worden naast elkaar weergegeven met latentie, kosten en URL-overlap"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: rechtstreeks Claude-abonnement (uit)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (aan)",
++    "claudeTerminalNote": "Hier configureer je ~/.claude/omniroute-terminal/settings.json. De gedeelde instellingen van de Claude-app blijven behouden. Open na het installeren van de beheerde launcher een nieuwe terminal.",
+     "title": "CLI-hulpmiddelen",
+     "classifierCompatTitle": "Compatibiliteit met auto-permission-classifier",
+     "classifierCompatDescription": "Omzeil de beveiligingsclassificatie van Claude Code voor <code>--permission-mode auto</code> met een synthetische allow-respons zodat fallback-routes niet fail-closed gaan. Standaard uitgeschakeld.",

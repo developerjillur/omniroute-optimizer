@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/uz.json b/src/i18n/messages/uz.json
+index 395734e3c4fd90f3ee91acc22bc8a704a005d8e5..494ef9cfeb1993a6143ef0965b0bb3127e9c0a45 100644
+--- a/src/i18n/messages/uz.json
++++ b/src/i18n/messages/uz.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Natijalar kechikish, xarajat va umumiy URL manzillari bilan yonma-yon koʻrsatiladi"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: bevosita Claude obunasi (oʻchiq)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (yoqilgan)",
++    "claudeTerminalNote": "Bu boʻlimda ~/.claude/omniroute-terminal/settings.json fayli sozlanadi. Claude ilovasining umumiy sozlamalari saqlanadi. Boshqariladigan ishga tushirgichni oʻrnatgach, yangi terminal oching.",
+     "title": "CLI vositalari",
+     "classifierCompatTitle": "Avtomatik ruxsat klassifikatori bilan moslik",
+     "classifierCompatDescription": "Zaxira yoʻnalishlar yopiq holatda ishlamay qolmasligi uchun sintetik ruxsat berish javobi orqali Claude Code’ning <code>--permission-mode auto</code> xavfsizlik klassifikatorini chetlab oʻting. Standart holatda oʻchiq.",

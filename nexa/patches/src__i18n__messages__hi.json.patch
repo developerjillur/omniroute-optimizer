@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/hi.json b/src/i18n/messages/hi.json
+index 2883383eb8a0827e35cde6f03b3cddca94a1fdc0..7d9ebcb21eb70ca456e01ccb5d342e6f85ddd066 100644
+--- a/src/i18n/messages/hi.json
++++ b/src/i18n/messages/hi.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "परिणाम लेटेंसी, लागत और URL ओवरलैप के साथ अगल-बगल दिखाए जाएंगे"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "टर्मिनल: सीधे Claude की सदस्यता (बंद)",
++    "claudeTerminalModeGateway": "टर्मिनल: OmniRoute (चालू)",
++    "claudeTerminalNote": "यह कार्ड ~/.claude/omniroute-terminal/settings.json फ़ाइल को कॉन्फ़िगर करता है। Claude ऐप की साझा सेटिंग्स सुरक्षित रहती हैं। प्रबंधित लॉन्चर इंस्टॉल करने के बाद नया टर्मिनल खोलें।",
+     "title": "सीएलआई उपकरण",
+     "classifierCompatTitle": "ऑटो-अनुमति क्लासिफायर संगतता",
+     "classifierCompatDescription": "Claude Code के <code>--permission-mode auto</code> सुरक्षा क्लासिफायर को सिंथेटिक allow प्रतिक्रिया के साथ शॉर्ट-सर्किट करें ताकि फ़ॉलबैक रूट फ़ेल क्लोज़ न हों। डिफ़ॉल्ट रूप से बंद।",

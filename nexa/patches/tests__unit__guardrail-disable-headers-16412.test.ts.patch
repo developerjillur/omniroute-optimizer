@@ -1,0 +1,35 @@
+diff --git a/tests/unit/guardrail-disable-headers-16412.test.ts b/tests/unit/guardrail-disable-headers-16412.test.ts
+index e5a14fffb356dc83f9440464840ae3af90396d8c..0bfebdc88b8bcb53bdd67a160ca356300cd7046b 100644
+--- a/tests/unit/guardrail-disable-headers-16412.test.ts
++++ b/tests/unit/guardrail-disable-headers-16412.test.ts
+@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
+ import { resolveDisabledGuardrails } from "../../src/lib/guardrails/registry.ts";
+ import { createInjectionGuard } from "../../src/middleware/promptInjectionGuard.ts";
+
+-test("both disable headers join key, body and metadata channels without duplicates", () => {
++test("only opted-in keys accept body, metadata and either header, without duplicates", () => {
+   for (const headers of [
+     new Headers({
+       "x-omniroute-disabled-guardrails": "vision-bridge,PII_Masker",
+@@ -14,13 +14,16 @@ test("both disable headers join key, body and metadata channels without duplicat
+       "X-Disabled-Guardrails": "audio-bridge,pii-masker",
+     },
+   ]) {
++    const body = {
++      disabledGuardrails: ["video-bridge"],
++      metadata: { disabledGuardrails: ["prompt-injection"] },
++    };
++    const apiKeyInfo = { disabledGuardrails: ["credential-masker"] };
++    assert.deepEqual(resolveDisabledGuardrails({ apiKeyInfo, body, headers }), ["credential-masker"]);
+     assert.deepEqual(
+       resolveDisabledGuardrails({
+-        apiKeyInfo: { disabledGuardrails: ["credential-masker"] },
+-        body: {
+-          disabledGuardrails: ["video-bridge"],
+-          metadata: { disabledGuardrails: ["prompt-injection"] },
+-        },
++        apiKeyInfo: { ...apiKeyInfo, allowClientGuardrailOverride: true },
++        body,
+         headers,
+       }),
+       [

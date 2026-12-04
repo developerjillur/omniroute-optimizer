@@ -1,0 +1,25 @@
+diff --git a/tests/unit/breadcrumb-trail-routes.test.ts b/tests/unit/breadcrumb-trail-routes.test.ts
+index 1883cff4ec4a47adb1957856d162609a5879e051..7d30c779a2f030d124048ce4ca834e072e77703c 100644
+--- a/tests/unit/breadcrumb-trail-routes.test.ts
++++ b/tests/unit/breadcrumb-trail-routes.test.ts
+@@ -110,11 +110,10 @@ test("a crumb is a link exactly when its URL has a page", () => {
+   );
+ });
+
+-test("the four dead links of the review are gone, and real pages stay links", () => {
++test("pageless route groups stay text and routes with a page stay links", () => {
+   for (const href of [
+     "/dashboard/resilience",
+     "/dashboard/system",
+-    "/dashboard/tools",
+     "/dashboard/gamification",
+     "/dashboard/api-manager/key-1",
+     "/dashboard/plugins/my-plugin",
+@@ -130,6 +129,7 @@ test("the four dead links of the review are gone, and real pages stay links", ()
+     "/dashboard/api-manager/routing",
+     "/dashboard/plugins",
+     "/dashboard/settings",
++    "/dashboard/tools",
+     "/dashboard/resilience/connections",
+   ]) {
+     assert.equal(routeHasPage(href), true, `${href} has a page: its crumb stays a link`);

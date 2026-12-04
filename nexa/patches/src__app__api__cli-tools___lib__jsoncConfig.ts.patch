@@ -1,0 +1,22 @@
+diff --git a/src/app/api/cli-tools/_lib/jsoncConfig.ts b/src/app/api/cli-tools/_lib/jsoncConfig.ts
+index 6141801737ab8146c5762b7d53d04d23b952b484..90baf668c36daa66218a87ca0e9462df50a1a9e9 100644
+--- a/src/app/api/cli-tools/_lib/jsoncConfig.ts
++++ b/src/app/api/cli-tools/_lib/jsoncConfig.ts
+@@ -38,14 +38,12 @@ export function parseJsoncOrNull<T = unknown>(content: string): T | null {
+  */
+ export async function readJsoncConfig<T = unknown>(
+   path: string,
+-  fallback: T | null = null
++  fallback: T | null = null,
++  parse: (content: string) => T | null = parseJsoncOrNull<T>
+ ): Promise<T | null> {
+-  let content: string;
+   try {
+-    content = await fs.readFile(path, "utf-8");
++    return parse(await fs.readFile(path, "utf-8")) ?? fallback;
+   } catch {
+     return fallback;
+   }
+-  const parsed = parseJsoncOrNull<T>(content);
+-  return parsed ?? fallback;
+ }

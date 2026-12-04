@@ -1,0 +1,18 @@
+diff --git a/.github/workflows/docker-publish.yml b/.github/workflows/docker-publish.yml
+index ef890a67ce9fa78e98769ce5789fd4a191af53bf..31297d205d838f66b4a90f65cfadbce25e454add 100644
+--- a/.github/workflows/docker-publish.yml
++++ b/.github/workflows/docker-publish.yml
+@@ -781,5 +781,5 @@ jobs:
+             promote_tag "$suffix"
+           done
+-          for suffix in "${bun_aliases[@]}"; do
++          for suffix in ${bun_aliases[@]+"${bun_aliases[@]}"}; do
+             promote_tag "$suffix" || echo "::warning::Could not promote ${IMAGE_NAME}:latest${suffix}. Bun is best-effort; continuing."
+           done
+@@ -813,5 +813,5 @@ jobs:
+             promote_tag "$suffix"
+           done
+-          for suffix in "${bun_aliases[@]}"; do
++          for suffix in ${bun_aliases[@]+"${bun_aliases[@]}"}; do
+             promote_tag "$suffix" || echo "::warning::Could not promote ${GHCR_IMAGE_NAME}:latest${suffix}. Bun is best-effort; continuing."
+           done

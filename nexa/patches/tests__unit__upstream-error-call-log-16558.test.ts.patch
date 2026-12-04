@@ -1,0 +1,29 @@
+diff --git a/tests/unit/upstream-error-call-log-16558.test.ts b/tests/unit/upstream-error-call-log-16558.test.ts
+index b119f979200a486b0cddb1cf7869fd234fe2e102..5130b895d217085c0b8996ca55d1bd26b751acdb 100644
+--- a/tests/unit/upstream-error-call-log-16558.test.ts
++++ b/tests/unit/upstream-error-call-log-16558.test.ts
+@@ -125,7 +125,10 @@ test("retains an explicit truncation marker for oversized upstream errors", asyn
+ test("non-streaming HTTP errors hand the parsed upstream body to call-log persistence", async () => {
+   const { runNonStreamingResponse } =
+     await import("../../open-sse/handlers/chatCore/nonStreamingResponse.ts");
+-  const { buildErrorBody, createErrorResult } = await import("../../open-sse/utils/error.ts");
++  const { buildErrorBody, createErrorResult, sanitizeUpstreamDetails } =
++    await import("../../open-sse/utils/error.ts");
++  const { getSafeErrorMetadata, isSemaphoreCapacityError } =
++    await import("../../open-sse/handlers/chatCore/streamErrorResult.ts");
+   const upstream = {
+     error: { message: "Parameter temperature is invalid", code: "invalid_request_error" },
+   };
+@@ -178,8 +181,10 @@ test("non-streaming HTTP errors hand the parsed upstream body to call-log persis
+     buildErrorBody,
+     createErrorResult,
+     isLocalStreamLifecycleError: () => false,
+-    getSafeErrorMetadata: () => ({}),
+-    isSemaphoreCapacityError: () => false,
++    sanitizeUpstreamDetails,
++    getSafeErrorMetadata,
++    getManagedLeaseFenceErrorCode: () => null,
++    isSemaphoreCapacityError,
+     shouldIsolateProbeFailures: () => false,
+     log: { debug: noop, info: noop, warn: noop, error: noop },
+   };

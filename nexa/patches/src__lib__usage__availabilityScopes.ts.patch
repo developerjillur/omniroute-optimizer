@@ -1,0 +1,47 @@
+diff --git a/src/lib/usage/availabilityScopes.ts b/src/lib/usage/availabilityScopes.ts
+index 5c0904bfeb34ed614a8df95317453c8f23fab843..ba4c745b2220b8462527e5e514ccbd95049b7720 100644
+--- a/src/lib/usage/availabilityScopes.ts
++++ b/src/lib/usage/availabilityScopes.ts
+@@ -100,6 +100,10 @@ function appendClaudeScopes(
+     if (model) scopes.push({ id, kind: "scoped", model, windows: [id] });
+   }
+ }
++function matchesAntigravityPool(model: string, pool: string): boolean {
++  const family = getAntigravityQuotaFamily(model);
++  return family === pool || (pool === "gemini" && (family === "gemini-flash" || family === "gemini-pro"));
++}
+ function hasFamilyEvidence(names: string[], familyCooldowns: unknown): boolean {
+   return (
+     names.some(
+@@ -108,16 +112,18 @@ function hasFamilyEvidence(names: string[], familyCooldowns: unknown): boolean {
+     (familyCooldowns !== null &&
+       typeof familyCooldowns === "object" &&
+       !Array.isArray(familyCooldowns) &&
+-      ["gemini", "claude"].some((family) => Object.hasOwn(familyCooldowns, family)))
++      ["gemini", "gemini-flash", "gemini-pro", "claude", "argon"].some((family) => Object.hasOwn(familyCooldowns, family)))
+   );
+ }
+ function inferredGroups(names: string[], catalog: Catalog, familyCooldowns: unknown) {
+   if (!hasFamilyEvidence(names, familyCooldowns)) return [];
+-  return ["gemini", "claude"].flatMap((family) => {
+-    const familyModels = catalog.filter((model) => getAntigravityQuotaFamily(model) === family);
++  const hasArgon = names.some((name) => getAntigravityQuotaFamily(name) === "argon") ||
++    (familyCooldowns !== null && typeof familyCooldowns === "object" && Object.hasOwn(familyCooldowns, "argon"));
++  return (hasArgon ? ["gemini", "claude", "argon"] : ["gemini", "claude"]).flatMap((family) => {
++    const familyModels = catalog.filter((model) => matchesAntigravityPool(model, family));
+     if (!familyModels.length) return [];
+     const observed = names.filter(
+-      (name) => !/^(gemini|claude_gpt)_/.test(name) && getAntigravityQuotaFamily(name) === family
++      (name) => !/^(gemini|claude_gpt)_/.test(name) && matchesAntigravityPool(name, family)
+     );
+     return [
+       {
+@@ -151,7 +157,7 @@ function appendAntigravityScopes(
+           ? models
+           : [...names, ...catalog].filter(
+               (model) =>
+-                !/_(session|weekly)$/.test(model) && getAntigravityQuotaFamily(model) === family
++                !/_(session|weekly)$/.test(model) && matchesAntigravityPool(model, family)
+             )
+       ),
+     ].sort();

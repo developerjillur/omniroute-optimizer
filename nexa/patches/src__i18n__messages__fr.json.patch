@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/fr.json b/src/i18n/messages/fr.json
+index 2016784733aab126fe0c6c50b2ed4c15ee8c1c16..f13b3d38301583ed55d404c79cfb189456fa052d 100644
+--- a/src/i18n/messages/fr.json
++++ b/src/i18n/messages/fr.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Les résultats seront affichés côte à côte avec la latence, le coût et le chevauchement d'URL"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal : abonnement direct à Claude (désactivé)",
++    "claudeTerminalModeGateway": "Terminal : OmniRoute (activé)",
++    "claudeTerminalNote": "Cette carte configure ~/.claude/omniroute-terminal/settings.json et préserve les paramètres partagés de l’application Claude. Ouvrez un nouveau terminal après avoir installé le lanceur géré.",
+     "title": "Outils CLI",
+     "classifierCompatTitle": "Compatibilité du classificateur d'autorisations automatiques",
+     "classifierCompatDescription": "Court-circuiter le classificateur de sécurité <code>--permission-mode auto</code> de Claude Code avec une réponse d'autorisation synthétique afin que les routes de secours ne soient pas bloquées en cas d'échec. Désactivé par défaut.",

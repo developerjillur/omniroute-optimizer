@@ -1,8 +1,18 @@
 diff --git a/src/i18n/messages/pt-BR.json b/src/i18n/messages/pt-BR.json
-index 8fdf84ac3ec7a89a9b1c8a002385c1859968c3c5..4c7eece10bba52227e3d2fde5dc6deefb79a6dd8 100644
+index 8fdf84ac3ec7a89a9b1c8a002385c1859968c3c5..0a2f85ebd83f6c2fc69e8efa695e3832d38bdbf2 100644
 --- a/src/i18n/messages/pt-BR.json
 +++ b/src/i18n/messages/pt-BR.json
-@@ -3555,6 +3555,10 @@
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Os resultados serão exibidos lado a lado com latência, custo e sobreposição de URLs"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: assinatura direta do Claude (desativado)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (ativado)",
++    "claudeTerminalNote": "Este cartão configura o arquivo ~/.claude/omniroute-terminal/settings.json e preserva as configurações compartilhadas do aplicativo Claude. Após instalar o inicializador gerenciado, abra um novo terminal.",
+     "title": "Ferramentas CLI",
+     "classifierCompatTitle": "Compatibilidade do classificador de auto-permissão",
+     "classifierCompatDescription": "Curto-circuita o classificador de segurança <code>--permission-mode auto</code> do Claude Code com uma resposta sintética de permissão para que rotas de fallback não falhem fechadas. Desativado por padrão.",
+@@ -3555,6 +3558,10 @@
      "other": "Outro",
      "preview": "Visualização",
      "refreshAll": "Atualizar tudo",

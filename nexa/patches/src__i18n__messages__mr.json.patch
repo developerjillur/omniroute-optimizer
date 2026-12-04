@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/mr.json b/src/i18n/messages/mr.json
+index edd1231d5e824d6235cdf532ed421bd877155563..0aa3e8cb4cbda9faa8865d04af2ce5867b4ec02c 100644
+--- a/src/i18n/messages/mr.json
++++ b/src/i18n/messages/mr.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "निकाल लेटन्सी, खर्च आणि URL ओव्हरलॅपसह शेजारी शेजारी दाखवले जातील"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "टर्मिनल: थेट Claude सदस्यत्व (बंद)",
++    "claudeTerminalModeGateway": "टर्मिनल: OmniRoute (चालू)",
++    "claudeTerminalNote": "हे कार्ड ~/.claude/omniroute-terminal/settings.json फाइलमधील सेटिंग्ज बदलते. Claude ॲपची सामायिक सेटिंग्ज जतन केली जातात. व्यवस्थापित लाँचर इन्स्टॉल केल्यानंतर नवीन टर्मिनल उघडा.",
+     "title": "CLI साधने",
+     "classifierCompatTitle": "ऑटो-परमिशन क्लासिफायर सुसंगतता",
+     "classifierCompatDescription": "Claude Code च्या <code>--permission-mode auto</code> सुरक्षा क्लासिफायरला सिंथेटिक allow प्रतिसादासह शॉर्ट-सर्किट करा जेणेकरून फॉलबॅक रूट्स fail closed होणार नाहीत. डीफॉल्टनुसार बंद.",

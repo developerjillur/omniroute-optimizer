@@ -1,0 +1,12 @@
+diff --git a/tests/unit/claude-web-sonnet5-registry-6209.test.ts b/tests/unit/claude-web-sonnet5-registry-6209.test.ts
+index 8a777810d1a2ec3dacecc054bd8fee4b581ee238..996706ffade784e48a719f514e9ecc1911dd1b84 100644
+--- a/tests/unit/claude-web-sonnet5-registry-6209.test.ts
++++ b/tests/unit/claude-web-sonnet5-registry-6209.test.ts
+@@ -9,6 +9,7 @@ test("claude-web registry matches the current selectable model set", () => {
+   assert.deepEqual(
+     ids,
+     [
++      "claude-fable-5-2",
+       "claude-fable-5-1",
+       "claude-fable-5",
+       "claude-haiku-4-5-20251001",

@@ -21,9 +21,17 @@ export function gemini4ThinkingConfig(
     body.reasoning_effort;
   const level = typeof effort === "string" ? effort.toLowerCase().trim() : "";
   const hydrogen = /(?:^|\/)gemini-4-hydrogen(?:$|-)/i.test(model);
+  const directArgon =
+    /(?:^|\/)gemini-4-argon(?:$|-)/i.test(model) && !/^(?:agy|antigravity)\//i.test(model);
+  const requestedBudget = body.reasoning_budget ?? record(body.thinking).budget_tokens;
+  const requestedOutput = body.max_tokens ?? body.max_completion_tokens;
+  const lowestLevelRequested =
+    level === "none" || requestedBudget === 0 || (budget <= 0 && requestedOutput === 1);
   const config: { thinkingLevel?: string; includeThoughts?: boolean } = {};
   if (typeof explicitNative === "string" && explicitNative.trim()) {
     config.thinkingLevel = explicitNative.trim();
+  } else if (directArgon && lowestLevelRequested) {
+    config.thinkingLevel = "low";
   } else if (["low", "medium", "high", "xhigh"].includes(level)) {
     // An explicit native level stays explicit, including an upstream-invalid request.
     config.thinkingLevel = level;
@@ -42,5 +50,6 @@ export function gemini4ThinkingConfig(
     body.includeThoughts ??
     body.include_thoughts;
   if (typeof include === "boolean") config.includeThoughts = include;
+  else if (directArgon && config.thinkingLevel && !lowestLevelRequested) config.includeThoughts = true;
   return config;
 }

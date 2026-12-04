@@ -1,0 +1,26 @@
+diff --git a/tests/unit/models-catalog-visibility.test.ts b/tests/unit/models-catalog-visibility.test.ts
+index 57cf0697184cc0ce26d03bc44f6f87b544ed772f..01dac5b12f3dd0c6232ce75bdbd67b1a6588b444 100644
+--- a/tests/unit/models-catalog-visibility.test.ts
++++ b/tests/unit/models-catalog-visibility.test.ts
+@@ -273,3 +273,21 @@ test("includeHidden=1 requires management auth when login is enabled", async ()
+   );
+   assert.equal(response.status, 401);
+ });
++
++test("catalog snapshots keep pagination and per-request headers independent", async () => {
++  await seedClaude();
++  const publicUrl = "http://localhost/api/v1/models";
++  const all = await fetchPublicIds();
++  assert.ok(all.length > 1);
++  for (const id of ["catalog-page-one", "catalog-page-two"]) {
++    const response = await v1ModelsCatalog.getUnifiedModelsResponse(
++      new Request(publicUrl + "?limit=1", { headers: { "X-Request-Id": id } }),
++      { "Access-Control-Allow-Origin": "https://" + id + ".example" }
++    );
++    assert.equal(response.status, 200);
++    assert.equal(response.headers.get("X-Request-Id"), id);
++    assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://" + id + ".example");
++    const page = (await response.json()) as { data: Array<{ id: string }> };
++    assert.deepEqual(page.data.map((model) => model.id), all.slice(0, 1));
++  }
++});

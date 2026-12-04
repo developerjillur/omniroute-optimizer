@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/gu.json b/src/i18n/messages/gu.json
+index 5483e7b8b64d3f18323c59987862da31af4fa9bd..b210aa3ad7d2f49b28225e5fcba1d956465b49c5 100644
+--- a/src/i18n/messages/gu.json
++++ b/src/i18n/messages/gu.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "પરિણામો લેટન્સી, કિંમત અને URL ઓવરલેપ સાથે બાજુબાજુમાં બતાવવામાં આવશે"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "ટર્મિનલ: સીધું Claude સબ્સ્ક્રિપ્શન (બંધ)",
++    "claudeTerminalModeGateway": "ટર્મિનલ: OmniRoute (ચાલુ)",
++    "claudeTerminalNote": "અહીં ~/.claude/omniroute-terminal/settings.json ફાઇલ સેટ થાય છે. Claude ઍપના સહિયારા સેટિંગ્સ સચવાય છે. સંચાલિત લૉન્ચર ઇન્સ્ટૉલ કર્યા પછી નવું ટર્મિનલ ખોલો.",
+     "title": "CLI સાધનો",
+     "classifierCompatTitle": "ઓટો-પરમિશન ક્લાસિફાયર સુસંગતતા",
+     "classifierCompatDescription": "Claude Code ના <code>--permission-mode auto</code> સિક્યોરિટી ક્લાસિફાયરને સિન્થેટિક એલાઉ રિસ્પોન્સ સાથે શોર્ટ-સર્કિટ કરો જેથી ફોલબેક રૂટ્સ બંધ ન થઈ જાય. ડિફોલ્ટ રૂપે બંધ.",

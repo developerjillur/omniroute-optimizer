@@ -1,0 +1,116 @@
+diff --git a/tests/unit/vnc-cdp-bridge-auth.test.ts b/tests/unit/vnc-cdp-bridge-auth.test.ts
+index 195270a6df69d60152b688d46e1e1e005469d978..524c5d7e742b33f3ccee4e1b38340d8ef4a117bf 100644
+--- a/tests/unit/vnc-cdp-bridge-auth.test.ts
++++ b/tests/unit/vnc-cdp-bridge-auth.test.ts
+@@ -1,14 +1,12 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+ import net from "node:net";
+-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
++import { spawn } from "node:child_process";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+
+ const __dirname = path.dirname(fileURLToPath(import.meta.url));
+ const BRIDGE_SCRIPT = path.resolve(__dirname, "../../docker/vnc-browser/chromium/cdp-bridge.py");
+-const UPSTREAM_PORT = 9222; // SRC_PORT in cdp-bridge.py
+-const BRIDGE_PORT = 9223; // PUB_PORT in cdp-bridge.py
+ const TOKEN = "test-secret-token-12571";
+
+ function waitForListening(server: net.Server): Promise<void> {
+@@ -18,16 +16,19 @@ function waitForListening(server: net.Server): Promise<void> {
+   });
+ }
+
+-function waitForBridgeReady(child: ChildProcessWithoutNullStreams): Promise<void> {
++function waitForBridgeReady(child: ReturnType<typeof startBridge>): Promise<number> {
+   return new Promise((resolve, reject) => {
+     const timer = setTimeout(
+       () => reject(new Error("cdp-bridge.py did not report ready in time")),
+       5000
+     );
++    let readiness = "";
+     child.stderr.on("data", (chunk: Buffer) => {
+-      if (chunk.toString("utf8").includes("forwarding")) {
++      readiness += chunk.toString("utf8");
++      const match = /forwarding 127\.0\.0\.1:(\d+) -> /.exec(readiness);
++      if (match) {
+         clearTimeout(timer);
+-        resolve();
++        resolve(Number(match[1]));
+       }
+     });
+     child.once("error", (err) => {
+@@ -41,21 +42,26 @@ function waitForBridgeReady(child: ChildProcessWithoutNullStreams): Promise<void
+   });
+ }
+
+-function startUpstream(): Promise<{ server: net.Server; receivedAnyBytes: () => boolean }> {
++async function startUpstream() {
+   let received = false;
+   const server = net.createServer((socket) => {
+     socket.on("data", () => {
+       received = true;
+     });
+   });
+-  return waitForListening(server.listen(UPSTREAM_PORT, "127.0.0.1")).then(() => ({
+-    server,
+-    receivedAnyBytes: () => received,
+-  }));
++  await waitForListening(server.listen(0, "127.0.0.1"));
++  const address = server.address();
++  assert.ok(address && typeof address === "object");
++  return { server, port: address.port, receivedAnyBytes: () => received };
+ }
+
+-function startBridge(): ChildProcessWithoutNullStreams {
+-  return spawn("python3", [BRIDGE_SCRIPT], {
++function startBridge(upstreamPort: number) {
++  const fixture = [
++    "import runpy, sys",
++    "main = runpy.run_path(sys.argv[1])['main']",
++    "main(('127.0.0.1', 0), ('127.0.0.1', int(sys.argv[2])))",
++  ].join("\n");
++  return spawn("python3", ["-c", fixture, BRIDGE_SCRIPT, String(upstreamPort)], {
+     stdio: ["ignore", "ignore", "pipe"],
+     env: { ...process.env, CDP_BRIDGE_TOKEN: TOKEN },
+   });
+@@ -63,14 +69,14 @@ function startBridge(): ChildProcessWithoutNullStreams {
+
+ test("cdp-bridge.py must not forward bytes from an unauthenticated peer (#12571)", async () => {
+   const upstream = await startUpstream();
+-  const bridge = startBridge();
++  const bridge = startBridge(upstream.port);
+
+   try {
+-    await waitForBridgeReady(bridge);
++    const port = await waitForBridgeReady(bridge);
+
+     await new Promise<void>((resolve, reject) => {
+-      const client = net.createConnection({ host: "127.0.0.1", port: BRIDGE_PORT }, () => {
+-        client.write("GET /json/version HTTP/1.1\r\nHost: x\r\n\r\n");
++      const client = net.createConnection({ host: "127.0.0.1", port }, () => {
++        client.write("GET /fixture HTTP/1.1\r\nHost: x\r\n\r\n");
+       });
+       client.once("error", reject);
+       setTimeout(() => {
+@@ -93,15 +99,15 @@ test("cdp-bridge.py must not forward bytes from an unauthenticated peer (#12571)
+
+ test("cdp-bridge.py forwards bytes once the caller presents the configured token (#12571)", async () => {
+   const upstream = await startUpstream();
+-  const bridge = startBridge();
++  const bridge = startBridge(upstream.port);
+
+   try {
+-    await waitForBridgeReady(bridge);
++    const port = await waitForBridgeReady(bridge);
+
+     await new Promise<void>((resolve, reject) => {
+-      const client = net.createConnection({ host: "127.0.0.1", port: BRIDGE_PORT }, () => {
++      const client = net.createConnection({ host: "127.0.0.1", port }, () => {
+         client.write(
+-          `GET /json/version HTTP/1.1\r\nHost: x\r\nX-Omni-Cdp-Token: ${TOKEN}\r\n\r\n`
++          `GET /fixture HTTP/1.1\r\nHost: x\r\nX-Omni-Cdp-Token: ${TOKEN}\r\n\r\n`
+         );
+       });
+       client.once("error", reject);

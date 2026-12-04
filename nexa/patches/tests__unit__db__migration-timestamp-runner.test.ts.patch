@@ -1,0 +1,65 @@
+diff --git a/tests/unit/db/migration-timestamp-runner.test.ts b/tests/unit/db/migration-timestamp-runner.test.ts
+index 8fe4f1469b2a6b434853e9251e5f48afc67323bc..50edc85fda93a0c2b9a9d0ede37f0e4fbf8b59fd 100644
+--- a/tests/unit/db/migration-timestamp-runner.test.ts
++++ b/tests/unit/db/migration-timestamp-runner.test.ts
+@@ -72,6 +72,12 @@ const REAL_VERSIONS = REAL_FILES.map((file) => /^(\d+)_/.exec(file)?.[1]).filter
+   (version): version is string => version !== undefined
+ );
+
++const compatibilityVersions = [
++  ["197_native_claude_cache_details.sql", "legacy-197-native_claude_cache_details"],
++  ["198_usage_history_cache_ttl.sql", "legacy-198-usage_history_cache_ttl"],
++].filter(([file]) => REAL_FILES.includes(file)).map(([, version]) => version);
++const isCoreVersion = (version: string) => /^\d+$/.test(version) || compatibilityVersions.includes(version);
++
+ const isTimestamp = (version: string): boolean => /^\d{14}$/.test(version);
+ function numericOrder(versions: string[]): string[] {
+   return [...versions].sort((a, b) => {
+@@ -304,7 +310,8 @@ test("(ii) empty database → every migration in getMigrationFiles() order, lega
+   );
+   const firstTimestamp = order.findIndex(isTimestamp);
+   assert.equal(order.indexOf(HIGHEST_LEGACY), firstTimestamp - 1, "legacy block, then timestamps");
+-  const timestamped = order.slice(firstTimestamp);
++  assert.deepEqual(order.filter((version) => compatibilityVersions.includes(version)), compatibilityVersions);
++  const timestamped = order.slice(firstTimestamp).filter((version) => !compatibilityVersions.includes(version));
+   assert.ok(timestamped.every(isTimestamp), "only timestamped migrations after the first one");
+   assert.deepEqual(timestamped, numericOrder(timestamped), "timestamped in numeric order");
+   assert.deepEqual(timestamped.filter(isSynthetic), ["20991101000000", "20991102000000"]);
+@@ -370,7 +377,7 @@ test("(iv) ee- namespace runs after every main migration, timestamped ones inclu
+     const firstEe = versions.findIndex((version) => version.startsWith("ee-"));
+     assert.deepEqual(versions.slice(firstEe), ["ee-001", "ee-002", "ee-010"]);
+     assert.ok(
+-      versions.slice(0, firstEe).every((version) => /^\d+$/.test(version)),
++      versions.slice(0, firstEe).every(isCoreVersion),
+       "only main-set versions may precede the ee- namespace"
+     );
+     const mainBeforeEe = new Set(versions.slice(0, firstEe));
+@@ -393,7 +400,7 @@ test("(iv) ee- namespace runs after every main migration, timestamped ones inclu
+     const fileVersions = runner.getMigrationFiles().map((file) => file.version);
+     assert.deepEqual(fileVersions.slice(-3), ["ee-001", "ee-002", "ee-010"]);
+     assert.ok(
+-      fileVersions.slice(0, -3).every((version) => /^\d+$/.test(version)),
++      fileVersions.slice(0, -3).every(isCoreVersion),
+       "every main-set file is listed before the ee- namespace"
+     );
+     assert.ok(fileVersions.slice(0, -3).includes("20991115000000"));
+@@ -402,7 +409,9 @@ test("(iv) ee- namespace runs after every main migration, timestamped ones inclu
+     const statusVersions = runner
+       .getMigrationStatus(db)
+       .applied.map((row: { version: string }) => row.version);
+-    assert.deepEqual(statusVersions.slice(-3), ["ee-001", "ee-002", "ee-010"]);
++    assert.deepEqual(statusVersions.slice(-(3 + compatibilityVersions.length)), [
++      "ee-001", "ee-002", "ee-010", ...compatibilityVersions,
++    ]);
+     assert.equal(runner.runMigrations(db), 0);
+   } finally {
+     delete process.env.OMNIROUTE_EXTRA_MIGRATIONS_DIRS;
+@@ -507,7 +516,7 @@ test("(vi) getMigrationStatus lists applied and pending migrations in numeric or
+   );
+   assert.deepEqual(
+     appliedVersions,
+-    numericOrder(appliedVersions),
++    [...numericOrder(appliedVersions.filter((version) => !compatibilityVersions.includes(version))), ...compatibilityVersions],
+     "applied must be in numeric version order"
+   );
+   assert.deepEqual(

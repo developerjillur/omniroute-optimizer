@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/tr.json b/src/i18n/messages/tr.json
+index 9f1add1a6df461a2dc3b9924b9738a0877778625..76e30ab21d7dbf79eecf735be7fa400a3471b0da 100644
+--- a/src/i18n/messages/tr.json
++++ b/src/i18n/messages/tr.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Sonuçlar gecikme süresi, maliyet ve URL çakışması ile yan yana gösterilecektir"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: doğrudan Claude aboneliği (kapalı)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (açık)",
++    "claudeTerminalNote": "Bu kart ~/.claude/omniroute-terminal/settings.json dosyasını yapılandırır. Claude uygulamasının ortak ayarları korunur. Yönetilen başlatıcıyı kurduktan sonra yeni bir terminal açın.",
+     "title": "CLI Araçları",
+     "classifierCompatTitle": "Otomatik izin sınıflandırıcı uyumluluğu",
+     "classifierCompatDescription": "Yedek rotaların kapalı kalarak başarısız olmasını önlemek için Claude Code’un <code>--permission-mode auto</code> güvenlik sınıflandırıcısını yapay bir izin yanıtıyla kısa devre yapın. Varsayılan olarak kapalıdır.",

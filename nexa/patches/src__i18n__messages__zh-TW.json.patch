@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/zh-TW.json b/src/i18n/messages/zh-TW.json
+index 820be6e006a4924d352196ace9f43f147944d40a..bca464c3e7d1fec6b71928b06d83737a721a0b56 100644
+--- a/src/i18n/messages/zh-TW.json
++++ b/src/i18n/messages/zh-TW.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "結果將並排顯示，包含延遲、成本與 URL 重疊程度"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "終端機：直接使用 Claude 訂閱（關閉）",
++    "claudeTerminalModeGateway": "終端機：使用 OmniRoute（開啟）",
++    "claudeTerminalNote": "這張資訊卡用於設定 ~/.claude/omniroute-terminal/settings.json，並保留 Claude 應用程式的共用設定。安裝受管理的啟動程式後，請開啟新的終端機視窗。",
+     "title": "CLI 工具",
+     "classifierCompatTitle": "自動權限分類器相容性",
+     "classifierCompatDescription": "以合成允許回應繞過 Claude Code 的 <code>--permission-mode auto</code> 安全分類器，使備援路由不會因關閉而失敗。預設為關閉。",

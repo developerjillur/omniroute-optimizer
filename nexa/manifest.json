@@ -7,17 +7,25 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 768,
-    "patches": 559,
+    "total": 871,
+    "patches": 662,
     "new": 203,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 630,
+    "needsReview": 733,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
   "items": [
+    {
+      "file": "patches/.github__workflows__docker-publish.yml.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": ".github/workflows/docker-publish.yml",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
     {
       "file": "patches/.husky__pre-commit.patch",
       "layer": "patch",
@@ -131,6 +139,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/docker__vnc-browser__chromium__cdp-bridge.py.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "docker/vnc-browser/chromium/cdp-bridge.py",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/docs__openapi.yaml.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -143,6 +159,14 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "docs/reference/ENVIRONMENT.md",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/docs__reference__derived-facts.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "docs/reference/derived-facts.json",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -919,6 +943,22 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/open-sse__services__accountFallback.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/services/accountFallback.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__services__antigravityFamilyCooldown.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/services/antigravityFamilyCooldown.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/open-sse__services__antigravityQuotaFamily.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -1594,10 +1634,26 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/scripts__build__pack-artifact-policy.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "scripts/build/pack-artifact-policy.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/scripts__build__postinstall.mjs.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "scripts/build/postinstall.mjs",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/scripts__check__check-migration-numbering.mjs.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "scripts/check/check-migration-numbering.mjs",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -2022,6 +2078,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/app/api/cache/route.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__app__api__cli-tools___lib__jsoncConfig.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/api/cli-tools/_lib/jsoncConfig.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -2613,6 +2677,14 @@
       }
     },
     {
+      "file": "patches/src__app__api__v1__models__catalogCache.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/api/v1/models/catalogCache.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__app__api__v1__music__generations__route.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -2757,10 +2829,370 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__i18n__messages__am.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/am.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ar.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ar.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__az.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/az.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__bg.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/bg.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__bn.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/bn.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__bs.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/bs.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__cs.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/cs.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__da.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/da.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__de.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/de.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__el.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/el.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__i18n__messages__en.json.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "src/i18n/messages/en.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__es.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/es.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__et.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/et.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__fa.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/fa.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__fi.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/fi.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__fr.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/fr.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ga.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ga.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__gu.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/gu.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ha.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ha.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__he.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/he.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__hi.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/hi.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__hr.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/hr.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__hu.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/hu.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__hy.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/hy.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__id.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/id.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ig.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ig.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__it.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/it.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ja.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ja.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ka.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ka.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__km.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/km.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__kn.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/kn.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ko.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ko.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__lt.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/lt.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__lv.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/lv.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ml.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ml.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__mr.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/mr.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ms.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ms.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__mt.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/mt.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__my.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/my.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ne.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ne.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__nl.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/nl.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__no.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/no.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__or.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/or.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__pa.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/pa.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__phi.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/phi.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__pl.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/pl.json",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -2773,10 +3205,162 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__i18n__messages__pt.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/pt.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ro.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ro.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ru.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ru.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__si.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/si.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__sk.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/sk.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__sl.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/sl.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__sr.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/sr.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__sv.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/sv.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__sw.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/sw.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ta.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ta.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__te.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/te.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__th.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/th.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__tr.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/tr.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__uk-UA.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/uk-UA.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__ur.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/ur.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__uz.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/uz.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__i18n__messages__vi.json.patch",
       "layer": "patch",
       "class": "nexa-specific",
       "target": "src/i18n/messages/vi.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__yo.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/yo.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__zh-CN.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/zh-CN.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__i18n__messages__zh-TW.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/i18n/messages/zh-TW.json",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -3408,6 +3992,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__lib__usage__availabilityScopes.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/lib/usage/availabilityScopes.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__lib__usage__cacheHealth.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -3710,6 +4302,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__shared__utils__breadcrumbTrail.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/shared/utils/breadcrumbTrail.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__shared__utils__classify429.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -3846,6 +4446,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__helpers__assertQuotaCardLayout.cjs.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/helpers/assertQuotaCardLayout.cjs",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__integration__agent-bridge-cert-flow.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -3898,6 +4506,38 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/antigravity-discovery-bootstrap.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__antigravity-family-cooldown-reader.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/antigravity-family-cooldown-reader.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__antigravity-headers.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/antigravity-headers.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__antigravity-model-aliases.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/antigravity-model-aliases.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__antigravity-oauth-client-profile.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/antigravity-oauth-client-profile.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -3962,6 +4602,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/auto-update.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__breadcrumb-trail-routes.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/breadcrumb-trail-routes.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4062,6 +4710,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__claude-refusal-stop-reason.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/claude-refusal-stop-reason.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__claude-to-gemini-tool-choice.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -4070,10 +4726,26 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__claude-web-sonnet5-registry-6209.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/claude-web-sonnet5-registry-6209.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__cli-helper__config-generator.test.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
       "target": "tests/unit/cli-helper/config-generator.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__cli-installed-default-env-16763.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/cli-installed-default-env-16763.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4090,6 +4762,22 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "tests/unit/cli-provider-test-routes-10570.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__cli-stop-port-identity.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/cli-stop-port-identity.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__cli-tools-settings-jsonc.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/cli-tools-settings-jsonc.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4222,10 +4910,34 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__db__migration-timestamp-runner.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/db/migration-timestamp-runner.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__db__migration-version-ordering.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/db/migration-version-ordering.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__db__no-migration-collisions.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/db/no-migration-collisions.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__executor-antigravity.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/executor-antigravity.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4242,6 +4954,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/gemini-38-thinking-level-output.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__guardrail-disable-headers-16412.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/guardrail-disable-headers-16412.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4266,6 +4986,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/lib/jobs/backupScheduleJob.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__log-export-otlp.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/log-export-otlp.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4318,6 +5046,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__models-catalog-visibility.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/models-catalog-visibility.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__provider-assets-generic-fallback.test.mjs.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -4330,6 +5066,22 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "tests/unit/provider-models-config.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__provider-models-route.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/provider-models-route.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__provider-test-local-runtime-probe.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/provider-test-local-runtime-probe.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4354,6 +5106,22 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "tests/unit/proxyfetch-direct-response-start-flat-retry-budget-13703.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__proxyfetch-retry-fresh-socket-4252.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/proxyfetch-retry-fresh-socket-4252.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__proxyfetch-undici-retry.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/proxyfetch-undici-retry.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4414,6 +5182,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__sse-bypass-x-accel-buffering.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/sse-bypass-x-accel-buffering.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__stream-claude-empty-end-turn.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -4422,10 +5198,26 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__stream-completion-summary-fidelity.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/stream-completion-summary-fidelity.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__tiktoken-counter.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/tiktoken-counter.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__translator-nonstream-reasoning-leak-502.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/translator-nonstream-reasoning-leak-502.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4478,10 +5270,26 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__ui__adapters__breadcrumbs-trail.test.tsx.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/ui/adapters/breadcrumbs-trail.test.tsx",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__ui__agent-card-risk-modal.test.tsx.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/ui/agent-card-risk-modal.test.tsx",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__ui__model-select-modal-zed-hosted-live-5199.test.tsx.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/ui/model-select-modal-zed-hosted-live-5199.test.tsx",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4506,6 +5314,22 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/ui/use-traffic-stream.test.tsx",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__upstream-error-call-log-16558.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/upstream-error-call-log-16558.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__vnc-cdp-bridge-auth.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/vnc-cdp-bridge-auth.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

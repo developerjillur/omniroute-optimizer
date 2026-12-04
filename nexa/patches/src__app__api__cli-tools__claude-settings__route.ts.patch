@@ -1,16 +1,19 @@
 diff --git a/src/app/api/cli-tools/claude-settings/route.ts b/src/app/api/cli-tools/claude-settings/route.ts
-index b6030494126d56ccb729597b31019d08d7f94200..3dca79f68b5666ce4f7eb944a3828015f1b37caa 100644
+index b6030494126d56ccb729597b31019d08d7f94200..7a17520d6941f6a26ab0f2472a07530f92432ec7 100644
 --- a/src/app/api/cli-tools/claude-settings/route.ts
 +++ b/src/app/api/cli-tools/claude-settings/route.ts
-@@ -3,6 +3,7 @@
+@@ -1,8 +1,10 @@
+ "use server";
+
  import { NextResponse } from "next/server";
++import { readJsoncConfig } from "../_lib/jsoncConfig";
  import fs from "fs/promises";
  import path from "path";
 +import { createHash } from "node:crypto";
  import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
  import {
    ensureCliConfigWriteAllowed,
-@@ -10,23 +11,47 @@ import {
+@@ -10,23 +12,41 @@ import {
    getCliRuntimeStatus,
  } from "@/shared/services/cliRuntime";
  import { createBackup } from "@/shared/services/backupService";
@@ -27,7 +30,7 @@ index b6030494126d56ccb729597b31019d08d7f94200..3dca79f68b5666ce4f7eb944a3828015
 -import { readJsoncConfig } from "../_lib/jsoncConfig";
 +import { setFeatureFlagOverride } from "@/lib/db/featureFlags";
 +import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
- 
+
  // Get claude settings path based on OS
 -const getClaudeSettingsPath = () => getCliPrimaryConfigPath("claude");
 -
@@ -43,14 +46,8 @@ index b6030494126d56ccb729597b31019d08d7f94200..3dca79f68b5666ce4f7eb944a3828015
 +
 +// Terminal overrides never replace the shared native-app configuration.
 +const getGlobalSettingsPath = () => getCliPrimaryConfigPath("claude");
-+const readSettingsFile = async (filename: string) => {
-+  try {
-+    return parseSettingsJson(await fs.readFile(filename, "utf-8"));
-+  } catch (error: any) {
-+    if (error.code === "ENOENT") return {};
-+    throw error;
-+  }
-+};
++const readSettingsFile = async (filename: string) =>
++  (await readJsoncConfig(filename, {}, parseSettingsJson)) ?? {};
 +const readSettings = async () =>
 +  mergeTerminalProfile(
 +    await readSettingsFile(getGlobalSettingsPath()),
@@ -67,21 +64,21 @@ index b6030494126d56ccb729597b31019d08d7f94200..3dca79f68b5666ce4f7eb944a3828015
 +    }
 +  }
  };
- 
+
  // GET - Check claude CLI and read current settings
-@@ -54,7 +79,10 @@ export async function GET(request: Request) {
+@@ -54,7 +74,10 @@ export async function GET(request: Request) {
      }
- 
+
      const settings = await readSettings();
 -    const hasOmniRoute = !!settings?.env?.ANTHROPIC_BASE_URL;
 +    const routingMode = isFeatureFlagEnabled("OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES")
 +      ? "gateway"
 +      : "native";
 +    const hasOmniRoute = routingMode === "gateway" && !!settings?.env?.ANTHROPIC_BASE_URL;
- 
+
      return NextResponse.json({
        installed: runtime.installed,
-@@ -66,9 +94,10 @@ export async function GET(request: Request) {
+@@ -66,9 +89,10 @@ export async function GET(request: Request) {
        settings: settings,
        hasOmniRoute: hasOmniRoute,
        settingsPath: getClaudeSettingsPath(),
@@ -94,14 +91,14 @@ index b6030494126d56ccb729597b31019d08d7f94200..3dca79f68b5666ce4f7eb944a3828015
      return NextResponse.json({ error: "Failed to check claude settings" }, { status: 500 });
    }
  }
-@@ -123,42 +152,45 @@ export async function POST(request: Request) {
+@@ -123,42 +147,45 @@ export async function POST(request: Request) {
        }
      }
- 
+
 +    await assertTerminalWriteTarget();
      const settingsPath = getClaudeSettingsPath();
      const claudeDir = path.dirname(settingsPath);
- 
+
 -    // Ensure .claude directory exists
 -    await fs.mkdir(claudeDir, { recursive: true });
 -
@@ -121,7 +118,7 @@ index b6030494126d56ccb729597b31019d08d7f94200..3dca79f68b5666ce4f7eb944a3828015
          throw error;
        }
      }
- 
+
 -    // Claude Code gateway mode expects the unified root endpoint, not a forced /v1 suffix.
 -    if (env.ANTHROPIC_BASE_URL) {
 -      env.ANTHROPIC_BASE_URL = normalizeClaudeBaseUrl(env.ANTHROPIC_BASE_URL);
@@ -141,7 +138,7 @@ index b6030494126d56ccb729597b31019d08d7f94200..3dca79f68b5666ce4f7eb944a3828015
 +        { status: 409 }
 +      );
      }
- 
+
 -    // Merge new env with existing settings
 -    const newSettings = {
 -      ...currentSettings,
@@ -152,15 +149,15 @@ index b6030494126d56ccb729597b31019d08d7f94200..3dca79f68b5666ce4f7eb944a3828015
 -    };
 +    await fs.mkdir(claudeDir, { recursive: true, mode: 0o700 });
 +    await createBackup("claude-terminal", settingsPath);
- 
+
      // Write new settings
 -    await fs.writeFile(settingsPath, JSON.stringify(newSettings, null, 2));
 +    await fs.writeFile(settingsPath, JSON.stringify(plan.settings, null, 2), { mode: 0o600 });
 +    await fs.chmod(settingsPath, 0o600);
- 
+
      // Persist last-configured timestamp
      try {
-@@ -171,14 +203,19 @@ export async function POST(request: Request) {
+@@ -171,14 +198,19 @@ export async function POST(request: Request) {
        success: true,
        message: "Settings updated successfully",
      });
@@ -171,7 +168,7 @@ index b6030494126d56ccb729597b31019d08d7f94200..3dca79f68b5666ce4f7eb944a3828015
      return NextResponse.json({ error: "Failed to update claude settings" }, { status: 500 });
    }
  }
- 
+
  // Fields to remove when resetting
  const RESET_ENV_KEYS = [
 +  "ANTHROPIC_MODEL",
@@ -182,13 +179,13 @@ index b6030494126d56ccb729597b31019d08d7f94200..3dca79f68b5666ce4f7eb944a3828015
    "ANTHROPIC_BASE_URL",
    "ANTHROPIC_AUTH_TOKEN",
    "ANTHROPIC_API_KEY",
-@@ -199,15 +236,17 @@ export async function DELETE(request: Request) {
+@@ -199,15 +231,17 @@ export async function DELETE(request: Request) {
        return NextResponse.json({ error: writeGuard }, { status: 403 });
      }
- 
+
 +    await assertTerminalWriteTarget();
      const settingsPath = getClaudeSettingsPath();
- 
+
      // Read current settings
      let currentSettings: Record<string, any> = {};
      try {
@@ -201,28 +198,28 @@ index b6030494126d56ccb729597b31019d08d7f94200..3dca79f68b5666ce4f7eb944a3828015
          return NextResponse.json({
            success: true,
            message: "No settings file to reset",
-@@ -217,7 +256,7 @@ export async function DELETE(request: Request) {
+@@ -217,7 +251,7 @@ export async function DELETE(request: Request) {
      }
- 
+
      // Backup current settings before resetting
 -    await createBackup("claude", settingsPath);
 +    await createBackup("claude-terminal", settingsPath);
- 
+
      // Remove specified env fields
      if (currentSettings.env) {
-@@ -232,7 +271,10 @@ export async function DELETE(request: Request) {
+@@ -232,7 +266,10 @@ export async function DELETE(request: Request) {
      }
- 
+
      // Write updated settings
 -    await fs.writeFile(settingsPath, JSON.stringify(currentSettings, null, 2));
 +    await fs.writeFile(settingsPath, JSON.stringify(currentSettings, null, 2), { mode: 0o600 });
 +    await fs.chmod(settingsPath, 0o600);
 +
 +    setFeatureFlagOverride("OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES", "false");
- 
+
      // Clear last-configured timestamp
      try {
-@@ -245,8 +287,8 @@ export async function DELETE(request: Request) {
+@@ -245,8 +282,8 @@ export async function DELETE(request: Request) {
        success: true,
        message: "Settings reset successfully",
      });

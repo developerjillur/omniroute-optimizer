@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/zh-CN.json b/src/i18n/messages/zh-CN.json
+index 9fb6bef70061ef19268b4e41e878487e2e231e0c..60522e5c7117b5d5910ae83209d1236f95883137 100644
+--- a/src/i18n/messages/zh-CN.json
++++ b/src/i18n/messages/zh-CN.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "结果将并排显示，包含延迟、成本和 URL 重合度"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "终端：直接使用 Claude 订阅（关闭）",
++    "claudeTerminalModeGateway": "终端：使用 OmniRoute（开启）",
++    "claudeTerminalNote": "此卡片用于配置 ~/.claude/omniroute-terminal/settings.json，并保留 Claude 应用的共享设置。安装托管启动器后，请打开新的终端窗口。",
+     "title": "CLI 工具",
+     "classifierCompatTitle": "自动权限分类器兼容性",
+     "classifierCompatDescription": "使用合成的允许响应短路 Claude Code 的 <code>--permission-mode auto</code> 安全分类器，避免回退路由故障关闭。默认关闭。",

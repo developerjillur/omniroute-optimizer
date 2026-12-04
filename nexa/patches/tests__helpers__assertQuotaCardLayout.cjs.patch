@@ -1,0 +1,81 @@
+diff --git a/tests/helpers/assertQuotaCardLayout.cjs b/tests/helpers/assertQuotaCardLayout.cjs
+index 03766dcfc33a2c683557724b2829a54af8d20af3..5b8218c5a7725695c12ce851be2effc971b7cc89 100644
+--- a/tests/helpers/assertQuotaCardLayout.cjs
++++ b/tests/helpers/assertQuotaCardLayout.cjs
+@@ -1,16 +1,19 @@
+ const assert = require("node:assert/strict");
+ const { readFileSync } = require("node:fs");
+-const { resolve } = require("node:path");
++const { dirname, join, resolve } = require("node:path");
+ const { chromium } = require("@playwright/test");
+ const postcss = require("postcss");
+ const tailwind = require("@tailwindcss/postcss");
+ (async () => {
++  const fixturePath = resolve(process.argv[2]);
+   const { css } = await postcss([tailwind()]).process(
+-    `@import "tailwindcss" source(none); @source "${resolve("src/app/(dashboard)/dashboard/usage/components/ProviderLimits/parts/QuotaCardExpanded.tsx")}";`,
++    `@import "tailwindcss" source(none);
++     @import "../packages/ui-kit/src/ci-ui.css";
++     @source "${fixturePath}";`,
+     { from: resolve("src/layout-test.css") }
+   );
+   // Icons are inline Lucide SVGs (KEA-7886): no icon font to load into the page.
+-  const fixture = readFileSync(process.argv[2], "utf8");
++  const fixture = readFileSync(fixturePath, "utf8");
+   const browser = await chromium.launch({
+     headless: true,
+     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+@@ -26,28 +29,39 @@ const tailwind = require("@tailwindcss/postcss");
+           String(messages[key] || key)
+         );
+         await page.setContent(
+-          `<style>${css}</style><div id="card" style="width:${width}px;overflow:hidden">${html}</div>`
++          `<!doctype html><html lang="${locale}" class="ci-theme"><head><style>${css}</style></head><body><div id="card" style="width:${width}px;overflow:hidden">${html}</div></body></html>`
+         );
+         await page.evaluate(() => document.fonts.ready);
+         const buttons = page.locator("#card button");
+         assert.equal(await buttons.count(), 4);
+         for (const button of await buttons.all()) {
+-          const fits = await button.evaluate((element) => {
+-            const b = element.getBoundingClientRect(),
+-              card = document.querySelector("#card").getBoundingClientRect();
+-            return (
+-              b.left >= card.left &&
+-              b.right <= card.right &&
+-              element.scrollWidth <= element.clientWidth + 1 &&
+-              [b.left + 2, b.right - 2].every((x) =>
+-                element.contains(document.elementFromPoint(x, b.top + b.height / 2))
+-              )
+-            );
++          // A populated model catalog can place the footer below the viewport.
++          await button.scrollIntoViewIfNeeded();
++          const geometry = await button.evaluate((element) => {
++            const box = element.getBoundingClientRect();
++            const card = document.querySelector("#card").getBoundingClientRect();
++            return {
++              label: element.getAttribute("aria-label") || element.textContent.trim(),
++              left: box.left,
++              right: box.right,
++              cardLeft: card.left,
++              cardRight: card.right,
++              scrollWidth: element.scrollWidth,
++              clientWidth: element.clientWidth,
++              edgesClickable: [box.left + 2, box.right - 2].every((x) =>
++                element.contains(document.elementFromPoint(x, box.top + box.height / 2))
++              ),
++            };
+           });
+-          assert.ok(fits, `${locale}, width ${width}: ${await button.textContent()} clipped`);
++          const detail = `${locale}, width ${width}: ${JSON.stringify(geometry)}`;
++          assert.ok(geometry.left >= geometry.cardLeft && geometry.right <= geometry.cardRight, detail);
++          assert.ok(geometry.scrollWidth <= geometry.clientWidth + 1, detail);
++          assert.ok(geometry.edgesClickable, detail);
+           await button.click({ timeout: 2000 });
+         }
+-        if (width === 320) await page.screenshot({ path: `/tmp/quota-actions-${locale}.png` });
++        if (width === 320) {
++          await page.screenshot({ path: join(dirname(fixturePath), `quota-actions-${locale}.png`) });
++        }
+       }
+   } finally {
+     await browser.close();

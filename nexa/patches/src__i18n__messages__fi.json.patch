@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/fi.json b/src/i18n/messages/fi.json
+index 59e5d2fee07f7093e38ad4217e93057455a7fa64..afad2e59f861470f9a229d08ea2c1ed51d7e212d 100644
+--- a/src/i18n/messages/fi.json
++++ b/src/i18n/messages/fi.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Tulokset näytetään rinnakkain viiveen, kustannusten ja URL-osoitteiden päällekkäisyyden kanssa"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Pääte: suora Claude-tilaus (pois käytöstä)",
++    "claudeTerminalModeGateway": "Pääte: OmniRoute (käytössä)",
++    "claudeTerminalNote": "Tässä määritetään tiedoston ~/.claude/omniroute-terminal/settings.json asetukset. Claude-sovelluksen yhteiset asetukset säilyvät. Avaa uusi pääte, kun olet asentanut hallitun käynnistimen.",
+     "title": "CLI-työkalut",
+     "classifierCompatTitle": "Automaattisen käyttöoikeusluokittelijan yhteensopivuus",
+     "classifierCompatDescription": "Oikosulje Claude Coden <code>--permission-mode auto</code> -tietoturvaluokittelija synteettisellä sallivalla vastauksella, jotta varareitit eivät epäonnistu suljettu-tilaan. Oletuksena pois päältä.",

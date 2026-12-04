@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/ru.json b/src/i18n/messages/ru.json
+index bbde453897d63efed128f8d6885e0682898f3d1a..499f7744b660d9153f1ba0f4ea6cd20f1859cc37 100644
+--- a/src/i18n/messages/ru.json
++++ b/src/i18n/messages/ru.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Результаты будут показаны рядом друг с другом с указанием задержки, стоимости и совпадения URL"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Терминал: прямая подписка Claude (выкл.)",
++    "claudeTerminalModeGateway": "Терминал: OmniRoute (вкл.)",
++    "claudeTerminalNote": "Здесь настраивается файл ~/.claude/omniroute-terminal/settings.json. Общие настройки приложения Claude сохраняются. После установки управляемого средства запуска откройте новый терминал.",
+     "title": "Инструменты интерфейса командной строки",
+     "classifierCompatTitle": "Совместимость с классификатором автоматических разрешений",
+     "classifierCompatDescription": "Обход классификатора безопасности Claude Code <code>--permission-mode auto</code> с помощью синтетического разрешающего ответа, чтобы резервные маршруты не блокировались при сбое. Отключено по умолчанию.",

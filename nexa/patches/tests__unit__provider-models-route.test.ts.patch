@@ -1,0 +1,60 @@
+diff --git a/tests/unit/provider-models-route.test.ts b/tests/unit/provider-models-route.test.ts
+index 067b98706cb5b8562f43979a986d04fd7fbddda3..bbf981a59dbf7d4ed992637362bdc0ed26f1d81f 100644
+--- a/tests/unit/provider-models-route.test.ts
++++ b/tests/unit/provider-models-route.test.ts
+@@ -1,4 +1,5 @@
+ import test from "node:test";
++import { hideInstalledAntigravityApp } from "../helpers/antigravityAppFixture.ts";
+ import assert from "node:assert/strict";
+ import fs from "node:fs";
+ import os from "node:os";
+@@ -969,7 +970,8 @@ test("provider models route uses synced models as the authoritative local catalo
+   );
+ });
+
+-test("provider models route retries Antigravity discovery endpoints before returning remote models", async () => {
++test("provider models route retries Antigravity discovery endpoints before returning remote models", async (t) => {
++  t.after(hideInstalledAntigravityApp());
+   const connection = await seedConnection("antigravity", {
+     providerSpecificData: { autoFetchModels: true },
+     authType: "oauth",
+@@ -977,7 +979,8 @@ test("provider models route retries Antigravity discovery endpoints before retur
+     apiKey: null,
+   });
+   const seenUrls: string[] = [];
+-  antigravityVersion.seedAntigravityIdeVersionCache("1.22.2");
++  const discoveryRequests: RequestInit[] = [];
++  antigravityVersion.seedAntigravityIdeVersionCache("3.1.1");
+
+   globalThis.fetch = async (url, init = {}) => {
+     const urlString = String(url);
+@@ -989,14 +992,11 @@ test("provider models route retries Antigravity discovery endpoints before retur
+       return new Response("nope", { status: 503 });
+     }
+     seenUrls.push(urlString);
++    discoveryRequests.push(init);
+     if (seenUrls.length === 1) {
+       return new Response("unavailable", { status: 503 });
+     }
+
+-    assert.equal(init.method, "POST");
+-    assert.equal(init.headers.Authorization, "Bearer ag-access");
+-    assert.match(init.headers["User-Agent"], /^antigravity\/ide\/1\.22\.2 /);
+-    assert.equal(init.headers["x-goog-api-client"], undefined);
+     // Use a model id that is in the current user-callable Antigravity allowlist, otherwise
+     // filterUserCallableAntigravityModels() drops it and discovery silently yields 0 models
+     // → the route falls back to local_catalog instead of returning the remote (api) list.
+@@ -1036,6 +1036,13 @@ test("provider models route retries Antigravity discovery endpoints before retur
+     "https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels",
+     "https://cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels",
+   ]);
++  for (const request of discoveryRequests) {
++    const headers = new Headers(request.headers);
++    assert.equal(request.method, "POST");
++    assert.equal(headers.get("Authorization"), "Bearer ag-access");
++    assert.match(headers.get("User-Agent") ?? "", /^antigravity\/ide\/3\.1\.1 /);
++    assert.equal(headers.get("x-goog-api-client"), null);
++  }
+   assert.deepEqual(body.models, [
+     // Callable aliases and repeated upstream IDs keep their shared catalog display names.
+     { id: "gemini-3.1-pro-high", name: "Gemini 3.1 Pro (High)" },

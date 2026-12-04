@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/cs.json b/src/i18n/messages/cs.json
+index 15fa829c34120baa344e73b2d8cdf8fba4b88abd..4525ab4916500bec61526fcd2cb1afa1e0f92615 100644
+--- a/src/i18n/messages/cs.json
++++ b/src/i18n/messages/cs.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Výsledky se zobrazí vedle sebe s latencí, cenou a překryvem URL"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminál: přímé předplatné Claude (vypnuto)",
++    "claudeTerminalModeGateway": "Terminál: OmniRoute (zapnuto)",
++    "claudeTerminalNote": "Tato karta nastavuje ~/.claude/omniroute-terminal/settings.json. Sdílená nastavení aplikace Claude zůstanou zachována. Po instalaci spravovaného spouštěče otevřete nový terminál.",
+     "title": "CLI Nástroje",
+     "classifierCompatTitle": "Kompatibilita klasifikátoru automatických oprávnění",
+     "classifierCompatDescription": "Obejít bezpečnostní klasifikátor <code>--permission-mode auto</code> nástroje Claude Code syntetickou odpovědí „povolit“, aby záložní trasy neskončily chybou (fail closed). Ve výchozím nastavení vypnuto.",

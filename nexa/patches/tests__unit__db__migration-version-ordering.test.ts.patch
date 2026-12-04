@@ -1,0 +1,41 @@
+diff --git a/tests/unit/db/migration-version-ordering.test.ts b/tests/unit/db/migration-version-ordering.test.ts
+index a55f01acbb391925934eca76ec69722c4f6d6e4a..0fa6fb6bd4e65d056d5c0915bbccf83f909ce55c 100644
+--- a/tests/unit/db/migration-version-ordering.test.ts
++++ b/tests/unit/db/migration-version-ordering.test.ts
+@@ -213,7 +213,10 @@ test("the real migrations directory keeps its legacy text order, timestamps afte
+     .filter((file) => file.endsWith(".sql"))
+     .sort()
+     .filter((file) => /^(\d+)_(.+)\.sql$/.test(file));
+-  const legacyTextOrder = migrationFiles.filter((file) => /^\d{3}_/.test(file));
++  const compatibilityFiles = migrationFiles.filter((file) =>
++    ["197_native_claude_cache_details.sql", "198_usage_history_cache_ttl.sql"].includes(file)
++  );
++  const legacyTextOrder = migrationFiles.filter((file) => /^\d{3}_/.test(file) && !compatibilityFiles.includes(file));
+   // Same-length digit prefixes: text order IS numeric order among the timestamped files.
+   const timestampTextOrder = migrationFiles.filter((file) => /^\d{14}_/.test(file));
+   assert.ok(
+@@ -221,21 +224,21 @@ test("the real migrations directory keeps its legacy text order, timestamps afte
+     `expected the full legacy set, got ${legacyTextOrder.length}`
+   );
+   assert.equal(
+-    legacyTextOrder.length + timestampTextOrder.length,
++    legacyTextOrder.length + timestampTextOrder.length + compatibilityFiles.length,
+     migrationFiles.length,
+     "every migration prefix is either three digits (legacy) or fourteen (timestamp)"
+   );
+
+   const runnerOrder = runner.getMigrationFiles().map((file) => path.basename(file.path));
+   assert.deepEqual(
+-    runnerOrder.filter((file) => /^\d{3}_/.test(file)),
++    runnerOrder.filter((file) => /^\d{3}_/.test(file) && !compatibilityFiles.includes(file)),
+     legacyTextOrder,
+     "the numeric ordering must not move any legacy migration: every legacy file has a " +
+       "three-digit prefix, so numeric order and text order have to match file by file"
+   );
+   assert.deepEqual(
+     runnerOrder,
+-    [...legacyTextOrder, ...timestampTextOrder],
++    [...legacyTextOrder, ...timestampTextOrder, ...compatibilityFiles],
+     "every timestamped migration comes after the whole legacy set, in numeric order"
+   );
+ });

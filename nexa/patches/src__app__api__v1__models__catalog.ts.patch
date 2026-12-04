@@ -1,5 +1,5 @@
 diff --git a/src/app/api/v1/models/catalog.ts b/src/app/api/v1/models/catalog.ts
-index 0f7a13229496d658fb432129af29bfb734f68ab4..22015e1d8bc37273c4feb534014ac54c7386cb32 100644
+index 0f7a13229496d658fb432129af29bfb734f68ab4..2c7fc29c7ab6ea514e3d101fd1fa6c7f618cb3ba 100644
 --- a/src/app/api/v1/models/catalog.ts
 +++ b/src/app/api/v1/models/catalog.ts
 @@ -8,6 +8,7 @@ import { getSettings } from "@/lib/db/settings";
@@ -17,7 +17,7 @@ index 0f7a13229496d658fb432129af29bfb734f68ab4..22015e1d8bc37273c4feb534014ac54c
 +  __expireCatalogCacheForTest as expireInnerCatalogForTests,
    type BackgroundRefreshScheduler,
  } from "./catalogCache";
- 
+
 @@ -183,13 +185,17 @@ export {
    CATALOG_STALE_WHILE_REVALIDATE_MS,
    __resetCatalogBuilderRunsForTest,
@@ -28,7 +28,7 @@ index 0f7a13229496d658fb432129af29bfb734f68ab4..22015e1d8bc37273c4feb534014ac54c
    __forceCatalogInFlightRejectionForTest,
  } from "./catalogCache";
  export type { CachedCatalog, BackgroundRefreshScheduler } from "./catalogCache";
- 
+
 +export function __expireCatalogCacheForTest(msAgo = 1): void {
 +  expireInnerCatalogForTests(msAgo);
 +  expireCoalescedCatalogForTests();
@@ -37,42 +37,103 @@ index 0f7a13229496d658fb432129af29bfb734f68ab4..22015e1d8bc37273c4feb534014ac54c
  /**
   * Per-call options for {@link getUnifiedModelsResponse}.
   *
-@@ -228,6 +234,29 @@ function resolveCombosOnly(
+@@ -228,20 +234,12 @@ function resolveCombosOnly(
    return settings?.exposeCombosOnly === true && options.ignoreExposeCombosOnly !== true;
  }
- 
-+/**
-+ * Public entry point: unified OpenAI-compatible model catalog, behind a
-+ * short-TTL request-coalescing cache (QA P1 — fixes the concurrent-`/v1/models`
-+ * latency stair-step). Preserves the exact `(request, corsHeaders, options)` signature so
-+ * every existing caller is unchanged; the heavy build lives in
-+ * `buildUnifiedModelsResponse`. The caller's CORS headers + cache-diagnostic
-+ * headers are (re)applied on the returned (possibly cached) Response.
-+ */
-+export async function getUnifiedModelsResponse(
-+  request: Request,
-+  corsHeaders: Record<string, string> = {},
-+  options: CatalogResponseOptions = {}
-+): Promise<Response> {
-+  const { response, cacheStatus, buildMs } = await getCoalescedCatalog(request, () =>
-+    buildUnifiedModelsResponse(request, corsHeaders, options)
-+  );
-+  // snapshotToResponse hands back a fresh Response, so mutating its headers is safe.
-+  for (const [k, v] of Object.entries(corsHeaders)) response.headers.set(k, v);
-+  response.headers.set("x-omniroute-catalog-cache", cacheStatus);
-+  response.headers.set("x-omniroute-catalog-build-ms", String(buildMs));
-+  return response;
-+}
-+
- /**
-  * Build unified OpenAI-compatible model catalog response.
-  * Reused by `/api/v1/models` and `/api/v1` to avoid semantic drift (T09).
-@@ -237,7 +266,7 @@ function resolveCombosOnly(
-  * rebuild starts only once the stale body has been flushed. Omitted by non-route
-  * callers, which fall back to the cache module's own default.
-  */
--export async function getUnifiedModelsResponse(
-+async function buildUnifiedModelsResponse(
+
+-/**
+- * Build unified OpenAI-compatible model catalog response.
+- * Reused by `/api/v1/models` and `/api/v1` to avoid semantic drift (T09).
+- *
+- * `options.scheduleBackgroundRefresh` is the App Router's injection point for the
+- * stale-while-revalidate rebuild (#8728): the route passes Next's `after()` so the
+- * rebuild starts only once the stale body has been flushed. Omitted by non-route
+- * callers, which fall back to the cache module's own default.
+- */
++/** Return a catalog for the current caller and view, coalescing authorized identical builds. */
+ export async function getUnifiedModelsResponse(
    request: Request,
    corsHeaders: Record<string, string> = {},
    options: CatalogResponseOptions = {}
+-) {
++): Promise<Response> {
+   const diagnosticHeaders = getCatalogDiagnosticsHeaders({ request });
+
+   // #6408 fast path: reject unauthorized callers first (auth state is per-request
+@@ -249,9 +247,13 @@ export async function getUnifiedModelsResponse(
+   // TTL memoize the serialized JSON body.
+   let settingsForAuth: Record<string, any> = {};
+   try {
+-    try {
+-      settingsForAuth = await getSettings();
+-    } catch {}
++    settingsForAuth = await getSettings();
++  } catch {}
++  const buildFlags: CatalogBuildFlags = {
++    combosOnly: resolveCombosOnly(settingsForAuth, options),
++    revealHidden: options.revealHidden === true,
++  };
++  try {
+     // #9147: yield before auth check to allow event loop tick
+     await yieldCatalogBuildTurn();
+     const authRejection = await getModelCatalogAuthRejection(request, settingsForAuth, {
+@@ -260,7 +262,8 @@ export async function getUnifiedModelsResponse(
+     });
+     if (authRejection) return authRejection;
+   } catch {
+-    // Fall through to full builder on auth-check failure; core handles errors.
++    // The full builder repeats the auth check. Never serve a snapshot on a failed check.
++    return buildUnifiedModelsResponseCore(request, corsHeaders, buildFlags);
+   }
+
+   // Best-effort cc-discovery usage metric — count every authorized GET /v1/models
+@@ -270,27 +273,31 @@ export async function getUnifiedModelsResponse(
+     incrementCcDiscoveryHitCount();
+   }
+
+-  const buildFlags: CatalogBuildFlags = {
+-    combosOnly: resolveCombosOnly(settingsForAuth, options),
+-    revealHidden: options.revealHidden === true,
+-  };
+   try {
+-    return await resolveCachedCatalogResponse(
++    const view = {
++      hideAutoCombos:
++        settingsForAuth?.hideAutoCombos === true || settingsForAuth?.autoRoutingEnabled === false,
++      hideNoThinkVariants: settingsForAuth?.hideNoThinkVariants === true,
++      exposeCombosOnly: buildFlags.combosOnly,
++      revealHidden: buildFlags.revealHidden,
++      scheduleBackgroundRefresh: options.scheduleBackgroundRefresh,
++    };
++    const { response, cacheStatus, buildMs } = await getCoalescedCatalog(
+       request,
+-      { corsHeaders, diagnosticHeaders },
+-      (req) => buildCatalogPayload(req, buildFlags),
+-      {
+-        // #10831: a disabled router hides auto/* just as hideAutoCombos does, so
+-        // the two collapse into one cache dimension — the resulting catalogs are
+-        // identical and do not need separate entries.
+-        hideAutoCombos:
+-          settingsForAuth?.hideAutoCombos === true || settingsForAuth?.autoRoutingEnabled === false,
+-        hideNoThinkVariants: settingsForAuth?.hideNoThinkVariants === true,
+-        exposeCombosOnly: buildFlags.combosOnly,
+-        scheduleBackgroundRefresh: options.scheduleBackgroundRefresh,
+-        revealHidden: buildFlags.revealHidden,
+-      }
++      () => resolveCachedCatalogResponse(
++        request,
++        { corsHeaders: {}, diagnosticHeaders: {} },
++        (req) => buildCatalogPayload(req, buildFlags),
++        view
++      ),
++      view
+     );
++    for (const [name, value] of Object.entries({ ...corsHeaders, ...diagnosticHeaders })) {
++      response.headers.set(name, value);
++    }
++    response.headers.set("x-omniroute-catalog-cache", cacheStatus);
++    response.headers.set("x-omniroute-catalog-build-ms", String(buildMs));
++    return response;
+   } catch (err) {
+     // Hard rule #12: never put a raw err.message/err.stack in a response body.
+     // Route it through the shared sanitizer instead — same status/type/code as

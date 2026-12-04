@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/pt.json b/src/i18n/messages/pt.json
+index 22bbae3b5ddffc385885551cac4a73b47538fdfe..13e1888150208dcf108122ca71b3acecca5ab159 100644
+--- a/src/i18n/messages/pt.json
++++ b/src/i18n/messages/pt.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Os resultados serão mostrados lado a lado com a latência, o custo e a sobreposição de URLs"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: subscrição direta do Claude (desativado)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (ativado)",
++    "claudeTerminalNote": "Este cartão configura o ficheiro ~/.claude/omniroute-terminal/settings.json e preserva as definições partilhadas da aplicação Claude. Abra um novo terminal depois de instalar o iniciador gerido.",
+     "title": "Ferramentas CLI",
+     "classifierCompatTitle": "Compatibilidade do classificador de permissão automática",
+     "classifierCompatDescription": "Fazer curto-circuito ao classificador de segurança <code>--permission-mode auto</code> do Claude Code com uma resposta de permissão sintética para que as rotas de contingência não falhem fechadas. Desativado por predefinição.",

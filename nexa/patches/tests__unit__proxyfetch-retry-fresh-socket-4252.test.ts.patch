@@ -1,0 +1,50 @@
+diff --git a/tests/unit/proxyfetch-retry-fresh-socket-4252.test.ts b/tests/unit/proxyfetch-retry-fresh-socket-4252.test.ts
+index a7a015119e2acc2a27eb5f6c3a12b5f4fe538737..5b7b44cba8f1165b62cce7d8bab55b3323b8957d 100644
+--- a/tests/unit/proxyfetch-retry-fresh-socket-4252.test.ts
++++ b/tests/unit/proxyfetch-retry-fresh-socket-4252.test.ts
+@@ -44,12 +44,14 @@ test("#4252 a transient socket failure retries on a FRESH (no-keep-alive) dispat
+     }
+     return new Response("ok", { status: 200 });
+   };
+-  const mockNative = async (): Promise<Response> =>
+-    new Response("native-should-not-fire", { status: 200 });
++  const mockNative = async (): Promise<Response> => {
++    nativeCalls++;
++    return new Response("native-should-not-fire", { status: 200 });
++  };
+
+   const res = await proxyFetch(
+-    "https://provider.example.test/v1/chat/completions",
+-    { method: "POST" },
++    "https://provider.example.test/v1/models",
++    { method: "GET" },
+     { undiciFetch: mockUndici, nativeFetch: mockNative }
+   );
+
+@@ -76,3 +78,26 @@ test("#4252 a transient socket failure retries on a FRESH (no-keep-alive) dispat
+     "retry must NOT reuse the same pooled dispatcher (would grab another stale socket)"
+   );
+ });
++
++test("an ambiguous socket error never resends a generation POST", async (t) => {
++  useDirectMockHosts(t, "provider.example.test");
++  let calls = 0;
++  await assert.rejects(
++    proxyFetch(
++      "https://provider.example.test/v1/chat/completions",
++      { method: "POST", body: JSON.stringify({ model: "fixture-model" }) },
++      {
++        undiciFetch: async () => {
++          calls++;
++          throw undErrSocket();
++        },
++        nativeFetch: async () => {
++          calls++;
++          throw new Error("unexpected native fallback");
++        },
++      }
++    ),
++    /fetch failed/
++  );
++  assert.equal(calls, 1);
++});

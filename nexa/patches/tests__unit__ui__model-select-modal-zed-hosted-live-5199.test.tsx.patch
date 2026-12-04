@@ -1,0 +1,19 @@
+diff --git a/tests/unit/ui/model-select-modal-zed-hosted-live-5199.test.tsx b/tests/unit/ui/model-select-modal-zed-hosted-live-5199.test.tsx
+index 7edb56d7aa43bc50dddf96b3f592da322bac3a44..b3fd5c3cacf84ffc69c2e3e809a88f79127fa461 100644
+--- a/tests/unit/ui/model-select-modal-zed-hosted-live-5199.test.tsx
++++ b/tests/unit/ui/model-select-modal-zed-hosted-live-5199.test.tsx
+@@ -68,11 +68,13 @@ beforeEach(() => {
+   );
+ });
+
+-afterEach(() => {
++afterEach(async () => {
+   for (const { root, el } of roots.splice(0)) {
+     act(() => root.unmount());
+     el.remove();
+   }
++  // Radix dispatches its unmount autofocus event on the next task, using this document's Event.
++  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+   vi.unstubAllGlobals();
+   vi.clearAllMocks();
+ });

@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/sw.json b/src/i18n/messages/sw.json
+index 58c11bda971c99a18b9572fb8222b222841a00e7..1c082648f26828891c5ca04e003e9d463946db4e 100644
+--- a/src/i18n/messages/sw.json
++++ b/src/i18n/messages/sw.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Matokeo yataonyeshwa kando kwa kando yakiwa na muda wa kusubiri, gharama, na mwingiliano wa URL"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminali: usajili wa moja kwa moja wa Claude (imezimwa)",
++    "claudeTerminalModeGateway": "Terminali: OmniRoute (imewashwa)",
++    "claudeTerminalNote": "Kadi hii husanidi faili ~/.claude/omniroute-terminal/settings.json. Mipangilio ya pamoja ya programu ya Claude huhifadhiwa. Fungua terminali mpya baada ya kusakinisha kizinduzi kinachosimamiwa.",
+     "title": "Zana za CLI",
+     "classifierCompatTitle": "Utangamano wa kiainishaji cha ruhusa ya kiotomatiki",
+     "classifierCompatDescription": "Njia ya mkato ya kiainishaji cha usalama cha Claude Code cha <code>--permission-mode auto</code> chenye jibu la kuruhusu la kisanii ili njia mbadala zisishindwe kufungwa. Imezimwa kwa chaguomsingi.",

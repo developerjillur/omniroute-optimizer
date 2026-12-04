@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/id.json b/src/i18n/messages/id.json
+index f2e4071305399c55f04feab99be0da28471e9702..4cd0e68bdbdf16fbb200232ce7cd8b6a83edc7b8 100644
+--- a/src/i18n/messages/id.json
++++ b/src/i18n/messages/id.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Hasil akan ditampilkan berdampingan dengan latensi, biaya, dan tumpang tindih URL"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: langganan Claude langsung (nonaktif)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (aktif)",
++    "claudeTerminalNote": "Kartu ini mengatur ~/.claude/omniroute-terminal/settings.json. Setelan bersama aplikasi Claude tetap tersimpan. Buka terminal baru setelah memasang peluncur terkelola.",
+     "title": "Alat CLI",
+     "classifierCompatTitle": "Kompatibilitas pengklasifikasi izin otomatis",
+     "classifierCompatDescription": "Pintas pengklasifikasi keamanan <code>--permission-mode auto</code> Claude Code dengan respons allow sintetis agar rute fallback tidak gagal tertutup. Nonaktif secara default.",

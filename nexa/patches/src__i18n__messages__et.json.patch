@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/et.json b/src/i18n/messages/et.json
+index bd125530732b03f1e53ef474bb08c6dc1fb3e854..04b60b9d7028960dfdd696c02017182faec71f8e 100644
+--- a/src/i18n/messages/et.json
++++ b/src/i18n/messages/et.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "Tulemused kuvatakse kõrvuti ning näidatakse latentsust, maksumust ja URL-ide kattuvust"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "Terminal: Claude’i otsetellimus (väljas)",
++    "claudeTerminalModeGateway": "Terminal: OmniRoute (sees)",
++    "claudeTerminalNote": "Siin seadistatakse faili ~/.claude/omniroute-terminal/settings.json. Claude’i rakenduse ühised sätted säilivad. Pärast hallatava käivitaja installimist ava uus terminal.",
+     "title": "CLI-tööriistad",
+     "classifierCompatTitle": "Automaatse õiguste klassifikaatori ühilduvus",
+     "classifierCompatDescription": "Eirake Claude Code’i <code>--permission-mode auto</code> turbeklassifikaatorit sünteetilise lubamisvastusega, et varumarsruudid ei keelduks tõrke korral toimimast. Vaikimisi välja lülitatud.",

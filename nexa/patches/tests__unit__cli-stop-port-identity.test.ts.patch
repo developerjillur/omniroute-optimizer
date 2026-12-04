@@ -1,0 +1,64 @@
+diff --git a/tests/unit/cli-stop-port-identity.test.ts b/tests/unit/cli-stop-port-identity.test.ts
+index b511192b7c3136d51efcdfefdd05409d5fdc7f17..0c895936e10bc730abc5a53fe87e385e0066dd6e 100644
+--- a/tests/unit/cli-stop-port-identity.test.ts
++++ b/tests/unit/cli-stop-port-identity.test.ts
+@@ -5,6 +5,7 @@ import fs from "node:fs";
+ import os from "node:os";
+ import path from "node:path";
+
++const { classifyPidIdentity } = await import("../../bin/cli/utils/pid.mjs");
+ const { killByPort } = await import("../../bin/cli/commands/stop.mjs");
+
+ // The port fallback of `omniroute stop` signals whatever listens on the port. A listener whose
+@@ -38,11 +39,23 @@ async function startChild(kind: "stranger" | "omniroute" = "stranger") {
+   return child;
+ }
+
+-function portDeps(listenerPids: number[]) {
++function portDeps(children: Awaited<ReturnType<typeof startChild>>[]) {
++  const listenerPids = children.map((child) => child.pid!);
++  const proc = new Map(children.map((child) => [
++    `/proc/${child.pid}/cmdline`, child.spawnargs.join("\0"),
++  ]));
+   const kills: Kill[] = [];
+   const stopped = new Set<number>();
+   const deps = {
+     platform: "linux",
++    classifyPidIdentity: (pid: number) => classifyPidIdentity(pid, {
++      platform: "linux",
++      readFileSync: (file: string) => {
++        const argv = proc.get(file);
++        assert.ok(argv, `Unexpected fixture process path: ${file}`);
++        return argv;
++      },
++    }),
+     execFileAsync: async () => ({ stdout: `${listenerPids.join("\n")}\n`, stderr: "" }),
+     processKill: (pid: number, signal: string | number) => {
+       kills.push([pid, signal]);
+@@ -68,7 +81,7 @@ async function withErrorLog<T>(logs: string[], fn: () => Promise<T>) {
+ test("killByPort does not signal a listener that does not run OmniRoute", async () => {
+   const stranger = await startChild();
+   try {
+-    const { deps, kills } = portDeps([stranger.pid!]);
++    const { deps, kills } = portDeps([stranger]);
+     const logs: string[] = [];
+     const freed = await withErrorLog(logs, () => killByPort(20128, deps));
+     assert.deepEqual(kills, [], "an unrelated listener must not be signalled");
+@@ -85,7 +98,7 @@ test("killByPort does not signal a listener that does not run OmniRoute", async
+ test("killByPort still stops a listener whose command line names OmniRoute", async () => {
+   const ours = await startChild("omniroute");
+   try {
+-    const { deps, kills } = portDeps([ours.pid!]);
++    const { deps, kills } = portDeps([ours]);
+     assert.equal(await killByPort(20128, deps), true);
+     assert.deepEqual(kills, [[ours.pid!, "SIGTERM"]]);
+   } finally {
+@@ -97,7 +110,7 @@ test("killByPort signals only the OmniRoute listener when a stranger shares the
+   const ours = await startChild("omniroute");
+   const stranger = await startChild();
+   try {
+-    const { deps, kills } = portDeps([stranger.pid!, ours.pid!]);
++    const { deps, kills } = portDeps([stranger, ours]);
+     const logs: string[] = [];
+     const freed = await withErrorLog(logs, () => killByPort(20128, deps));
+     assert.deepEqual(kills, [[ours.pid!, "SIGTERM"]]);

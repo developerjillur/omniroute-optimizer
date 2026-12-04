@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/ta.json b/src/i18n/messages/ta.json
+index 9f85206bdadcf42d5c5c369ef57ff41603d68ffa..a37b4410a0f7514cceca62bd08c2ff7c337bada6 100644
+--- a/src/i18n/messages/ta.json
++++ b/src/i18n/messages/ta.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "முடிவுகள் தாமதம், செலவு மற்றும் URL மேலடுக்கு ஆகியவற்றுடன் அருகருகே காட்டப்படும்"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "முனையம்: நேரடி Claude சந்தா (முடக்கம்)",
++    "claudeTerminalModeGateway": "முனையம்: OmniRoute (இயக்கம்)",
++    "claudeTerminalNote": "இந்தப் பகுதியில் ~/.claude/omniroute-terminal/settings.json கோப்பை அமைக்கலாம். Claude செயலியின் பகிரப்பட்ட அமைப்புகள் பாதுகாக்கப்படும். நிர்வகிக்கப்படும் துவக்கியை நிறுவிய பின் புதிய முனையத்தைத் திறக்கவும்.",
+     "title": "CLI கருவிகள்",
+     "classifierCompatTitle": "தானியங்கு-அனுமதி வகைப்படுத்தி இணக்கத்தன்மை",
+     "classifierCompatDescription": "ஃபால்பேக் வழிகள் மூடப்பட்டு தோல்வியடையாமல் இருக்க, Claude Code-இன் <code>--permission-mode auto</code> பாதுகாப்பு வகைப்படுத்தியை ஒரு செயற்கை அனுமதி பதிலுடன் ஷார்ட்-சர்க்யூட் செய்யவும். இயல்பாக முடக்கப்பட்டுள்ளது.",

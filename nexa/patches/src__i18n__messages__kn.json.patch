@@ -1,0 +1,14 @@
+diff --git a/src/i18n/messages/kn.json b/src/i18n/messages/kn.json
+index 670f70295d291570bc06b66294e08aabf59d936b..ee4a4ccc00abba2f295d50e8ae9edbc2633088ad 100644
+--- a/src/i18n/messages/kn.json
++++ b/src/i18n/messages/kn.json
+@@ -3136,6 +3136,9 @@
+     "compareEmptyDescription": "ಫಲಿತಾಂಶಗಳನ್ನು ಲೇಟೆನ್ಸಿ, ವೆಚ್ಚ ಮತ್ತು URL ಓವರ್ಲ್ಯಾಪ್ನೊಂದಿಗೆ ಪಕ್ಕಪಕ್ಕದಲ್ಲಿ ತೋರಿಸಲಾಗುತ್ತದೆ"
+   },
+   "cliTools": {
++    "claudeTerminalModeNative": "ಟರ್ಮಿನಲ್: ನೇರ Claude ಚಂದಾದಾರಿಕೆ (ಆಫ್)",
++    "claudeTerminalModeGateway": "ಟರ್ಮಿನಲ್: OmniRoute (ಆನ್)",
++    "claudeTerminalNote": "ಈ ಕಾರ್ಡ್ ~/.claude/omniroute-terminal/settings.json ಫೈಲ್ ಅನ್ನು ಕಾನ್ಫಿಗರ್ ಮಾಡುತ್ತದೆ. Claude ಆ್ಯಪ್‌ನ ಹಂಚಿಕೆಯ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ. ನಿರ್ವಹಿತ ಲಾಂಚರ್ ಸ್ಥಾಪಿಸಿದ ನಂತರ ಹೊಸ ಟರ್ಮಿನಲ್ ತೆರೆಯಿರಿ.",
+     "title": "CLI ಸಾಧನಗಳು",
+     "classifierCompatTitle": "ಸ್ವಯಂ-ಅನುಮತಿ ವರ್ಗೀಕರಕ ಹೊಂದಾಣಿಕೆ",
+     "classifierCompatDescription": "Claude Code ನ <code>--permission-mode auto</code> ಭದ್ರತಾ ವರ್ಗೀಕರಕವನ್ನು ಕೃತಕ ಅನುಮತಿ ಪ್ರತಿಕ್ರಿಯೆಯ ಮೂಲಕ ಶಾರ್ಟ್-ಸರ್ಕ್ಯೂಟ್ ಮಾಡಿ, ಇದರಿಂದ ಫಾಲ್ಬ್ಯಾಕ್ ಮಾರ್ಗಗಳು ವಿಫಲವಾದಾಗ ಡೀಫಾಲ್ಟ್ ಆಗಿ ನಿರಾಕರಿಸುವುದಿಲ್ಲ. ಡೀಫಾಲ್ಟ್ ಆಗಿ ಆಫ್.",

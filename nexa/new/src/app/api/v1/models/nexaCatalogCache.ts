@@ -19,9 +19,8 @@ import {
   isModelCatalogNamesEnabled,
   getModelsCatalogPrefixMode,
 } from "@/shared/utils/featureFlags";
-import { extractApiKey } from "@/sse/services/auth";
-import { isCodexModelCatalogClient } from "./catalogRequest";
-import { createHash } from "node:crypto";
+import { buildCatalogCacheKey, type CatalogCacheOptions } from "./catalogCache";
+import { getCopilotRejectionCatalogVersion } from "@omniroute/open-sse/services/copilotModelRejections.ts";
 
 const CATALOG_CACHE_TTL_MS = 2_000; // within the QA-suggested 1500–3000ms window
 
@@ -37,19 +36,13 @@ let cachedDatabaseVersion = getModelCatalogCacheVersion();
  * MUST include the api-key identity — per-key visibility filtering means a shared
  * cache without it would leak key A's permitted-model list to key B.
  */
-function buildCatalogCacheKey(request: Request): string {
-  const qp = new URL(request.url).searchParams.get("prefix");
-  const prefix =
-    qp === "alias" || qp === "canonical" || qp === "dual" ? qp : getModelsCatalogPrefixMode();
-  const apiKey = extractApiKey(request);
-  const keyHash = apiKey ? createHash("sha256").update(apiKey).digest("hex").slice(0, 16) : "anon";
+function snapshotKey(request: Request, options: CatalogCacheOptions): string {
   return [
-    "v1",
-    `prefix=${prefix}`,
+    buildCatalogCacheKey(request, options),
+    `prefixMode=${getModelsCatalogPrefixMode()}`,
     `names=${isModelCatalogNamesEnabled() ? 1 : 0}`,
     `ccAliases=${isCcAliasGlobalEnabled() ? 1 : 0}`,
-    `codex=${isCodexModelCatalogClient(request) ? 1 : 0}`,
-    `key=${keyHash}`,
+    `copilot=${getCopilotRejectionCatalogVersion()}`,
     `cat=${getModelCatalogVersion()}`,
     `db=${getModelCatalogCacheVersion()}`,
     `combo=${getCombosCacheVersion()}`,
@@ -73,17 +66,22 @@ export function expireCoalescedCatalogForTests(): void {
  */
 export async function getCoalescedCatalog(
   request: Request,
-  build: () => Promise<Response>
+  build: () => Promise<Response>,
+  options: CatalogCacheOptions = {}
 ): Promise<{ response: Response; cacheStatus: "HIT" | "MISS"; buildMs: number }> {
   const databaseVersion = getModelCatalogCacheVersion();
   if (databaseVersion !== cachedDatabaseVersion) {
     cache.clear();
     cachedDatabaseVersion = databaseVersion;
   }
-  const key = buildCatalogCacheKey(request);
+  const key = snapshotKey(request, options);
 
+  const now = Date.now();
+  for (const [id, entry] of cache) {
+    if (entry.expiresAt < now) cache.delete(id);
+  }
   const fresh = cache.get(key);
-  if (fresh && Date.now() <= fresh.expiresAt) {
+  if (fresh) {
     return { response: snapshotToResponse(fresh.snapshot), cacheStatus: "HIT", buildMs: 0 };
   }
 

@@ -1,0 +1,23 @@
+diff --git a/bin/cli/commands/stop.mjs b/bin/cli/commands/stop.mjs
+index 899b9c42b4f78369a21504345cac9f92c604bfc2..3ee3fb8b768f2cc8514e4d10ab13ee4215b73626 100644
+--- a/bin/cli/commands/stop.mjs
++++ b/bin/cli/commands/stop.mjs
+@@ -27,15 +27,15 @@ export function registerStop(program) {
+ /**
+  * @param {object} [opts]  CLI options (`port`).
+  * @param {object} [deps]  Forwarded to killByPort so tests can stub process discovery and
+- *                         signalling instead of touching real processes on a real port.
++ *                         signalling. Optional pidIdentity supplies the process-table reader for PID files.
+  */
+ export async function runStopCommand(opts = {}, deps = {}) {
+-  const pid = readPidFile("server");
++  const pid = readPidFile("server", deps.pidIdentity);
+   // #9455: when the server was started with a supervisor (the default), killing only
+   // the child lets the supervisor respawn it immediately. The supervisor's PID is
+   // persisted separately by serve.mjs; SIGTERM it FIRST so its handler sets
+   // isShuttingDown=true and stops the child cleanly without respawning.
+-  const supervisorPid = readPidFile("supervisor");
++  const supervisorPid = readPidFile("supervisor", deps.pidIdentity);
+
+   if (pid && isPidRunning(pid)) {
+     console.log(t("stop.stopping", { pid }));

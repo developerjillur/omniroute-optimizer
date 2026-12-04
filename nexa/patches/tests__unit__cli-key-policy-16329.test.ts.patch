@@ -1,0 +1,32 @@
+diff --git a/tests/unit/cli-key-policy-16329.test.ts b/tests/unit/cli-key-policy-16329.test.ts
+index 1d4404cae0bfe18d1d4e3b429af2c7fb0b834cf9..16824f792ad37901866bce4a84b032e5c68deb31 100644
+--- a/tests/unit/cli-key-policy-16329.test.ts
++++ b/tests/unit/cli-key-policy-16329.test.ts
+@@ -72,7 +72,7 @@ test.beforeEach(async () => {
+     requests.push(request.clone());
+     const url = new URL(request.url);
+     assert.equal(url.origin, "http://policy.example.test");
+-    if (url.pathname === "/api/health") return Response.json({ status: "ok" });
++    if (url.pathname === "/api/health/ping") return Response.json({ status: "ok" });
+     if (url.pathname !== `/api/keys/${target.id}`) return new Response(null, { status: 404 });
+     const context = { params: Promise.resolve({ id: target.id }) };
+     return request.method === "PATCH" ? route.PATCH(request, context) : route.GET(request, context);
+@@ -204,12 +204,17 @@ test("Commander exposes explicit model access mode and unrestricted alias", () =
+ });
+
+ test("transport errors cannot print upstream details or credentials", async () => {
++  const paths: string[] = [];
+   globalThis.fetch = async (input) => {
+-    if (String(input).endsWith("/api/health")) return Response.json({ status: "ok" });
++    const { pathname } = new URL(new Request(input).url);
++    paths.push(pathname);
++    if (pathname === "/api/health/ping") return Response.json({ status: "ok" });
+     throw new Error(`network failed with secret ${manager.key}`);
+   };
+   const result = await capture(() => cli.runKeysPolicyShowCommand(target.id, opts()));
+   assert.equal(result.code, 1);
++  assert.equal(paths[0], "/api/health/ping");
++  assert.ok(paths.includes(`/api/keys/${target.id}`));
+   assert.equal(result.errors.includes(manager.key), false);
+   assert.match(result.errors, /context/i);
+ });

@@ -1,0 +1,115 @@
+diff --git a/tests/unit/cli-stop-supervisor-respawn-9455.test.ts b/tests/unit/cli-stop-supervisor-respawn-9455.test.ts
+index 6eac37fb29d1e30ea6597d13259e2b5527fedd2c..dfc1ffb52fcb4bafa39879b5d3a9d62632f4d1d0 100644
+--- a/tests/unit/cli-stop-supervisor-respawn-9455.test.ts
++++ b/tests/unit/cli-stop-supervisor-respawn-9455.test.ts
+@@ -69,38 +69,7 @@ async function withEnv(fn: (dataDir: string) => Promise<void>) {
+   }
+ }
+
+-// Track process.kill calls so the test can assert which PIDs were signalled
+-// without touching real processes. PIDs >= 1000000 are treated as alive.
+-function trackKills() {
+-  const kills: Array<{ pid: number; signal: string | number }> = [];
+-  const origKill = process.kill.bind(process);
+-  type KillFn = (pid: number, signal?: NodeJS.Signals | number) => boolean;
+-  const stub: KillFn = (pid, signal = 0) => {
+-    if (signal === 0) {
+-      return pid >= 1000000 ? true : (origKill(pid, 0), true);
+-    }
+-    if (pid >= 1000000) {
+-      kills.push({ pid, signal: signal as string | number });
+-      return true;
+-    }
+-    try {
+-      origKill(pid, signal as NodeJS.Signals);
+-      kills.push({ pid, signal: signal as string | number });
+-      return true;
+-    } catch {
+-      return false;
+-    }
+-  };
+-  (process as unknown as { kill: KillFn }).kill = stub;
+-  return {
+-    kills,
+-    restore() {
+-      (process as unknown as { kill: KillFn }).kill = origKill as KillFn;
+-    },
+-  };
+-}
+-
+-test("Defect 1: stop must SIGTERM the supervisor BEFORE the child so it does not respawn (#9455)", async () => {
++test("Defect 1: stop must SIGTERM the supervisor BEFORE the child so it does not respawn (#9455)", async (t) => {
+   await withEnv(async (dataDir) => {
+     setupDataDir(dataDir);
+     const SUPERVISOR_PID = 1000123;
+@@ -108,31 +77,49 @@ test("Defect 1: stop must SIGTERM the supervisor BEFORE the child so it does not
+     setSupervisorPid(dataDir, SUPERVISOR_PID);
+     setServerPid(dataDir, CHILD_PID);
+
+-    const tracker = trackKills();
+-    try {
+-      const { runStopCommand } = await import("../../bin/cli/commands/stop.mjs");
+-      await runStopCommand({});
+-      const signalled = tracker.kills.map((k) => k.pid);
+-      assert.ok(
+-        signalled.includes(SUPERVISOR_PID),
+-        `supervisor PID ${SUPERVISOR_PID} must be signalled; got ${JSON.stringify(signalled)}`
+-      );
+-      // Supervisor must be signalled before the child (cascade order).
+-      const supIdx = signalled.indexOf(SUPERVISOR_PID);
+-      const childIdx = signalled.indexOf(CHILD_PID);
+-      if (childIdx !== -1) {
+-        assert.ok(
+-          supIdx < childIdx,
+-          `supervisor must be killed before child (supIdx=${supIdx} childIdx=${childIdx})`
+-        );
++    const table = new Map([
++      [SUPERVISOR_PID, "supervisor"],
++      [CHILD_PID, "server"],
++    ]);
++    const signals: Array<[number, string | number]> = [];
++    const probes: number[] = [];
++    t.mock.method(process, "kill", (pid: number, signal: NodeJS.Signals | number = "SIGTERM") => {
++      if (!table.has(pid)) throw Object.assign(new Error("No fixture process"), { code: "ESRCH" });
++      if (signal !== 0) {
++        signals.push([pid, signal]);
++        table.delete(pid);
+       }
+-    } finally {
+-      tracker.restore();
+-    }
++      return true;
++    });
++    const pidIdentity = {
++      platform: "linux",
++      readFileSync: (file: string) => {
++        const match = /^\/proc\/(\d+)\/cmdline$/.exec(file);
++        assert.ok(match);
++        const pid = Number(match[1]);
++        const service = table.get(pid);
++        assert.ok(service);
++        probes.push(pid);
++        return ["/usr/bin/node", `/fixture/omniroute/${service}.mjs`, ""].join("\0");
++      },
++    };
++    let portLookups = 0;
++    const { runStopCommand } = await import("../../bin/cli/commands/stop.mjs");
++    assert.equal(await runStopCommand({}, {
++      pidIdentity,
++      execFileAsync: async () => { portLookups++; return { stdout: "", stderr: "" }; },
++    }), 0);
++    assert.equal(portLookups, 0, "owned PID files must avoid the port fallback");
++    assert.deepEqual(new Set(probes), new Set([SUPERVISOR_PID, CHILD_PID]));
++    assert.deepEqual(signals.map(([pid]) => pid), [SUPERVISOR_PID, CHILD_PID]);
++    assert.equal(signals[0][1], "SIGTERM");
+   });
+ });
+
+-test("Defect 1b: pid.mjs SERVICES array must include supervisor so killAllSubprocesses reaches it (#9455)", async () => {
++test("Defect 1b: pid.mjs SERVICES array must include supervisor so killAllSubprocesses reaches it (#9455)", async (t) => {
++  t.mock.method(process, "kill", () => {
++    throw Object.assign(new Error("No fixture process"), { code: "ESRCH" });
++  });
+   const tmpDir = os.tmpdir() + "/omniroute-sup-pid-" + Date.now();
+   process.env.DATA_DIR = tmpDir;
+   try {

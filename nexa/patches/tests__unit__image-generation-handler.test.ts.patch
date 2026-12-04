@@ -1,0 +1,37 @@
+diff --git a/tests/unit/image-generation-handler.test.ts b/tests/unit/image-generation-handler.test.ts
+index 60fbcfd59f03fb84ae6ff45f844badd06ae7f1f0..b40c9e35adcae4da46e05126462a44e41ae82ca2 100644
+--- a/tests/unit/image-generation-handler.test.ts
++++ b/tests/unit/image-generation-handler.test.ts
+@@ -4,6 +4,11 @@ import dns from "node:dns";
+ import { mkdtempSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
++import { hideInstalledAntigravityApp } from "../helpers/antigravityAppFixture.ts";
++import {
++  clearAntigravityVersionCaches,
++  seedAntigravityIdeVersionCache,
++} from "../../open-sse/services/antigravityVersion.ts";
+
+ process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "omniroute-images-"));
+
+@@ -711,7 +716,10 @@ test("handleImageGeneration uploads source images to Topaz and returns base64 ou
+   }
+ });
+
+-test("handleImageGeneration sends Antigravity image requests with native image_gen envelope", async () => {
++test("handleImageGeneration sends Antigravity image requests with native image_gen envelope", async (t) => {
++  t.after(hideInstalledAntigravityApp());
++  t.after(clearAntigravityVersionCaches);
++  seedAntigravityIdeVersionCache("3.1.1");
+   const originalFetch = globalThis.fetch;
+   let captured;
+
+@@ -765,7 +773,7 @@ test("handleImageGeneration sends Antigravity image requests with native image_g
+     assert.equal(captured.headers.Authorization, "Bearer ag-token");
+     assert.equal(captured.headers["x-client-name"], undefined);
+     assert.equal(captured.headers["x-goog-user-project"], undefined);
+-    assert.match(captured.headers["User-Agent"], /^antigravity\/ide\/2\.5\.5 /);
++    assert.match(captured.headers["User-Agent"], /^antigravity\/ide\/3\.1\.1 /);
+     assert.equal(captured.headers["x-goog-api-client"], undefined);
+     assert.equal(captured.body.project, "project-123");
+     assert.match(captured.body.requestId, /^image_gen\//);

@@ -1,0 +1,28 @@
+diff --git a/tests/unit/ui-kit-sync-pr.test.ts b/tests/unit/ui-kit-sync-pr.test.ts
+index 8fcfe2c83e94f581e4173bd596ce2b75d64697c7..9d3530dbab22d0f8efdf5113a767248dcce5bb50 100644
+--- a/tests/unit/ui-kit-sync-pr.test.ts
++++ b/tests/unit/ui-kit-sync-pr.test.ts
+@@ -46,6 +46,7 @@ function kitRelease(kit: string, version: string) {
+   write(kit, "package.json", JSON.stringify({ version }));
+   write(kit, "public/brand/lucide-license.txt", "ISC\n");
+   write(kit, "src/button.ts", `export const version = "${version}";\n`);
++  write(kit, "src/index.ts", 'export { version } from "./button.js";\n');
+   const commit = commitAll(kit, `release ${version}`);
+   git(kit, "tag", `v${version}`);
+   return commit;
+@@ -95,6 +96,7 @@ function setup(t: { after: (fn: () => void) => void }): Fixture {
+   );
+   write(work, "packages/ui-kit/package.json", '{\n  "version": "0.0.1"\n}\n');
+   write(work, "packages/ui-kit/src/button.ts", 'export const version = "0.0.1";\n');
++  write(work, "packages/ui-kit/src/index.ts", 'export { version } from "./button";\n');
+   write(work, "packages/ui-kit/UPSTREAM.md", `- commit: ${pinned}\n- version: 0.0.1\n`);
+   commitAll(work, "base");
+   git(work, "push", "-q", "origin", "release/v1.0.0");
+@@ -189,6 +191,7 @@ test("no PR token: pushes the branch as the bot and opens no PR", (t) => {
+
+   assert.match(showRemote(f, "packages/ui-kit/UPSTREAM.md"), /- version: 0\.0\.2/);
+   assert.match(showRemote(f, "packages/ui-kit/src/button.ts"), /0\.0\.2/);
++  assert.equal(showRemote(f, "packages/ui-kit/src/index.ts"), 'export { version } from "./button";');
+   assert.match(showRemote(f, "packages/ui-kit/package.json"), /"version": "0\.0\.2"/);
+   assert.match(showRemote(f, "package-lock.json"), /"version": "0\.0\.2"/);
+   assert.match(showRemote(f, "changelog.d/maintenance/0000-ui-kit-0-0-2.md"), /0\.0\.2/);

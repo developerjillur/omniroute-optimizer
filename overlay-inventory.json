@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1086,
-  "totalNexaBytes": 4043919,
+  "trackedNexaFiles": 1093,
+  "totalNexaBytes": 4062983,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 231859,
-      "sha256": "99d19898f18a9cd37af0dd3224b9e151e3db6a0e0d307146015a6a042e2fb372",
-      "gitBlobSha": "8d6d10691c2fd962894b996756dafff1486474c6"
+      "bytes": 233676,
+      "sha256": "24f8b47cb7dfa845db2b9e35a5d068d6f2f1b7d24a8d50553725a24a814692e0",
+      "gitBlobSha": "5c176482c2fd0504fc5304d7bba41dcb39dcddc0"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -2419,6 +2419,13 @@
       "gitBlobSha": "65ad8b9841a91aed9a90644e5bc6e8316e373dd5"
     },
     {
+      "path": "nexa/patches/bin__cli__commands__stop.mjs.patch",
+      "mode": "100644",
+      "bytes": 1323,
+      "sha256": "242bbfb99b67aa26f813443d8699b60a88aee8dbc252d8a7fa00365843f95482",
+      "gitBlobSha": "e2cbaf5173db69bac684b8fe26e43112885c401f"
+    },
+    {
       "path": "nexa/patches/bin__cli__runtime__trayRuntime.ts.patch",
       "mode": "100644",
       "bytes": 1078,
@@ -3817,6 +3824,13 @@
       "bytes": 1003,
       "sha256": "3ec7981695db567a8c75afbb05bd707c6ef3576e351bb9c9e972ec7b4c8874b2",
       "gitBlobSha": "e59ebc9bc5b189ea34fab07b7011a5af5f52ac32"
+    },
+    {
+      "path": "nexa/patches/scripts__dev__sync-ui-kit.sh.patch",
+      "mode": "100644",
+      "bytes": 2032,
+      "sha256": "7786de219fb02f0e92595507e5f11b59babcc23ac34102bf7f6901be56d32ddc",
+      "gitBlobSha": "882abecbc98cdacb26e9a9ad95282613f72d54e1"
     },
     {
       "path": "nexa/patches/scripts__perf__messages-route-memory-profile.ts.patch",
@@ -6549,6 +6563,13 @@
       "gitBlobSha": "c6e2ed4887cc274736d7655853e6f85992a67dd7"
     },
     {
+      "path": "nexa/patches/tests__unit__cli-key-policy-16329.test.ts.patch",
+      "mode": "100644",
+      "bytes": 1831,
+      "sha256": "fc0b81029d6646c724fba5ab413dcbd8ae01e0c511b6480e40da752431646766",
+      "gitBlobSha": "d6cb64ab9de957bd159ea406c38c8646a82fcb86"
+    },
+    {
       "path": "nexa/patches/tests__unit__cli-keys-api-key-fallback.test.ts.patch",
       "mode": "100644",
       "bytes": 4603,
@@ -6575,6 +6596,13 @@
       "bytes": 3114,
       "sha256": "4744840776b6eab4afa7c9924a39c039ec1a98f1110f18fc92cc735cbcca977d",
       "gitBlobSha": "f8b124b65e66bf84fd1420a16ec71db43bdc7095"
+    },
+    {
+      "path": "nexa/patches/tests__unit__cli-stop-supervisor-respawn-9455.test.ts.patch",
+      "mode": "100644",
+      "bytes": 4784,
+      "sha256": "6381654425200e61fa7615d1cbbed0e41cea98a5e32abfaf171698ae228e5de3",
+      "gitBlobSha": "986205acee2e14b97e354c0e2d975daf91a696c0"
     },
     {
       "path": "nexa/patches/tests__unit__cli-tools-settings-jsonc.test.ts.patch",
@@ -6801,6 +6829,13 @@
       "gitBlobSha": "eef3848476229b491fe1510284ad361746957b5e"
     },
     {
+      "path": "nexa/patches/tests__unit__image-generation-handler.test.ts.patch",
+      "mode": "100644",
+      "bytes": 1930,
+      "sha256": "d32c1de10a56ed056ccfbc1cb859af0b6c652cf0de4967d503cb28a6a4ea52a6",
+      "gitBlobSha": "20007770ef5354c7ab509cdacffcce076dff0f87"
+    },
+    {
       "path": "nexa/patches/tests__unit__lib__jobs__backupScheduleJob.test.ts.patch",
       "mode": "100644",
       "bytes": 2136,
@@ -6983,6 +7018,13 @@
       "gitBlobSha": "10f68367654a754a2830d1a5f0f0692ac78eeb22"
     },
     {
+      "path": "nexa/patches/tests__unit__services__antigravityQuotaFamily.test.ts.patch",
+      "mode": "100644",
+      "bytes": 3506,
+      "sha256": "f3485e16b850124e9a6df39ade7cacfdcc1f010949168770872771a29d6370cc",
+      "gitBlobSha": "5194e4cd5347eb198cd414af8f06935d7f1d7256"
+    },
+    {
       "path": "nexa/patches/tests__unit__session-affinity-edge-cases.test.ts.patch",
       "mode": "100644",
       "bytes": 1246,
@@ -7065,6 +7107,13 @@
       "bytes": 3351,
       "sha256": "c53cc032ff9a08e9210c8ee50e191750872856527ea00a46435c3fae2a454910",
       "gitBlobSha": "a71fe0d7d7576079b62fb8b3669143dae7f01b30"
+    },
+    {
+      "path": "nexa/patches/tests__unit__ui-kit-sync-pr.test.ts.patch",
+      "mode": "100644",
+      "bytes": 1841,
+      "sha256": "bbc1c2c96753edb3290aa653ce4625dabfb2730a236b9c52c700806b4f223ebe",
+      "gitBlobSha": "b1ce63595f0a9474872850ff54149f91c1bbe3c3"
     },
     {
       "path": "nexa/patches/tests__unit__ui__CliCodePage.test.tsx.patch",

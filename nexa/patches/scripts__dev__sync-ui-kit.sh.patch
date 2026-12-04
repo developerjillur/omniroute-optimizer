@@ -1,0 +1,32 @@
+diff --git a/scripts/dev/sync-ui-kit.sh b/scripts/dev/sync-ui-kit.sh
+index 4c8ebece25148951610a10db310c23e4b86b79ab..e02119507e905802d26f540fb88ef794745bbfff 100755
+--- a/scripts/dev/sync-ui-kit.sh
++++ b/scripts/dev/sync-ui-kit.sh
+@@ -22,13 +22,17 @@ if [ "$COMMIT" = latest ]; then
+ fi
+ COMMIT=$(git -C "$CLONE" rev-parse --verify -q "$COMMIT^{commit}") || { echo "commit/tag $1 não existe no clone (git -C $CLONE fetch?)" >&2; exit 1; }
+
++strip_relative_js_suffixes() {
++  find "$1" -type f \( -name '*.ts' -o -name '*.tsx' \) -exec perl -pi -e 's#(from "\.{1,2}/[^"]+)\.js"#$1"#g' {} +
++}
++
+ # 1) diff local não documentado?
+ if [ -d "$DEST/src" ] && [ -f "$DEST/UPSTREAM.md" ]; then
+   PREV=$(grep -m1 -oE '^- commit: [0-9a-f]{40}' "$DEST/UPSTREAM.md" | cut -d' ' -f3 || true)
+   if [ -n "$PREV" ]; then
+     TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+     git -C "$CLONE" archive "$PREV" src | tar -x -C "$TMP"
+-    find "$TMP/src" \( -name '*.ts' -o -name '*.tsx' \) -exec sed -i -E 's#(from "\.{1,2}/[^"]+)\.js"#\1"#g' {} +
++    strip_relative_js_suffixes "$TMP/src"
+     if ! diff -rq "$TMP/src" "$DEST/src" >/dev/null; then
+       if ! grep -q "^## $PREV" "$DEST/PATCHES.md" 2>/dev/null; then
+         echo "packages/ui-kit/src tem mudanças locais fora do snapshot $PREV e PATCHES.md não as documenta" >&2
+@@ -43,7 +47,7 @@ fi
+ git -C "$CLONE" cat-file -e "$COMMIT^{commit}" || { echo "commit $COMMIT não existe no clone (git -C $CLONE fetch?)" >&2; exit 1; }
+ rm -rf "$DEST/src"; mkdir -p "$DEST"
+ git -C "$CLONE" archive "$COMMIT" src | tar -x -C "$DEST"
+-find "$DEST/src" \( -name '*.ts' -o -name '*.tsx' \) -exec sed -i -E 's#(from "\.{1,2}/[^"]+)\.js"#\1"#g' {} +
++strip_relative_js_suffixes "$DEST/src"
+ git -C "$CLONE" show "$COMMIT:public/brand/lucide-license.txt" > "$DEST/lucide-license.txt"
+ VERSION=$(git -C "$CLONE" show "$COMMIT:package.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))')
+ DATE=$(git -C "$CLONE" show -s --format=%cs "$COMMIT")

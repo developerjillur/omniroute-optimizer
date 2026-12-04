@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 881,
-    "patches": 672,
+    "total": 888,
+    "patches": 679,
     "new": 203,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 743,
+    "needsReview": 750,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -87,6 +87,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "bin/cli/commands/doctor.mjs",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/bin__cli__commands__stop.mjs.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "bin/cli/commands/stop.mjs",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -1670,6 +1678,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "scripts/dev/sync-env.mjs",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/scripts__dev__sync-ui-kit.sh.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "scripts/dev/sync-ui-kit.sh",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4774,6 +4790,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__cli-key-policy-16329.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/cli-key-policy-16329.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__cli-keys-api-key-fallback.test.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -4794,6 +4818,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/cli-stop-port-identity.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__cli-stop-supervisor-respawn-9455.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/cli-stop-supervisor-respawn-9455.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5046,6 +5078,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__image-generation-handler.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/image-generation-handler.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__lib__jobs__backupScheduleJob.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -5246,6 +5286,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__services__antigravityQuotaFamily.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/services/antigravityQuotaFamily.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__session-affinity-edge-cases.test.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -5338,6 +5386,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/translator/claude-web-search-to-gemini-grounding.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__ui-kit-sync-pr.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/ui-kit-sync-pr.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

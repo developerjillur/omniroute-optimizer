@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 621,
-    "patches": 413,
+    "total": 623,
+    "patches": 415,
     "new": 202,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 483,
+    "needsReview": 485,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -31,6 +31,22 @@
       "layer": "patch",
       "class": "needs-review",
       "target": ".npmrc",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/@omniroute__opencode-plugin__package-lock.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "@omniroute/opencode-plugin/package-lock.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/@omniroute__opencode-plugin__package.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "@omniroute/opencode-plugin/package.json",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

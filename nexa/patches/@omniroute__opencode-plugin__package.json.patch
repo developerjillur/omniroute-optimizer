@@ -1,0 +1,12 @@
+diff --git a/@omniroute/opencode-plugin/package.json b/@omniroute/opencode-plugin/package.json
+index b5825afd248394336022789a8c6ed6842604c55a..ca9f9063ba6e75b2eae96ef024d8dc72846f1af9 100644
+--- a/@omniroute/opencode-plugin/package.json
++++ b/@omniroute/opencode-plugin/package.json
+@@ -68,6 +68,7 @@
+     "typescript": "^5.9.3"
+   },
+   "overrides": {
++    "cross-spawn@7": "7.1.0",
+     "esbuild": "^0.28.1",
+     "toml": "^5.0.1",
+     "zod": "$zod"

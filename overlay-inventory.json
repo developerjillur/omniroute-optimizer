@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 826,
-  "totalNexaBytes": 3568629,
+  "trackedNexaFiles": 828,
+  "totalNexaBytes": 3575310,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -160,16 +160,16 @@
     {
       "path": "nexa/deploy/bridge-gate.mjs",
       "mode": "100644",
-      "bytes": 15968,
-      "sha256": "1febd3803af694c9f1b707edb325d4a918c1bbfe1ead2a4d2b9e3ea9ff64183a",
-      "gitBlobSha": "a30cff0dd33e8c9478929b2940952b867e9a5210"
+      "bytes": 16198,
+      "sha256": "9ea47215886407b956a71b286e7e988c4b3ebd563063371ad8084b78300e92cd",
+      "gitBlobSha": "6195c0cacfb0ed3b62bed07382f4f00636a742c0"
     },
     {
       "path": "nexa/deploy/bridge-gate.test.mjs",
       "mode": "100644",
-      "bytes": 4347,
-      "sha256": "720ae773e26116038b9c757ef4ac594fd1fbd67d374b2cfd636e20d7e8e7733d",
-      "gitBlobSha": "303a94c61ac75f09808c5ce75616ecf04245edef"
+      "bytes": 4996,
+      "sha256": "74fc2dc0fd6c87359f749caaaae36ca04eb645e72e1c5757bc8c2c71d5a14e7b",
+      "gitBlobSha": "03d138570f565ac448c98c1a097bd5bd7f4be853"
     },
     {
       "path": "nexa/deploy/bridge-transport-probe.mjs",
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 162851,
-      "sha256": "962badbcc1f53527fa3bf5b66199e2c70b39e56b87b5784cedc98a708b454c6d",
-      "gitBlobSha": "1c42674b48fd3b14a63db713e84c5097ca1a1b4a"
+      "bytes": 163383,
+      "sha256": "ace018ce9f6d56830d6f739e8a4a56703b1631b687c32fbb3fc2f3386b918aea",
+      "gitBlobSha": "b17a34b0f907798a43710979fc56e199fc3d8258"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -2363,6 +2363,20 @@
       "gitBlobSha": "bdc25c6d6e828869448ff980557cea8e4244d8f7"
     },
     {
+      "path": "nexa/patches/@omniroute__opencode-plugin__package-lock.json.patch",
+      "mode": "100644",
+      "bytes": 909,
+      "sha256": "cdcdd12ad2978077c843146574b78bdef2c8e86bdebd8ae16683a1246572c0e7",
+      "gitBlobSha": "7d38a60d6867996c0fb535cfab22e7f9dfbdabc5"
+    },
+    {
+      "path": "nexa/patches/@omniroute__opencode-plugin__package.json.patch",
+      "mode": "100644",
+      "bytes": 453,
+      "sha256": "31d1983780cfa905794092a406e2ce8664edbe50b1424dc31fa735c821334973",
+      "gitBlobSha": "6d050e3b5e52c3e1a08d62f9c09e05dcb341a1f5"
+    },
+    {
       "path": "nexa/patches/CLAUDE.md.patch",
       "mode": "100644",
       "bytes": 2643,
@@ -3639,16 +3653,16 @@
     {
       "path": "nexa/patches/package-lock.json.patch",
       "mode": "100644",
-      "bytes": 37874,
-      "sha256": "09eef8700584bd49c4534f08ec2a69d79207a531d0423762865b2ff306787122",
-      "gitBlobSha": "2adeb2a74aa50b2ba28795f1ddcea93591b7def9"
+      "bytes": 41443,
+      "sha256": "7e096e2affa282036a5c24d50bf1c6da102f27bffcd944b71a441f3e3ec74e0f",
+      "gitBlobSha": "13b11a2bf250332b4f9a8d1308af9b42143d67eb"
     },
     {
       "path": "nexa/patches/package.json.patch",
       "mode": "100644",
-      "bytes": 3526,
-      "sha256": "6ee2de8615c5f190fa58e10bd6f26054b20cad6bfb5ac3b3dd2a2309cde24953",
-      "gitBlobSha": "c015603518573cde99cbee80152c522a15e24444"
+      "bytes": 3865,
+      "sha256": "7aa10025bfbd94d981300fd97b81d90afcada017a286d41957d3746340bac888",
+      "gitBlobSha": "a91a9ec4d3e22aad228ab6df19589151ff119632"
     },
     {
       "path": "nexa/patches/public__openapi.yaml.patch",

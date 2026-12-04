@@ -1,8 +1,13 @@
 diff --git a/src/lib/guardrails/registry.ts b/src/lib/guardrails/registry.ts
-index 815678eeed15e936daad6f36e57105554ab8771c..be9c656740424537223925b626abe980263e3997 100644
+index 815678eeed15e936daad6f36e57105554ab8771c..f2fe6332006db12499aa1eae9c550d88b6303ae4 100644
 --- a/src/lib/guardrails/registry.ts
 +++ b/src/lib/guardrails/registry.ts
-@@ -99,19 +99,34 @@ export function resolveDisabledGuardrails({
+@@ -1,3 +1,4 @@
++import { isOwnListenerSelfHop, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop.ts";
+ import {
+   BaseGuardrail,
+   type GuardrailContext,
+@@ -99,19 +100,39 @@ export function resolveDisabledGuardrails({
      bodyRecord?.metadata && typeof bodyRecord.metadata === "object"
        ? (bodyRecord.metadata as Record<string, unknown>)
        : null;
@@ -31,22 +36,27 @@ index 815678eeed15e936daad6f36e57105554ab8771c..be9c656740424537223925b626abe980
 +  // and switch off OPERATOR-MANDATED guardrails per request. Default = ignore
 +  // client-supplied disables entirely.
 +  const clientOverrideAllowed = apiKeyRecord?.allowClientGuardrailOverride === true;
-+  const clientDisabled = clientOverrideAllowed
-+    ? [
-+        ...coerceDisabledGuardrails(bodyRecord?.disabledGuardrails),
-+        ...coerceDisabledGuardrails(metadata?.disabledGuardrails),
-+        ...coerceDisabledGuardrails(
-+          getHeaderValue(headers, "x-omniroute-disabled-guardrails")
-+        ),
-+        ...coerceDisabledGuardrails(
-+            getHeaderValue(headers, "x-disabled-guardrails")
-+        ),
-+      ]
-+    : [];
++  const modernHeader = getHeaderValue(headers, "x-omniroute-disabled-guardrails");
++  let clientDisabled: string[] = [];
++  if (clientOverrideAllowed) {
++    clientDisabled = [
++      ...coerceDisabledGuardrails(bodyRecord?.disabledGuardrails),
++      ...coerceDisabledGuardrails(metadata?.disabledGuardrails),
++      ...coerceDisabledGuardrails(modernHeader),
++      ...coerceDisabledGuardrails(getHeaderValue(headers, "x-disabled-guardrails")),
++    ];
++  } else if (
++    (modernHeader === "vision-bridge" || modernHeader === "vision-bridge,video-bridge") &&
++    isOwnListenerSelfHop(getHeaderValue(headers, SELF_HOP_HEADER))
++  ) {
++    // The local vision describe request already runs inside these media transforms.
++    // Only its exact recursion list can be honored without a key override.
++    clientDisabled = modernHeader.split(",");
++  }
 +
 +  return [...coerceDisabledGuardrails(apiKeyDisabled), ...clientDisabled].filter(
 +    (value, index, list) => list.indexOf(value) === index
 +  );
  }
- 
+
  export class GuardrailRegistry {

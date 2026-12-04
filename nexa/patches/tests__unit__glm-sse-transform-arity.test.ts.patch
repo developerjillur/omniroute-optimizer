@@ -1,0 +1,56 @@
+diff --git a/tests/unit/glm-sse-transform-arity.test.ts b/tests/unit/glm-sse-transform-arity.test.ts
+index 9a8297a37abd01fd8e5df7f23840b75c4531fddc..ac04b6d6c14ab74000d88d6af40607f815d96821 100644
+--- a/tests/unit/glm-sse-transform-arity.test.ts
++++ b/tests/unit/glm-sse-transform-arity.test.ts
+@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
+  * so tsc reported TS2554 and the number never reached TransformStream.
+  * #12925 gave the helper a trailing streamBufferBytes parameter.
+  *
+- * Guard the call site in source: its arity matches the helper, the buffer
++ * Guard the call site in source: its arguments match the helper through pending cleanup, the buffer
+  * budget lands in streamBufferBytes (#18190 forwards it, defaulting to
+  * GLM_STREAM_BUFFER_BYTES), and the nested adapter passes pendingRequestId=false
+  * right after it so the outer request keeps pending cleanup (#18217).
+@@ -29,7 +29,7 @@ function extractParens(src: string, openAt: number): string {
+   return src.slice(openAt, i);
+ }
+
+-test("createSSETransformStreamWithLogger declares the buffer slot then the optional cleanup ID last", () => {
++test("createSSETransformStreamWithLogger keeps the buffer and cleanup slots compatible with nested adapters", () => {
+   const src = readFileSync(join(root, "open-sse", "utils", "stream.ts"), "utf8");
+   const needle = "export function createSSETransformStreamWithLogger(";
+   const start = src.indexOf(needle);
+@@ -37,7 +37,7 @@ test("createSSETransformStreamWithLogger declares the buffer slot then the optio
+   const header = extractParens(src, start + needle.length - 1);
+   const declarations = splitTopLevel(header);
+   const params = declarations.map((param) => param.split(/[:=]/)[0].trim());
+-  assert.deepEqual(params, [
++  assert.deepEqual(params.slice(0, 19), [
+     "targetFormat",
+     "sourceFormat",
+     "provider",
+@@ -66,7 +66,9 @@ test("createSSETransformStreamWithLogger declares the buffer slot then the optio
+   );
+   // #18217: an optional pending cleanup identity follows the buffer slot; `false`
+   // lets a nested adapter (GLM) opt out of cleanup owned by the outer request.
+-  assert.equal(declarations.length, 19);
++  for (const declaration of declarations.slice(19)) {
++    assert.match(declaration, /(?:\?\s*:|\s=\s)/, "trailing parameters must remain optional");
++  }
+   assert.match(
+     declarations[18],
+     /^pendingRequestId\s*:\s*StreamPendingRequestIdentity\s*\|\s*null\s*=\s*null$/
+@@ -91,11 +93,10 @@ test("GLM translateSseResponse fills the buffer-size slot with the named constan
+   const params = splitTopLevel(header).map((param) => param.split(/[:=]/)[0].trim());
+   const args = splitTopLevel(call);
+
+-  assert.equal(params.length, 19);
+   assert.equal(
+     args.length,
+-    params.length,
+-    `GLM must match the helper arity and opt out of pending ownership:\n${call}`
++    params.indexOf("pendingRequestId") + 1,
++    `GLM must fill the buffer and opt out of pending ownership:\n${call}`
+   );
+   assert.equal(params[17], "streamBufferBytes");
+   assert.equal(params[18], "pendingRequestId");

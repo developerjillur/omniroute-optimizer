@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 871,
-    "patches": 662,
+    "total": 880,
+    "patches": 671,
     "new": 203,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 733,
+    "needsReview": 742,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -2829,6 +2829,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__domain__quotaSnapshotPersistence.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/domain/quotaSnapshotPersistence.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__i18n__messages__am.json.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -3713,6 +3721,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/lib/guardrails/videoBridgeRuntime.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__lib__guardrails__visionBridgeHelpers.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/lib/guardrails/visionBridgeHelpers.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4662,6 +4678,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__characterization-guardrails.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/characterization-guardrails.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__chatcore-translation-paths.test.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -4794,6 +4818,22 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "tests/unit/codex-astra.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__codex-dedicated-image-response-start-timeout.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/codex-dedicated-image-response-start-timeout.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__codex-gpt61-sol.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/codex-gpt61-sol.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4958,10 +4998,34 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__glm-sse-transform-arity.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/glm-sse-transform-arity.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__guardrail-disable-headers-16412.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/guardrail-disable-headers-16412.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__guardrail-pipeline-characterization.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/guardrail-pipeline-characterization.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__guardrail-pipeline-wiring-characterization.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/guardrail-pipeline-wiring-characterization.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5202,6 +5266,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/stream-completion-summary-fidelity.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__streaming-pii-optout-gate.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/streaming-pii-optout-gate.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

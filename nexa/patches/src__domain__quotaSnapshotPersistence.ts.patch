@@ -1,0 +1,23 @@
+diff --git a/src/domain/quotaSnapshotPersistence.ts b/src/domain/quotaSnapshotPersistence.ts
+index 3c6df55bf9c6c454ca2339d7a60aabdac62f93f8..ea1e9cd1f869ef08efbb93f3ae441bb74223f78b 100644
+--- a/src/domain/quotaSnapshotPersistence.ts
++++ b/src/domain/quotaSnapshotPersistence.ts
+@@ -16,7 +16,7 @@ import {
+   RETIRED_QUOTA_WINDOW_RAW_DATA,
+ } from "@/lib/db/quotaSnapshots";
+ import { recordProviderQuotaResetEventIfChanged } from "@/lib/db/quotaResetEvents";
+-import { ACTIVE_TTL_MS, parseDate, type QuotaCacheEntry, type QuotaInfo } from "./quotaCacheState";
++import { isFreshQuotaObservation, parseDate, type QuotaCacheEntry, type QuotaInfo } from "./quotaCacheState";
+
+ /**
+  * #4438 — Decide whether a quota snapshot row is worth persisting.
+@@ -61,8 +61,7 @@ function savedCodexSnapshotMatches(
+   if (!snapshot || isUnreportedQuotaSnapshot(snapshot)) return false;
+   const saved = snapshot as unknown as Record<string, unknown>;
+   const savedAt = parseDate(String(saved.createdAt ?? saved.created_at ?? ""));
+-  if (savedAt === null || savedAt > Date.now() || Date.now() - savedAt >= ACTIVE_TTL_MS)
+-    return false;
++  if (savedAt === null || !isFreshQuotaObservation(savedAt, Date.now())) return false;
+   return (
+     Number(saved.remainingPercentage ?? saved.remaining_percentage) === remainingPercentage &&
+     Number(saved.isExhausted ?? saved.is_exhausted) === Number(windowExhausted) &&

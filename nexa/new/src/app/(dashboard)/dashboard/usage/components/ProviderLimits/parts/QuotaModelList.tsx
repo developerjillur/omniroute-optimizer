@@ -17,6 +17,7 @@
 // routing — it renders below them.
 
 import { useMemo } from "react";
+import Icon from "@/shared/components/Icon";
 import { useTranslations } from "next-intl";
 import { getModelsByProviderId } from "@omniroute/open-sse/config/providerModels.ts";
 import { translateUsageOrFallback } from "../i18nFallback";
@@ -101,7 +102,7 @@ export default function QuotaModelList({ provider }: Props) {
   return (
     <div className="mt-1 border-t border-border/40 pt-2 flex flex-col gap-1.5">
       <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-semibold text-text-muted">
-        <span className="material-symbols-outlined text-[13px] leading-none">list_alt</span>
+        <Icon name="list" size={13} />
         <span>{tr("quotaModelsHeading", "Models on this account")}</span>
         <span className="opacity-70 tabular-nums">{total}</span>
       </div>
@@ -130,9 +131,7 @@ export default function QuotaModelList({ provider }: Props) {
               >
                 {model.name}
                 {model.gated && (
-                  <span className="material-symbols-outlined text-[11px] leading-none" aria-hidden>
-                    lock
-                  </span>
+                  <Icon name="lock" size={11} />
                 )}
               </span>
             ))}

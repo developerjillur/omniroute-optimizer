@@ -1,8 +1,19 @@
 diff --git a/src/domain/quotaCacheState.ts b/src/domain/quotaCacheState.ts
-index 8645c3b8ad2625c941a08a9845f48aa3684b2935..b53e29f6652e55449cacfaa0cff63e17a8eb6399 100644
+index 8645c3b8ad2625c941a08a9845f48aa3684b2935..4dcf53e863cb7dc50ddaef2c956a7636a4ac8761 100644
 --- a/src/domain/quotaCacheState.ts
 +++ b/src/domain/quotaCacheState.ts
-@@ -76,6 +76,7 @@ export function parseDate(value: string): number | null {
+@@ -56,6 +56,10 @@ export const EXHAUSTED_MAX_PARK_MS = 30 * 60 * 1000;
+
+ export const ACTIVE_TTL_MS = 5 * 60 * 1000; // 5 minutes for active accounts
+
++export function isFreshQuotaObservation(observedAt: number, now: number): boolean {
++  return Number.isFinite(observedAt) && observedAt <= now && now - observedAt < ACTIVE_TTL_MS;
++}
++
+ export function parseDate(value: string): number | null {
+   const ms = new Date(value).getTime();
+   return Number.isNaN(ms) ? null : ms;
+@@ -76,6 +80,7 @@ export function parseDate(value: string): number | null {
  interface QuotaCacheState {
    cache: Map<string, QuotaCacheEntry>;
    refreshingSet: Set<string>;
@@ -10,7 +21,7 @@ index 8645c3b8ad2625c941a08a9845f48aa3684b2935..b53e29f6652e55449cacfaa0cff63e17
    // #14359 — connectionId → epoch ms the healthy override stands the predicates down; shared state per #8065.
    healthyUntil: Map<string, number>;
    refreshTimer: ReturnType<typeof setInterval> | null;
-@@ -91,6 +92,7 @@ export function getQuotaCacheState(): QuotaCacheState {
+@@ -91,6 +96,7 @@ export function getQuotaCacheState(): QuotaCacheState {
      globalThis.__omnirouteQuotaCacheState = {
        cache: new Map(),
        refreshingSet: new Set(),

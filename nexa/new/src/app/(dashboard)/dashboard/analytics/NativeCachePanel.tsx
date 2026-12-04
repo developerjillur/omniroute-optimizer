@@ -1,3 +1,11 @@
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
 import Card from "@/shared/components/Card";
 import type { NativeCacheModel } from "@/lib/usage/nativeCacheHealth";
 
@@ -17,14 +25,14 @@ export default function NativeCachePanel({
   if (!models.length) return null;
   return (
     <Card>
-      <h3 className="mb-2 text-sm font-semibold text-text-main">Native cache accounting</h3>
+      <h3 className="mb-2 text-sm text-text-main">Native cache accounting</h3>
       <p className="mb-3 text-xs text-text-muted">
         Read share uses input tokens. A large rewrite writes at least 20,000 tokens and reads fewer,
         excluding the first successful request per conversation prefix and model. Unknown session or
         TTL data stays unknown.
       </p>
       {hourly?.alerts.length ? (
-        <ul role="alert" className="mb-3 list-inside list-disc text-sm text-amber-500">
+        <ul role="alert" className="mb-3 list-inside list-disc text-sm text-warning">
           {hourly.alerts.map((a) => (
             <li key={`${a.model}:${a.reason}`}>
               {a.model}: last hour{" "}
@@ -40,54 +48,56 @@ export default function NativeCachePanel({
       {hourly?.truncated ? (
         <p className="mb-3 text-xs text-text-muted">Hourly alerts cover the newest 5000 calls.</p>
       ) : null}
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[850px] text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-xs uppercase text-text-muted">
-              {[
-                "Model",
-                "Read share",
-                "Large rewrites",
-                "5m writes",
-                "1h writes",
-                "Unknown TTL",
-                "API price equivalent",
-              ].map((label) => (
-                <th key={label} className="pb-2 pr-4 font-medium">
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {models.map((m) => (
-              <tr key={m.model} className="border-b border-border/50 last:border-0">
-                <td className="py-2 pr-4 font-mono text-xs text-text-main">{m.model}</td>
-                <td className="py-2 pr-4 text-text-muted">{percent(m.cacheReadShare)}</td>
-                <td className="py-2 pr-4 text-text-muted">
-                  {percent(m.largeRewriteShare)}
-                  <span className="block text-xs">
-                    {number(m.largeRewriteCalls)} / {number(m.rewriteEligibleCalls)} eligible
-                    {m.firstRequestUnknownCalls > 0
-                      ? ` · ${number(m.firstRequestUnknownCalls)} unknown`
-                      : ""}
-                  </span>
-                </td>
-                <td className="py-2 pr-4 text-text-muted">{number(m.cacheCreation5mTotal)}</td>
-                <td className="py-2 pr-4 text-text-muted">{number(m.cacheCreation1hTotal)}</td>
-                <td className="py-2 pr-4 text-text-muted">{number(m.unknownTtlWriteTotal)}</td>
-                <td className="py-2 text-text-muted">
-                  {m.apiEquivalent
-                    ? m.apiEquivalent.lowerUsd === m.apiEquivalent.upperUsd
-                      ? dollars(m.apiEquivalent.lowerUsd)
-                      : `${dollars(m.apiEquivalent.lowerUsd)}–${dollars(m.apiEquivalent.upperUsd)}`
-                    : "Unknown price"}
-                </td>
-              </tr>
+      <Table
+        scrollLabel="Native cache accounting"
+        persistentScrollbars={false}
+        className="w-full min-w-[850px] text-sm"
+      >
+        <TableHeader>
+          <TableRow className="border-b border-border text-left text-xs uppercase text-text-muted">
+            {[
+              "Model",
+              "Read share",
+              "Large rewrites",
+              "5m writes",
+              "1h writes",
+              "Unknown TTL",
+              "API price equivalent",
+            ].map((label) => (
+              <TableHead key={label} className="pb-2 pr-4">
+                {label}
+              </TableHead>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {models.map((m) => (
+            <TableRow key={m.model} className="border-b border-border/50 last:border-0">
+              <TableCell className="py-2 pr-4 font-mono text-xs text-text-main">{m.model}</TableCell>
+              <TableCell className="py-2 pr-4 text-text-muted">{percent(m.cacheReadShare)}</TableCell>
+              <TableCell className="py-2 pr-4 text-text-muted">
+                {percent(m.largeRewriteShare)}
+                <span className="block text-xs">
+                  {number(m.largeRewriteCalls)} / {number(m.rewriteEligibleCalls)} eligible
+                  {m.firstRequestUnknownCalls > 0
+                    ? ` · ${number(m.firstRequestUnknownCalls)} unknown`
+                    : ""}
+                </span>
+              </TableCell>
+              <TableCell className="py-2 pr-4 text-text-muted">{number(m.cacheCreation5mTotal)}</TableCell>
+              <TableCell className="py-2 pr-4 text-text-muted">{number(m.cacheCreation1hTotal)}</TableCell>
+              <TableCell className="py-2 pr-4 text-text-muted">{number(m.unknownTtlWriteTotal)}</TableCell>
+              <TableCell className="py-2 text-text-muted">
+                {m.apiEquivalent
+                  ? m.apiEquivalent.lowerUsd === m.apiEquivalent.upperUsd
+                    ? dollars(m.apiEquivalent.lowerUsd)
+                    : `${dollars(m.apiEquivalent.lowerUsd)}–${dollars(m.apiEquivalent.upperUsd)}`
+                  : "Unknown price"}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
       <p className="mt-3 text-xs text-text-muted">
         Configured standard API prices provide a comparison, not a subscription bill. Unknown cache
         TTL produces a price range. Weekly percentage is reported by the provider; a fixed

@@ -1,10 +1,10 @@
 diff --git a/src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx b/src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx
-index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..e1ff29633b66eea9a579452df8d99bb3d0fc226e 100644
+index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..cf71849fb008b22da4416e93541bd34cf134fc1b 100644
 --- a/src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx
 +++ b/src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx
 @@ -1,6 +1,6 @@
  "use client";
- 
+
 -import { useEffect, useMemo, useState } from "react";
 +import { useMemo, useState } from "react";
  import { useSearchParams } from "next/navigation";
@@ -15,7 +15,7 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..e1ff29633b66eea9a579452df8d99bb3
  import { TopListCard } from "./components/TopListCard";
  import { useApiKeyUsageLimits } from "./useApiKeyUsageLimits";
 +import { useLiveCostRequest } from "./useLiveCostRequest";
- 
+
  interface UsageAnalyticsSummary {
    totalCost: number;
 @@ -368,15 +369,29 @@ export default function CostOverviewTab() {
@@ -60,7 +60,7 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..e1ff29633b66eea9a579452df8d99bb3
 @@ -390,52 +405,6 @@ export default function CostOverviewTab() {
      save: saveApiKeyUsageLimits,
    } = useApiKeyUsageLimits(selectedApiKeyId);
- 
+
 -  useEffect(() => {
 -    let active = true;
 -
@@ -114,9 +114,9 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..e1ff29633b66eea9a579452df8d99bb3
      return (
        <Card className="p-6">
          <EmptyState icon="payments" title={t("overviewTitle")} description={error} />
-+        <button type="button" onClick={refresh} className="mt-3 text-sm text-primary">
++        <Button variant="ghost" size="sm" onClick={refresh} className="mt-3">
 +          {tc("refresh")}
-+        </button>
++        </Button>
        </Card>
      );
    }
@@ -124,16 +124,16 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..e1ff29633b66eea9a579452df8d99bb3
          description={t("overviewDescription")}
          actions={
            <div className="flex flex-wrap items-center gap-3">
-+            <button
-+              type="button"
++            <Button
++              variant="outline"
++              size="sm"
++              icon="refresh"
 +              onClick={refresh}
 +              disabled={refreshing}
-+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-text-muted hover:text-text-main rounded-lg border border-border/30 disabled:opacity-50"
 +              aria-label={tc("refresh")}
 +            >
-+              <span className="material-symbols-outlined text-sm">refresh</span>
 +              {tc("refresh")}
-+            </button>
++            </Button>
              {summary.streak > 0 && (
                <Badge variant="warning" icon={<Icon name="local_fire_department" size={14} />}>
                  <span className="font-semibold">{summary.streak}</span>
@@ -170,10 +170,10 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..e1ff29633b66eea9a579452df8d99bb3
 +          )}
 +        </div>
 +        {error && (
-+          <p role="alert" className="mt-3 text-sm text-red-400">
++          <p role="alert" className="mt-3 text-sm text-error">
 +            {error}
 +          </p>
 +        )}
- 
+
        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
          <MetricCard

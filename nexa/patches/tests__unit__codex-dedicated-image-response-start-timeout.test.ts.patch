@@ -1,0 +1,34 @@
+diff --git a/tests/unit/codex-dedicated-image-response-start-timeout.test.ts b/tests/unit/codex-dedicated-image-response-start-timeout.test.ts
+index bc8dbdbc20b51d71456b75f06b190584e7fa3c57..d9cda887fd529a2f7c74bcbcbfee7048daf44846 100644
+--- a/tests/unit/codex-dedicated-image-response-start-timeout.test.ts
++++ b/tests/unit/codex-dedicated-image-response-start-timeout.test.ts
+@@ -227,5 +227,5 @@ test("Codex paid image POST is submitted once through an edge relay", async () =
+   await withTimeoutOverrides(async () => {
+     const relay = { type: "vercel", host: "relay.test", relayAuth: "test-only" };
+-    const submissionsFor = async (url: string): Promise<number> => {
++    const submissionsFor = async (url: string, error = connectionReset()): Promise<number> => {
+       let submissions = 0;
+       await assert.rejects(
+@@ -237,5 +237,5 @@ test("Codex paid image POST is submitted once through an edge relay", async () =
+               undiciFetch: async () => {
+                 submissions++;
+-                throw connectionReset();
++                throw error;
+               },
+             }
+@@ -248,9 +248,10 @@ test("Codex paid image POST is submitted once through an edge relay", async () =
+     assert.equal(await submissionsFor(CODEX_GENERATION), 1);
+     assert.equal(await submissionsFor(CODEX_EDITS), 1);
+-    assert.equal(
+-      await submissionsFor("https://chatgpt.com/backend-api/codex/responses"),
+-      2,
+-      "other relay POSTs keep the fresh-socket retry"
+-    );
++    const responses = "https://chatgpt.com/backend-api/codex/responses";
++    assert.equal(await submissionsFor(responses), 1, "an ambiguous failure may follow acceptance");
++    const refused = Object.assign(new TypeError("fetch failed"), { code: "ECONNREFUSED" });
++    assert.equal(await submissionsFor(responses, refused), 2, "a refused connection permits retry");
++    assert.equal(await submissionsFor(CODEX_GENERATION, refused), 1);
++    assert.equal(await submissionsFor(CODEX_EDITS, refused), 1);
+   });
+ });

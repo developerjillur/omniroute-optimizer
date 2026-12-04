@@ -1,0 +1,36 @@
+diff --git a/tests/unit/streaming-pii-optout-gate.test.ts b/tests/unit/streaming-pii-optout-gate.test.ts
+index 01a7e8968be18ddfa32a839a6d06311b54c3bef3..0df1a19773f18a62055fa2c4de2f4594b0e532aa 100644
+--- a/tests/unit/streaming-pii-optout-gate.test.ts
++++ b/tests/unit/streaming-pii-optout-gate.test.ts
+@@ -24,13 +24,14 @@ test("underscored name resolves to the same opt-out", async () => {
+   const { resolveDisabledGuardrails } = await import("../../src/lib/guardrails/registry.ts");
+   const gate = await resolvePiiGate({
+     resolveDisabledGuardrails,
++    apiKeyInfo: { allowClientGuardrailOverride: true },
+     body: { disabledGuardrails: ["pii_masker"] },
+   });
+   assert.deepEqual(gate.piiDisabledGuardrails, ["pii-masker"]);
+   assert.equal(isPiiTransformEnabled(gate), false);
+ });
+
+-test("each request channel carrying the opt-out disables the transform", async () => {
++test("key policy and authorised request channels disable the transform", async () => {
+   const { resolvePiiGate, isPiiTransformEnabled } =
+     await import("../../src/lib/streamingPiiTransform.ts");
+   const { resolveDisabledGuardrails } = await import("../../src/lib/guardrails/registry.ts");
+@@ -42,11 +43,12 @@ test("each request channel carrying the opt-out disables the transform", async (
+     { apiKeyInfo: { disabledGuardrails: ["pii-masker"] } },
+   ];
+   for (const channel of channels) {
++    const defaultGate = await resolvePiiGate({ resolveDisabledGuardrails, ...channel });
++    assert.equal(isPiiTransformEnabled(defaultGate), !channel.apiKeyInfo, JSON.stringify(channel));
+     const gate = await resolvePiiGate({
+       resolveDisabledGuardrails,
+-      apiKeyInfo: channel.apiKeyInfo,
+-      body: channel.body,
+-      headers: channel.headers,
++      ...channel,
++      apiKeyInfo: { ...channel.apiKeyInfo, allowClientGuardrailOverride: true },
+     });
+     assert.equal(isPiiTransformEnabled(gate), false, JSON.stringify(channel));
+   }

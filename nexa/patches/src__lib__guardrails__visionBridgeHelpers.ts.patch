@@ -1,0 +1,41 @@
+diff --git a/src/lib/guardrails/visionBridgeHelpers.ts b/src/lib/guardrails/visionBridgeHelpers.ts
+index eb2e41980cd08a7f862e78c5c4d5b5f855950c3f..565908d9947a15d6cd99e6948c3876f540b6d79f 100644
+--- a/src/lib/guardrails/visionBridgeHelpers.ts
++++ b/src/lib/guardrails/visionBridgeHelpers.ts
+@@ -2,6 +2,7 @@
+  * Vision Bridge helper functions for image processing.
+  */
+ import { detectMediaParts, type MediaPart } from "@omniroute/open-sse/utils/mediaParts";
++import { SELF_HOP_HEADER, ownListenerSelfHopToken } from "@omniroute/open-sse/utils/selfHop.ts";
+ import { normalizeDataUri } from "@omniroute/open-sse/utils/imageNormalize";
+ import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
+ import { getRuntimePorts } from "@/lib/runtime/ports";
+@@ -806,8 +807,9 @@ async function callVisionModelSingle(
+       // localhost server set as VISION_BRIDGE_BASE_URL — gets only the provider key and
+       // never an OmniRoute credential; with no provider key the header is omitted.
+       // A bare-id call to our own listener keeps an operator VISION_BRIDGE_API_KEY.
++      const ownListener = isOwnOmniRouteBaseUrl(baseUrl);
+       const selfLoopBearer =
+-        isOwnOmniRouteBaseUrl(baseUrl) && (useFullModelId || !resolvedApiKey)
++        ownListener && (useFullModelId || !resolvedApiKey)
+           ? resolveSelfLoopBearer()
+           : null;
+       const bearer = selfLoopBearer ?? resolvedApiKey;
+@@ -822,7 +824,8 @@ async function callVisionModelSingle(
+       };
+       if (bearer) headers.Authorization = `Bearer ${bearer}`;
+       // Any call into our own listener carries the recursion guard, including a bare-id one.
+-      if (useFullModelId || selfLoopBearer) {
++      if (ownListener) {
++        headers[SELF_HOP_HEADER] = ownListenerSelfHopToken();
+         headers["x-omniroute-disabled-guardrails"] = routeThroughOmniRoute
+           ? "vision-bridge,video-bridge"
+           : "vision-bridge";
+@@ -846,6 +849,7 @@ async function callVisionModelSingle(
+
+       response = await fetchImpl(`${baseUrl}/chat/completions`, {
+         method: "POST",
++        ...(ownListener ? { redirect: "error" as const } : {}),
+         signal,
+         headers,
+         body: JSON.stringify({

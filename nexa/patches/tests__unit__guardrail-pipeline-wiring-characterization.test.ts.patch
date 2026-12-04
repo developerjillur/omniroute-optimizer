@@ -1,0 +1,22 @@
+diff --git a/tests/unit/guardrail-pipeline-wiring-characterization.test.ts b/tests/unit/guardrail-pipeline-wiring-characterization.test.ts
+index 159d60089296a75adeaa6fc727ffb5888e175e81..9d38f5dbe14a7bdf1b7faafbea0ea8edca2f980a 100644
+--- a/tests/unit/guardrail-pipeline-wiring-characterization.test.ts
++++ b/tests/unit/guardrail-pipeline-wiring-characterization.test.ts
+@@ -193,9 +193,5 @@ test("proxyFetch stamps the self-hop header before any dispatch decision", () =>
+ });
+
+-test("characterization: the vision-bridge describe call uses undici fetch, bypassing the self-hop stamp", () => {
+-  // VisionBridgeGuardrail injects `undiciFetch` as fetchImpl, so the describe self-call never
+-  // passes through proxyFetch.patchedFetchUnrecorded and carries no x-omniroute-self-hop
+-  // header; admission instead relies on x-omniroute-admission-bypass + the self-loop bearer
+-  // (pinned behaviorally in guardrail-pipeline-characterization.test.ts).
++test("the vision describe call stamps its own loopback request when using undici directly", () => {
+   const bridge = read("src/lib/guardrails/visionBridge.ts");
+   assert.match(bridge, /import \{ fetch as undiciFetch \} from "undici";/);
+@@ -206,5 +202,5 @@ test("characterization: the vision-bridge describe call uses undici fetch, bypas
+   );
+   const helpers = read("src/lib/guardrails/visionBridgeHelpers.ts");
+-  assert.doesNotMatch(helpers, /self-hop|selfHop/);
++  assert.match(helpers, /if \(ownListener\) \{\s*headers\[SELF_HOP_HEADER\] = ownListenerSelfHopToken\(\)/);
+   assert.match(helpers, /headers\["x-omniroute-disabled-guardrails"\] = routeThroughOmniRoute/);
+ });

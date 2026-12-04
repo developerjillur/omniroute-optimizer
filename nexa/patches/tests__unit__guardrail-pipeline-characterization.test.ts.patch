@@ -1,0 +1,206 @@
+diff --git a/tests/unit/guardrail-pipeline-characterization.test.ts b/tests/unit/guardrail-pipeline-characterization.test.ts
+index b6f6f815a34896adf5deb6cdc84d3402ff5010e4..0a069e8770070e72676f2af748027e6864f6abd6 100644
+--- a/tests/unit/guardrail-pipeline-characterization.test.ts
++++ b/tests/unit/guardrail-pipeline-characterization.test.ts
+@@ -19,6 +19,8 @@
+ import test from "node:test";
+ import assert from "node:assert/strict";
+ import fs from "node:fs";
++import { createServer } from "node:http";
++import { once } from "node:events";
+ import os from "node:os";
+ import path from "node:path";
+
+@@ -116,6 +118,7 @@ function threeRecorderRegistry() {
+
+ // ─── 1. Disable channels ─────────────────────────────────────────────────────
+
++const optedInKey = { allowClientGuardrailOverride: true };
+ const CHANNELS: Array<[string, Parameters<typeof resolveDisabledGuardrails>[0]]> = [
+   ["apiKeyInfo.disabledGuardrails", { apiKeyInfo: { disabledGuardrails: ["pii-masker"] } }],
+   ["body.disabledGuardrails", { body: { disabledGuardrails: ["pii-masker"] } }],
+@@ -135,7 +138,8 @@ const CHANNELS: Array<[string, Parameters<typeof resolveDisabledGuardrails>[0]]>
+
+ for (const [label, input] of CHANNELS) {
+   test(`disable channel alone: ${label} disables exactly that guardrail (pre and post)`, async () => {
+-    const disabled = resolveDisabledGuardrails(input);
++    const disabled = resolveDisabledGuardrails({ apiKeyInfo: optedInKey, ...input });
++    if (!input.apiKeyInfo) assert.deepEqual(resolveDisabledGuardrails(input), []);
+     assert.deepEqual(disabled, ["pii-masker"]);
+
+     const { registry, calls } = threeRecorderRegistry();
+@@ -169,7 +173,7 @@ for (const [label, input] of CHANNELS) {
+ test("disable channels union in fixed order apiKey → body → metadata → header, first occurrence wins", () => {
+   assert.deepEqual(
+     resolveDisabledGuardrails({
+-      apiKeyInfo: { disabledGuardrails: "C, a" },
++      apiKeyInfo: { ...optedInKey, disabledGuardrails: "C, a" },
+       body: {
+         disabledGuardrails: ["b", "A"],
+         metadata: { disabledGuardrails: ["d", "c"] },
+@@ -183,6 +187,7 @@ test("disable channels union in fixed order apiKey → body → metadata → hea
+ test("names are normalized (trim, lowercase, `_`/whitespace → `-`) and empty entries dropped", () => {
+   assert.deepEqual(
+     resolveDisabledGuardrails({
++      apiKeyInfo: optedInKey,
+       body: { disabledGuardrails: " PII_Masker ,, Prompt Injection ,vision__bridge" },
+     }),
+     ["pii-masker", "prompt-injection", "vision-bridge"]
+@@ -190,7 +195,7 @@ test("names are normalized (trim, lowercase, `_`/whitespace → `-`) and empty e
+   // Non-string array entries are ignored; non-string/non-array values yield nothing.
+   assert.deepEqual(
+     resolveDisabledGuardrails({
+-      apiKeyInfo: { disabledGuardrails: 42 },
++      apiKeyInfo: { ...optedInKey, disabledGuardrails: 42 },
+       body: { disabledGuardrails: ["pii-masker", 7, null, { name: "x" }] },
+     }),
+     ["pii-masker"]
+@@ -199,12 +204,12 @@ test("names are normalized (trim, lowercase, `_`/whitespace → `-`) and empty e
+
+ test("header lookup: Headers objects and case-insensitive plain records both work", () => {
+   assert.deepEqual(
+-    resolveDisabledGuardrails({ headers: { "X-Disabled-Guardrails": "pii-masker" } }),
++    resolveDisabledGuardrails({ apiKeyInfo: optedInKey, headers: { "X-Disabled-Guardrails": "pii-masker" } }),
+     ["pii-masker"]
+   );
+   // A non-string record value (e.g. a multi-value array) is ignored.
+   assert.deepEqual(
+-    resolveDisabledGuardrails({ headers: { "x-disabled-guardrails": ["pii-masker"] } }),
++    resolveDisabledGuardrails({ apiKeyInfo: optedInKey, headers: { "x-disabled-guardrails": ["pii-masker"] } }),
+     []
+   );
+ });
+@@ -213,6 +218,7 @@ test("disable headers are merged rather than dropping the legacy channel (#16412
+   // Both header channels participate in the same normalized, deduplicated union.
+   assert.deepEqual(
+     resolveDisabledGuardrails({
++      apiKeyInfo: optedInKey,
+       headers: new Headers({
+         "x-omniroute-disabled-guardrails": "vision-bridge",
+         "x-disabled-guardrails": "pii-masker",
+@@ -223,6 +229,7 @@ test("disable headers are merged rather than dropping the legacy channel (#16412
+   // An empty modern header contributes nothing; the legacy header still applies.
+   assert.deepEqual(
+     resolveDisabledGuardrails({
++      apiKeyInfo: optedInKey,
+       headers: { "x-omniroute-disabled-guardrails": "", "x-disabled-guardrails": "pii-masker" },
+     }),
+     ["pii-masker"]
+@@ -230,14 +237,14 @@ test("disable headers are merged rather than dropping the legacy channel (#16412
+ });
+
+ test("metadata channel requires an object; a string metadata is ignored", () => {
+-  assert.deepEqual(resolveDisabledGuardrails({ body: { metadata: "pii-masker" } }), []);
+-  assert.deepEqual(resolveDisabledGuardrails({ body: "not-an-object" }), []);
++  assert.deepEqual(resolveDisabledGuardrails({ apiKeyInfo: optedInKey, body: { metadata: "pii-masker" } }), []);
++  assert.deepEqual(resolveDisabledGuardrails({ apiKeyInfo: optedInKey, body: "not-an-object" }), []);
+   assert.deepEqual(resolveDisabledGuardrails({ apiKeyInfo: null, body: null, headers: null }), []);
+ });
+
+ test("post-call context: all channels flow through buildPostCallGuardrailContext; stream is false", () => {
+   const ctx = buildPostCallGuardrailContext({
+-    apiKeyInfo: { id: "key-1", disabledGuardrails: ["a"] },
++    apiKeyInfo: { ...optedInKey, id: "key-1", disabledGuardrails: ["a"] },
+     body: { disabledGuardrails: "b", metadata: { disabledGuardrails: ["c"] } },
+     clientRawRequest: {
+       headers: { "x-omniroute-disabled-guardrails": "d" },
+@@ -467,7 +474,7 @@ test("stampOwnListenerSelfHop stamps only requests to this process's own listene
+   assert.equal(new Headers(presetOpts.headers).get("x-omniroute-self-hop"), "preset");
+ });
+
+-test("vision-bridge describe self-loop: recursion-guard headers sent, no self-hop header", async () => {
++test("vision describe self-loop skips only its media bridges on a verified process hop", async () => {
+   await createProviderConnection({
+     provider: "openai",
+     authType: "apikey",
+@@ -477,6 +484,7 @@ test("vision-bridge describe self-loop: recursion-guard headers sent, no self-ho
+   let capturedUrl = "";
+   let headers: Record<string, string> = {};
+   const fetchImpl: typeof fetch = async (input, init) => {
++    assert.equal(init?.redirect, "error");
+     capturedUrl = String(input);
+     headers = (init?.headers ?? {}) as Record<string, string>;
+     return Response.json({ choices: [{ message: { content: "A green square" } }] });
+@@ -495,18 +503,18 @@ test("vision-bridge describe self-loop: recursion-guard headers sent, no self-ho
+   assert.equal(headers["x-omniroute-compression"], "off");
+   assert.equal(headers["x-omniroute-admission-bypass"], "internal");
+   assert.equal(headers.Authorization, `Bearer ${resolveSelfLoopBearer()}`);
+-  // characterization: the describe call is built WITHOUT x-omniroute-self-hop. Production
+-  // injects undici fetch (visionBridge.ts) which bypasses proxyFetch's stamp, so admission
+-  // relies on x-omniroute-admission-bypass + the self-loop bearer instead.
+-  assert.equal(
+-    Object.keys(headers).some((h) => h.toLowerCase() === "x-omniroute-self-hop"),
+-    false
+-  );
+-
+-  // The receiving chat route resolves the recursion-guard header into a disable list that
+-  // makes the nested pre-call pass skip both bridges.
+-  const disabled = resolveDisabledGuardrails({ headers });
++  assert.ok(selfHop.isOwnListenerSelfHop(headers[selfHop.SELF_HOP_HEADER]));
++  // Only the two media transforms are recursive here. Other skip lists still require
++  // an opted-in key, even when the request originates in this process.
++  const body = { disabledGuardrails: ["pii-masker"] };
++  const disabled = resolveDisabledGuardrails({ headers, body });
+   assert.deepEqual(disabled, ["vision-bridge", "video-bridge"]);
++  assert.deepEqual(resolveDisabledGuardrails({
++    headers: { ...headers, [selfHop.SELF_HOP_HEADER]: "untrusted" }, body,
++  }), []);
++  assert.deepEqual(resolveDisabledGuardrails({
++    headers: { ...headers, "x-omniroute-disabled-guardrails": "pii-masker" }, body,
++  }), []);
+   const calls: string[] = [];
+   const registry = new GuardrailRegistry();
+   registry.register(new Recorder("vision-bridge", calls, 5));
+@@ -515,3 +523,52 @@ test("vision-bridge describe self-loop: recursion-guard headers sent, no self-ho
+   await registry.runPreCallHooks({}, { log: silentLog, disabledGuardrails: disabled });
+   assert.deepEqual(calls, ["pre:pii-masker"]);
+ });
++
++test("only the local describe listener receives the process proof and recursion guard", async (t) => {
++  const received: Array<{ processHop: boolean; disabled: string[]; hasDisableHeader: boolean }> = [];
++  const server = createServer((req, res) => {
++    req.resume();
++    const token = req.headers[selfHop.SELF_HOP_HEADER];
++    received.push({
++      processHop: typeof token === "string" && selfHop.isOwnListenerSelfHop(token),
++      disabled: resolveDisabledGuardrails({ headers: req.headers }),
++      hasDisableHeader: "x-omniroute-disabled-guardrails" in req.headers,
++    });
++    res.writeHead(200, { "content-type": "application/json" });
++    res.end(JSON.stringify({ choices: [{ message: { content: "blue" } }] }));
++  });
++  const originalPort = process.env.OMNIROUTE_PORT;
++  const originalBase = process.env.VISION_BRIDGE_BASE_URL;
++  t.after(async () => {
++    if (originalPort === undefined) delete process.env.OMNIROUTE_PORT;
++    else process.env.OMNIROUTE_PORT = originalPort;
++    if (originalBase === undefined) delete process.env.VISION_BRIDGE_BASE_URL;
++    else process.env.VISION_BRIDGE_BASE_URL = originalBase;
++    await new Promise<void>((resolve) => server.close(() => resolve()));
++  });
++  server.listen(0, "127.0.0.1");
++  await once(server, "listening");
++  const address = server.address();
++  assert.ok(address && typeof address === "object");
++  const port = String(address.port);
++
++  const describe = (routeThroughOmniRoute: boolean) => callVisionModel(
++    "data:image/png;base64,iVBORw0KGgo=",
++    { model: "openai/gpt-4o-mini", prompt: "color?", timeoutMs: 5000, maxImages: 1, routeThroughOmniRoute },
++    "fixture-key",
++    { maxFallbackAttempts: 1 },
++    { hasUsableCredentials: async () => true },
++  );
++  // Both calls reach the same disposable fixture. The second treats it as a provider
++  // on another port and must not attach OmniRoute-internal forwarding credentials.
++  process.env.OMNIROUTE_PORT = port;
++  assert.equal(await describe(true), "blue");
++  if (originalPort === undefined) delete process.env.OMNIROUTE_PORT;
++  else process.env.OMNIROUTE_PORT = originalPort;
++  process.env.VISION_BRIDGE_BASE_URL = `http://127.0.0.1:${port}/v1`;
++  assert.equal(await describe(false), "blue");
++  assert.deepEqual(received, [
++    { processHop: true, disabled: ["vision-bridge", "video-bridge"], hasDisableHeader: true },
++    { processHop: false, disabled: [], hasDisableHeader: false },
++  ]);
++});

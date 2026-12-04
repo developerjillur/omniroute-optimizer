@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1085,
-  "totalNexaBytes": 4042075,
+  "trackedNexaFiles": 1086,
+  "totalNexaBytes": 4043919,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 231582,
-      "sha256": "a5db1884ca9d4495bbb1d3fa9fc3962804c25374ff71a7c130bc1b08d68abeaf",
-      "gitBlobSha": "d6ec54b510f2589e257f4035e8972609c01366ad"
+      "bytes": 231859,
+      "sha256": "99d19898f18a9cd37af0dd3224b9e151e3db6a0e0d307146015a6a042e2fb372",
+      "gitBlobSha": "8d6d10691c2fd962894b996756dafff1486474c6"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -1840,9 +1840,9 @@
     {
       "path": "nexa/new/tests/unit/dashboard-live-model-release.test.ts",
       "mode": "100644",
-      "bytes": 3985,
-      "sha256": "31de6c69100380196f7086608b2116df7aed13acf053166be481a6678349a107",
-      "gitBlobSha": "18e7f0fc55b1668108689344f67c6ecb6fe8d0f0"
+      "bytes": 4329,
+      "sha256": "2bb216cbfe3727288365916c0a20bde7715915ce49df97acaf10fdb568b52586",
+      "gitBlobSha": "c11aeb7987bbe2c6e78853de1fa406a61741c783"
     },
     {
       "path": "nexa/new/tests/unit/db/cache-ttl-analytics-route.test.ts",
@@ -6862,6 +6862,13 @@
       "bytes": 1358,
       "sha256": "206380c46364fece7b81e51aa576be32a81e8caa4ba7be25942a7424ef47f60c",
       "gitBlobSha": "b2ce7863185f1b925c765e437427366d6d4f53de"
+    },
+    {
+      "path": "nexa/patches/tests__unit__nvidia-cli-diagnostics-12849.test.ts.patch",
+      "mode": "100644",
+      "bytes": 1223,
+      "sha256": "f502557bb27923253eed2ed72c2a2ae5d2dac1e83f82c9adc79375ca8a6e78db",
+      "gitBlobSha": "380c90a26f3c32927f4d6f95cad4f34e14dfa6fb"
     },
     {
       "path": "nexa/patches/tests__unit__provider-assets-generic-fallback.test.mjs.patch",

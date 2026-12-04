@@ -1,0 +1,21 @@
+diff --git a/tests/unit/nvidia-cli-diagnostics-12849.test.ts b/tests/unit/nvidia-cli-diagnostics-12849.test.ts
+index 4e5bd1b9ccde3befe18a170f0c8d3f3bfb730b40..b8d83aed0c1222f145f5953d5251286be863336c 100644
+--- a/tests/unit/nvidia-cli-diagnostics-12849.test.ts
++++ b/tests/unit/nvidia-cli-diagnostics-12849.test.ts
+@@ -56,7 +56,7 @@ function mockServer(
+     const path = new URL(String(url)).pathname;
+     requests.push({ path, method: init?.method || "GET" });
+     if (options.online === false) throw new Error("offline");
+-    if (path === "/api/health") return Response.json({ status: "ok" });
++    if (path === "/api/health/ping") return Response.json({ status: "ok" });
+     if (path === `/api/providers/${connection.id}/test`) {
+       const status = options.testStatus || 200;
+       return Response.json({
+@@ -97,6 +97,7 @@ const nvidia = {
+ test("single NVIDIA test delegates to the online server like test-all", async () => {
+   mockServer();
+   assert.equal(await runTestCommand("nvidia", { json: true }), 0);
++  assert.deepEqual(requests[0], { path: "/api/health/ping", method: "GET" });
+   assert.ok(
+     requests.some((r) => r.path === `/api/providers/${connection.id}/test` && r.method === "POST")
+   );

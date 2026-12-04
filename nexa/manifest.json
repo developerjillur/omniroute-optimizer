@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 880,
-    "patches": 671,
+    "total": 881,
+    "patches": 672,
     "new": 203,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 742,
+    "needsReview": 743,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -5114,6 +5114,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/models-catalog-visibility.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__nvidia-cli-diagnostics-12849.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/nvidia-cli-diagnostics-12849.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

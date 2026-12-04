@@ -1,18 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createProviderConnection, updateProviderConnection } from "../../src/lib/db/providers.ts";
-import {
-  replaceSyncedAvailableModelsForConnection,
-  setModelAlias,
-} from "../../src/lib/db/models.ts";
-import { mergeModelCompatOverride } from "../../src/lib/db/models/compat.ts";
-import { handleGetModels } from "../../src/app/api/models/route.ts";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const fixtureDir = mkdtempSync(join(tmpdir(), "omniroute-model-release-"));
+process.env.DATA_DIR = fixtureDir;
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { createProviderConnection, updateProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { replaceSyncedAvailableModelsForConnection, setModelAlias } = await import("../../src/lib/db/models.ts");
+const { mergeModelCompatOverride } = await import("../../src/lib/db/models/compat.ts");
+const { handleGetModels } = await import("../../src/app/api/models/route.ts");
+
+test.after(() => {
+  resetDbInstance();
+  rmSync(fixtureDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
 
 test("dashboard lists newly synced releases and preserves exclusions, hidden rows and aliases", async () => {
-  assert.ok(
-    process.env.DATA_DIR?.includes("model-release"),
-    "must use the isolated model-release fixture"
-  );
   // An unrelated account without a synced inventory cannot admit another
   // account's explicitly excluded discovered model.
   const unrelated = await createProviderConnection({

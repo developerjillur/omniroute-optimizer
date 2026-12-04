@@ -1,0 +1,13 @@
+diff --git a/src/app/api/oauth/kiro/auto-import/route.ts b/src/app/api/oauth/kiro/auto-import/route.ts
+index 2b3ead4fd891ed4440fd2897005e9451303c3a2e..bda1416674f24e7470df8cb01218101d7e5fca2a 100755
+--- a/src/app/api/oauth/kiro/auto-import/route.ts
++++ b/src/app/api/oauth/kiro/auto-import/route.ts
+@@ -459,7 +459,7 @@ export function findKiroConnectionByProfileArn(
+
+ // ── Save to OmniRoute DB ──────────────────────────────────────────────────────
+
+-type SaveAndRespondResult = Awaited<ReturnType<typeof tryKiroCliSqlite>> & {
++type SaveAndRespondResult = Omit<Awaited<ReturnType<typeof tryKiroCliSqlite>>, "authMethod"> & {
+   // Fields added by tryAwsSsoCache for IDC tokens (#2059)
+   authMethod?: string | null;
+   // Fields added by tryAwsSsoCache for External IdP (organization) tokens

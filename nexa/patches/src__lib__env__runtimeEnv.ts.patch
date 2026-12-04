@@ -1,0 +1,11 @@
+diff --git a/src/lib/env/runtimeEnv.ts b/src/lib/env/runtimeEnv.ts
+index 797cc98ec6f69953e2433e57eb2be467c4b6cf47..a513838e0fb8c4616bdd1c3df509676c6b95b2c5 100644
+--- a/src/lib/env/runtimeEnv.ts
++++ b/src/lib/env/runtimeEnv.ts
+@@ -83,5 +83,5 @@ export const webRuntimeEnvSchema = z.object({
+ export type WebRuntimeEnv = z.infer<typeof webRuntimeEnvSchema>;
+
+-function formatZodPath(path: Array<string | number>): string {
++function formatZodPath(path: readonly PropertyKey[]): string {
+   return path.length > 0 ? String(path[0]) : "env";
+ }

@@ -1,0 +1,40 @@
+diff --git a/src/lib/proxyHealth/scheduler.ts b/src/lib/proxyHealth/scheduler.ts
+index 7eaf39295dc17cc37dcf8c320613526e15db88ab..a7720426ce9377c1c30d67ae7f96321d71cfd798 100644
+--- a/src/lib/proxyHealth/scheduler.ts
++++ b/src/lib/proxyHealth/scheduler.ts
+@@ -180,9 +180,9 @@ interface CollectedProbe {
+ }
+
+ /** Phase 1 of the sweep: probe every proxy in batches, decide nothing yet. */
+-async function collectProbeResults(
+-  proxies: Array<{ id: string }>,
+-  probe: (proxy: { id: string }) => Promise<CollectedProbe>
++async function collectProbeResults<T extends { id: string }>(
++  proxies: T[],
++  probe: (proxy: T) => Promise<CollectedProbe>
+ ): Promise<CollectedProbe[]> {
+   const collected: CollectedProbe[] = [];
+   for (let i = 0; i < proxies.length; i += CONCURRENCY) {
+@@ -198,10 +198,10 @@ async function collectProbeResults(
+   return collected;
+ }
+
+-async function probeBatchMember(
+-  proxy: { id: string },
++async function probeBatchMember<T extends { id: string }>(
++  proxy: T,
+   indexInBatch: number,
+-  probe: (proxy: { id: string }) => Promise<CollectedProbe>
++  probe: (proxy: T) => Promise<CollectedProbe>
+ ): Promise<CollectedProbe> {
+   // Spread the departures: without this the whole batch leaves at the same tick and a
+   // shared egress IP hits the target with CONCURRENCY simultaneous requests.
+@@ -297,7 +297,7 @@ export async function __decideOneResultForTesting(
+
+ async function decideOneResult(
+   raw: CollectedProbe,
+-  final: CollectedProbe,
++  final: Pick<CollectedProbe, "outcome" | "status" | "target">,
+   wasPromoted: boolean,
+   ctx: {
+     failureMap: Map<string, number>;

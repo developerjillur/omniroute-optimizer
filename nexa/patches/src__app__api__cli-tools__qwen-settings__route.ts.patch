@@ -1,0 +1,11 @@
+diff --git a/src/app/api/cli-tools/qwen-settings/route.ts b/src/app/api/cli-tools/qwen-settings/route.ts
+index da8240b8f9374d067dd1405e3849e8bf17f6ad94..63e5d1c55d2e5792c46b00597645a24f8b506d47 100644
+--- a/src/app/api/cli-tools/qwen-settings/route.ts
++++ b/src/app/api/cli-tools/qwen-settings/route.ts
+@@ -137,5 +137,5 @@ export async function POST(request: Request): Promise<Response> {
+     if (keyId) {
+       const keyRecord = await getApiKeyById(keyId);
+-      if (keyRecord?.key) apiKey = keyRecord.key;
++      if (typeof keyRecord?.key === "string" && keyRecord.key) apiKey = keyRecord.key;
+     }
+     if (!apiKey) apiKey = "sk_omniroute";

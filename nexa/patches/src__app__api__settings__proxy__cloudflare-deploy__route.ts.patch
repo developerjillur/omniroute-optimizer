@@ -1,0 +1,13 @@
+diff --git a/src/app/api/settings/proxy/cloudflare-deploy/route.ts b/src/app/api/settings/proxy/cloudflare-deploy/route.ts
+index e4eef2081adb54c6eda9fc5c2e30a58ed0793e87..e3d706fb4cabadf89945a228fa8830906d62b9e2 100644
+--- a/src/app/api/settings/proxy/cloudflare-deploy/route.ts
++++ b/src/app/api/settings/proxy/cloudflare-deploy/route.ts
+@@ -85,7 +85,7 @@ export async function POST(request: Request) {
+     const uploadRes = await fetch(workerScriptUrl, {
+       method: "PUT",
+       headers: { Authorization: `Bearer ${apiToken}`, ...uploadHeaders },
+-      body: uploadBody,
++      body: Uint8Array.from(uploadBody),
+     });
+
+     if (!uploadRes.ok) {

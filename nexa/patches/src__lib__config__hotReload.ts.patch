@@ -1,0 +1,14 @@
+diff --git a/src/lib/config/hotReload.ts b/src/lib/config/hotReload.ts
+index 4b50859fd8e18c3aeb7dd1c1aad9d8c9afe7b188..6404d9cd06f2ac927deb399625b860af7170cb77 100644
+--- a/src/lib/config/hotReload.ts
++++ b/src/lib/config/hotReload.ts
+@@ -78,8 +78,7 @@ function watchSqliteFile(pollEnabled: boolean) {
+   if (!SQLITE_FILE) return;
+   try {
+     sqliteWatcher = fs.watch(path.dirname(SQLITE_FILE), (_eventType, filename) => {
+-      const normalizedFilename = typeof filename === "string" ? filename : filename?.toString();
+-      if (isRelevantSqliteChange(normalizedFilename || null)) {
++      if (isRelevantSqliteChange(filename || null)) {
+         queueHotReloadCheck("hot-reload:fs-watch");
+       }
+     });

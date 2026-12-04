@@ -1,0 +1,12 @@
+diff --git a/scripts/perf/routing-events-bench.ts b/scripts/perf/routing-events-bench.ts
+index bf89c4a3fc77a1bf5b0d481142880252cc34bea0..92531283bb7c0b0a905bd4420cde23013a9ca827 100644
+--- a/scripts/perf/routing-events-bench.ts
++++ b/scripts/perf/routing-events-bench.ts
+@@ -44,6 +44,7 @@ const N = Number(process.argv[2] === "--events" ? (process.argv[3] ?? 100_000) :
+
+ function makeEvent(i: number): RoutingEvent {
+   return {
++    apiKeyId: null,
+     requestId: `bench-${i}`,
+     provider: i % 2 === 0 ? "openai" : "anthropic",
+     model: "bench-model",

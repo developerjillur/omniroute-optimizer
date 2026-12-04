@@ -1,0 +1,81 @@
+diff --git a/src/app/api/providers/[id]/refresh-cursor/route.ts b/src/app/api/providers/[id]/refresh-cursor/route.ts
+index 4859d3e9a8b1e8a72853664c9e0b70f0d39950a8..0d8599dec03cfd7d3fb263a85dc8e3f19547e50e 100644
+--- a/src/app/api/providers/[id]/refresh-cursor/route.ts
++++ b/src/app/api/providers/[id]/refresh-cursor/route.ts
+@@ -1,5 +1,6 @@
+ import { NextResponse } from "next/server";
+ import { getCachedProviderConnectionById } from "@/lib/db/readCache";
++import { asRecord } from "@/lib/db/models/shared";
+ import { updateProviderConnection } from "@/lib/db/providers";
+ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+ import { tryIdeAuth } from "@/lib/cursor/tokenExtractor";
+@@ -27,14 +28,6 @@ function uncachedTryIdeAuth(): ReturnType<typeof tryIdeAuth> {
+   return tryIdeAuth({ timeoutMs: BACKGROUND_IDE_AUTH_TIMEOUT_MS });
+ }
+
+-interface CursorConnectionLike {
+-  id: string;
+-  provider?: string;
+-  accessToken?: string;
+-  expiresAt?: string | null;
+-  providerSpecificData?: Record<string, unknown> | null;
+-}
+-
+ const MANUAL_REFRESH_COOLDOWN_MS = 30_000;
+
+ /**
+@@ -75,8 +68,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
+   try {
+     const { id } = await params;
+
+-    const connection = (await getCachedProviderConnectionById(id)) as CursorConnectionLike | null;
+-    if (!connection) {
++    const connection = await getCachedProviderConnectionById(id);
++    if (!connection || typeof connection.id !== "string") {
+       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+     }
+
+@@ -87,10 +80,12 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
+       );
+     }
+
++    const connectionId = connection.id;
++    const providerSpecificData = asRecord(connection.providerSpecificData);
+     const now = Date.now();
+     evictExpiredManualRefreshAttempts(now);
+
+-    const lastAttempt = lastManualRefreshAttemptAt.get(connection.id) ?? 0;
++    const lastAttempt = lastManualRefreshAttemptAt.get(connectionId) ?? 0;
+     const elapsedMs = now - lastAttempt;
+     if (elapsedMs < MANUAL_REFRESH_COOLDOWN_MS) {
+       const retryAfterMs = MANUAL_REFRESH_COOLDOWN_MS - elapsedMs;
+@@ -107,13 +102,14 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
+     }
+     // Set immediately before invoking renewCursorConnection() — regardless of
+     // outcome — so rapid repeated clicks are throttled either way.
+-    lastManualRefreshAttemptAt.set(connection.id, now);
++    lastManualRefreshAttemptAt.set(connectionId, now);
+
+-    return await runCursorRenewalExclusive(connection.id, async () => {
++    return await runCursorRenewalExclusive(connectionId, async () => {
+       const result = await renewCursorConnection(
+         {
+-          accessToken: connection.accessToken ?? "",
+-          machineId: connection.providerSpecificData?.machineId as string | null | undefined,
++          accessToken: typeof connection.accessToken === "string" ? connection.accessToken : "",
++          machineId:
++            typeof providerSpecificData.machineId === "string" ? providerSpecificData.machineId : undefined,
+         },
+         { tryIdeAuth: uncachedTryIdeAuth }
+       );
+@@ -121,8 +117,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
+       switch (result.status) {
+         case "renewed": {
+           const nowIso = new Date().toISOString();
+-          const update = buildCursorRenewedUpdate(connection, result, nowIso);
+-          await updateProviderConnection(connection.id, update);
++          const update = buildCursorRenewedUpdate({ providerSpecificData }, result, nowIso);
++          await updateProviderConnection(connectionId, update);
+           return NextResponse.json({
+             success: true,
+             connectionId: connection.id,

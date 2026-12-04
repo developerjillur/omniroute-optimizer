@@ -1,0 +1,13 @@
+diff --git a/src/app/api/model-capability-overrides/route.ts b/src/app/api/model-capability-overrides/route.ts
+index 2b03ef8a3a30deec78160415ff36e7a04dc7b6b6..1c421b3b23b9b69da2b6591b436b4ffcd101fe1e 100644
+--- a/src/app/api/model-capability-overrides/route.ts
++++ b/src/app/api/model-capability-overrides/route.ts
+@@ -93,7 +93,7 @@ async function listPublicOverrides(
+
+ const reasoningEffortsValueSchema = z.string().transform((value, context) => {
+   const parsed = parseReasoningEffortsOverride(value);
+-  if (!parsed.ok) {
++  if (parsed.ok === false) {
+     context.addIssue({ code: "custom", message: parsed.error });
+     return z.NEVER;
+   }

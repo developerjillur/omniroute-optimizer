@@ -1,0 +1,12 @@
+diff --git a/src/lib/providers/codexConnectionDefaults.ts b/src/lib/providers/codexConnectionDefaults.ts
+index b03ea66a3603e008b93b7416d1534e09d8ab892e..0b170cc33fa5a96cb6f6a7f0f11fd8fd954c3be1 100644
+--- a/src/lib/providers/codexConnectionDefaults.ts
++++ b/src/lib/providers/codexConnectionDefaults.ts
+@@ -43,6 +43,7 @@ export async function migrateCodexConnectionDefaultsFromLegacySettings(): Promis
+   const updatedConnectionIds: string[] = [];
+
+   for (const connection of codexConnections) {
++    if (typeof connection.id !== "string" || !connection.id) continue;
+     const providerSpecificData = asRecord(connection.providerSpecificData);
+     const existingDefaults = getCodexRequestDefaults(providerSpecificData);
+     const nextDefaults: JsonRecord = { ...existingDefaults };

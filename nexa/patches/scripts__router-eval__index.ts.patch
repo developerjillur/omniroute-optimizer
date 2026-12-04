@@ -1,0 +1,26 @@
+diff --git a/scripts/router-eval/index.ts b/scripts/router-eval/index.ts
+index 6b0b7312e91141f524210ce31d29fc6c473e1c20..bc8d4b26e8e10e9261cf386a0faacb2b4014e116 100644
+--- a/scripts/router-eval/index.ts
++++ b/scripts/router-eval/index.ts
+@@ -1,4 +1,6 @@
+ #!/usr/bin/env node
+ import fs from "node:fs";
++import { text as readStreamText } from "node:stream/consumers";
++import { createRequire } from "node:module";
+ import path from "node:path";
+
+@@ -159,5 +161,5 @@ async function readJsonl(inputPath?: string): Promise<RouterObservation[]> {
+   let text: string;
+   if (!inputPath) {
+-    text = await new Response(process.stdin, { duplex: "half" }).text();
++    text = await readStreamText(process.stdin);
+   } else {
+     text = await fs.promises.readFile(path.resolve(inputPath), "utf8");
+@@ -325,5 +327,6 @@ function readUsageHistoryDb(
+ async function openSqliteDatabase(sqliteFile: string): Promise<SqliteDatabase> {
+   if ("Bun" in globalThis) {
+-    const sqlite = await import("bun:sqlite");
++    const sqlite: { Database: new (path: string, options: { readonly: boolean }) => SqliteDatabase } =
++      createRequire(import.meta.url)("bun:sqlite");
+     return new sqlite.Database(sqliteFile, { readonly: true });
+   }

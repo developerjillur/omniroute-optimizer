@@ -1,0 +1,16 @@
+diff --git a/src/app/api/tools/traffic-inspector/ws/route.ts b/src/app/api/tools/traffic-inspector/ws/route.ts
+index a9545e221fea7a437387345f912ebdfc34df9281..066695fdc73829bd92260ed0f65da3ce8c931409 100644
+--- a/src/app/api/tools/traffic-inspector/ws/route.ts
++++ b/src/app/api/tools/traffic-inspector/ws/route.ts
+@@ -85,9 +85,8 @@ export async function GET(request: Request): Promise<Response> {
+     });
+   }
+
+-  // @ts-expect-error — Next.js standalone server exposes the raw socket via
+-  // `request.socket` but the Request type does not declare it.
+-  const socket = (request as unknown as { socket?: import("node:net").Socket }).socket;
++  // The standalone server attaches the underlying socket for WebSocket upgrades.
++  const socket = (request as Request & { socket?: import("node:net").Socket }).socket;
+   if (!socket) {
+     return new Response(JSON.stringify(buildErrorBody(500, "WebSocket upgrade unavailable")), {
+       status: 500,

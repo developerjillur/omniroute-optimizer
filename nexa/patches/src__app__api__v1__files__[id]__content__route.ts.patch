@@ -1,0 +1,17 @@
+diff --git a/src/app/api/v1/files/[id]/content/route.ts b/src/app/api/v1/files/[id]/content/route.ts
+index 521aab5904427516840a3d9f202f592a035f9638..fe3ddf34bda998ed14da95560a3fb8b460521efe 100644
+--- a/src/app/api/v1/files/[id]/content/route.ts
++++ b/src/app/api/v1/files/[id]/content/route.ts
+@@ -71,7 +71,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id:
+   const sanitizedFilename = file.filename.replace(/[^\w.\-()\[\] ]/g, "_").slice(0, 255);
+   const encodedFilename = encodeURIComponent(file.filename);
+
+-  return new Response(content, {
++  const bytes =
++    content.buffer instanceof ArrayBuffer
++      ? new Uint8Array(content.buffer, content.byteOffset, content.byteLength)
++      : Uint8Array.from(content);
++  return new Response(bytes, {
+     headers: {
+       ...CORS_HEADERS,
+       "Content-Type": file.mimeType || "application/octet-stream",

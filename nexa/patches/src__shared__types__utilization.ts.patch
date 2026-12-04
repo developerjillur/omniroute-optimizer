@@ -1,0 +1,18 @@
+diff --git a/src/shared/types/utilization.ts b/src/shared/types/utilization.ts
+index c0ec854ab92c77acfeb32abf52264e9dcd31a0d8..3a2e55c2faa73a68435a15a85c57a2a1b1edb910 100644
+--- a/src/shared/types/utilization.ts
++++ b/src/shared/types/utilization.ts
+@@ -91,5 +91,5 @@ export interface ComboHealthResponse {
+ }
+
+-export interface ComboRecord {
++export type ComboRecord = {
+   id?: string;
+   name?: string;
+@@ -98,5 +98,5 @@ export interface ComboRecord {
+   autoConfig?: unknown;
+   config?: unknown;
+-}
++};
+
+ export type UtilizationTimeRange = "1h" | "24h" | "7d" | "30d";

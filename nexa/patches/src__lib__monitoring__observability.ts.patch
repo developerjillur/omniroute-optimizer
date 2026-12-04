@@ -1,0 +1,21 @@
+diff --git a/src/lib/monitoring/observability.ts b/src/lib/monitoring/observability.ts
+index 2b0f9142232c73477b1558b246bbadfb1bd2375c..d5ea810a5cb39276368ab78f3508d155492480e1 100644
+--- a/src/lib/monitoring/observability.ts
++++ b/src/lib/monitoring/observability.ts
+@@ -2,6 +2,7 @@ import {
+   createCodexAccountPool,
+   getCodexParentAccountDiagnostic,
+ } from "@omniroute/open-sse/services/codexAccount/index.ts";
++import type { ModelLockoutInfo } from "@omniroute/open-sse/services/accountFallback";
+ import type { AdaptiveAdmissionPublicSnapshot } from "@omniroute/open-sse/services/admission/runtime.ts";
+ import type { PerConnectionAdmissionController } from "@/shared/middleware/chatBodyAdmission";
+ import type { WalMaintenanceState } from "@/lib/db/walMaintenance";
+@@ -234,7 +235,7 @@ interface BuildHealthPayloadOptions {
+   circuitBreakers: CircuitBreakerStatus[];
+   rateLimitStatus: JsonRecord;
+   learnedLimits: JsonRecord;
+-  lockouts: JsonRecord;
++  lockouts: readonly ModelLockoutInfo[] | JsonRecord;
+   localProviders: JsonRecord;
+   inflightRequests: number;
+   quotaMonitorSummary: QuotaMonitorSummary;

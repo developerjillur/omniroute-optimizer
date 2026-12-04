@@ -1,0 +1,40 @@
+diff --git a/src/app/(dashboard)/dashboard/cli-code/components/CodexToolCard.tsx b/src/app/(dashboard)/dashboard/cli-code/components/CodexToolCard.tsx
+index 0e5d1e3bb600960a0192a81c33c0e339a93637b2..f19b7f71b484cbe2ebb3a0e2e99c2d9b76e4315e 100644
+--- a/src/app/(dashboard)/dashboard/cli-code/components/CodexToolCard.tsx
++++ b/src/app/(dashboard)/dashboard/cli-code/components/CodexToolCard.tsx
+@@ -10,7 +10,7 @@ import CliStatusBadge from "./CliStatusBadge";
+ import { useTranslations } from "next-intl";
+
+ import ProviderIcon from "@/shared/components/ProviderIcon";
+-import { normalizeCodexBaseUrl } from "@/shared/utils/codexBaseUrl";
++import { normalizeCodexBaseUrl, type CodexWireApi } from "@/shared/utils/codexBaseUrl";
+ import { isApplyDisabled, isResetDisabled } from "./codexButtonState";
+ import { CODEX_DEFAULT_MODELS } from "./codexToolOptions";
+ import { cn } from "@/shared/utils/cn";
+@@ -39,7 +39,7 @@ export default function CodexToolCard({
+   const [selectedModel, setSelectedModel] = useState("gpt-5.6-sol");
+   const [modelMappings, setModelMappings] = useState<Record<string, string>>({});
+   const [reasoningEffort, setReasoningEffort] = useState("xhigh");
+-  const [wireApi, setWireApi] = useState("responses");
++  const [wireApi, setWireApi] = useState<CodexWireApi>("responses");
+   // Opt-in: the catalog file is ~60 KB per model (MBs with a large catalog) in ~/.codex.
+   const [writeModelCatalog, setWriteModelCatalog] = useState(false);
+   const [modalOpen, setModalOpen] = useState(false);
+@@ -113,7 +113,7 @@ export default function CodexToolCard({
+       if (effortMatch) setReasoningEffort(effortMatch[1]);
+
+       const wireMatch = status.config.match(/^wire_api\s*=\s*"([^"]+)"/im);
+-      setWireApi(wireMatch?.[1] || "responses");
++      setWireApi(wireMatch?.[1] === "chat" ? "chat" : "responses");
+
+       const newMappings: Record<string, string> = {};
+       const migrationsBlock = status.config.split("[notice.model_migrations]")[1];
+@@ -660,7 +660,7 @@ openai_base_url = "${getEffectiveBaseUrl()}"
+                   <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                   <Select
+                     value={wireApi}
+-                    onChange={(e) => setWireApi(e.target.value)}
++                    onChange={(e) => setWireApi(e.target.value === "chat" ? "chat" : "responses")}
+                     aria-label={t("wireApi")}
+                     className="min-w-0 w-auto flex-1"
+                     selectClassName="text-xs"

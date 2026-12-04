@@ -1,0 +1,21 @@
+diff --git a/src/app/api/v1/provider-plugin-manifest/route.ts b/src/app/api/v1/provider-plugin-manifest/route.ts
+index dcbdaa7c1a30292bc618819017226ddab292b2b6..f73d504bf3c065aa17aba5c0e752db380f2ade11 100644
+--- a/src/app/api/v1/provider-plugin-manifest/route.ts
++++ b/src/app/api/v1/provider-plugin-manifest/route.ts
+@@ -16,7 +16,6 @@ import type {
+   ProviderPluginModel,
+ } from "@omniroute/open-sse/config/providerPluginManifest.ts";
+
+-const SERVICE_BACKEND_EXPOSURE_REQUIRED = new Set(SERVICE_BACKEND_PLUGIN_IDS);
+ const SERVICE_BACKEND_PLUGIN_ID_SET = new Set<string>(SERVICE_BACKEND_PLUGIN_IDS);
+
+ function createServiceManifestTemplate(providerId: string): ProviderPluginManifestEntry | null {
+@@ -93,7 +92,7 @@ function pickServiceModels(tool: string, reader: (toolName: string) => ServiceMo
+ }
+
+ async function shouldExposeServiceModels(toolName: string): Promise<boolean> {
+-  if (!SERVICE_BACKEND_EXPOSURE_REQUIRED.has(toolName)) return true;
++  if (!SERVICE_BACKEND_PLUGIN_ID_SET.has(toolName)) return true;
+
+   const serviceTool = getServiceToolFromPluginId(toolName) ?? toolName;
+   const row = await getServiceRow(serviceTool);

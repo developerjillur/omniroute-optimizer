@@ -1,0 +1,19 @@
+diff --git a/src/app/api/v1/ocr/route.ts b/src/app/api/v1/ocr/route.ts
+index 7a73c41d760659a283921bf1fc57938e0b550848..a637d038b65a87f0e5e286138e5d5620e7b1292b 100644
+--- a/src/app/api/v1/ocr/route.ts
++++ b/src/app/api/v1/ocr/route.ts
+@@ -1,3 +1,4 @@
++import { hasMaterializedCredentials } from "@/app/api/v1/_shared/keyScopedRoute";
+ import {
+   handleOcr,
+   resolveVertexOcrAccessToken,
+@@ -97,6 +98,9 @@ async function dispatchOcrModel(
+   if (isAllRateLimitedCredentials(credentials)) {
+     return rateLimitedProviderResponse(resolvedProvider, credentials);
+   }
++  if (!hasMaterializedCredentials(credentials)) {
++    return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, `No eligible credentials for provider: ${resolvedProvider}`);
++  }
+
+   const tokenReadyCredentials = await resolveVertexOcrAccessToken(resolvedProvider, credentials);
+   const ocrCredentials = resolveOcrCredentials(tokenReadyCredentials, resolvedProvider);

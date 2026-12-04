@@ -1,0 +1,13 @@
+diff --git a/src/app/manifest.ts b/src/app/manifest.ts
+index a64c43acce1e55256356d5a13b8108b4f7284f69..7ad19b031e9eae93875116dba7a8df4c8b8a25cd 100644
+--- a/src/app/manifest.ts
++++ b/src/app/manifest.ts
+@@ -30,7 +30,7 @@ export default function manifest(): MetadataRoute.Manifest {
+         src: "/icon-512.png",
+         sizes: "512x512",
+         type: "image/png",
+-        purpose: "any maskable",
++        purpose: "any",
+       },
+       {
+         src: "/icon-512.png",

@@ -1,0 +1,22 @@
+diff --git a/src/app/(dashboard)/dashboard/providers/[id]/hooks/useModelImportHandlers.ts b/src/app/(dashboard)/dashboard/providers/[id]/hooks/useModelImportHandlers.ts
+index 65f4be6726ac225432f489b3cfbbcbd020f29d61..7a3aa00bd6d37c5ced79e6f14464a9f984245f84 100644
+--- a/src/app/(dashboard)/dashboard/providers/[id]/hooks/useModelImportHandlers.ts
++++ b/src/app/(dashboard)/dashboard/providers/[id]/hooks/useModelImportHandlers.ts
+@@ -55,7 +55,7 @@ export interface ImportProgress {
+ export interface UseModelImportHandlersParams {
+   providerId: string;
+   models: Array<{ id: string; name?: string }>;
+-  modelMeta: { customModels: Array<{ id: string }>; modelCompatOverrides?: unknown[] };
++  modelMeta: { customModels: Array<{ id?: string }> };
+   modelAliases: Record<string, string>;
+   connections: Array<{
+     id?: string;
+@@ -195,7 +195,7 @@ export function useModelImportHandlers({
+       // Refresh the active listing so removals take effect without a page reload.
+       await fetchProviderModelMeta();
+       const existingIds = new Set([
+-        ...(modelMeta.customModels || []).map((m: any) => m.id),
++        ...modelMeta.customModels.map((m) => m.id),
+         ...models.map((m: any) => m.id),
+       ]);
+       const classification = classifyModelImport({

@@ -1,0 +1,13 @@
+diff --git a/src/app/(dashboard)/dashboard/cli-code/components/CustomCliCard.tsx b/src/app/(dashboard)/dashboard/cli-code/components/CustomCliCard.tsx
+index 0ba589914f889c68cc154f6d6cb83351109f1af3..55b2d324e57cd258da7d3ae31465ae295996b609 100644
+--- a/src/app/(dashboard)/dashboard/cli-code/components/CustomCliCard.tsx
++++ b/src/app/(dashboard)/dashboard/cli-code/components/CustomCliCard.tsx
+@@ -41,7 +41,7 @@ export default function CustomCliCard({
+   const t = useTranslations("cliTools");
+   const apiKeySelectId = useId();
+   const translateOrFallback = useCallback(
+-    (key: string, fallback: string, values?: Record<string, unknown>) => {
++    (key: string, fallback: string, values?: Parameters<typeof t>[1]) => {
+       try {
+         const translated = t(key, values);
+         return translated === key || translated === `cliTools.${key}` ? fallback : translated;

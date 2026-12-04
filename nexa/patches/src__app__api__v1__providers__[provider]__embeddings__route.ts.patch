@@ -1,0 +1,31 @@
+diff --git a/src/app/api/v1/providers/[provider]/embeddings/route.ts b/src/app/api/v1/providers/[provider]/embeddings/route.ts
+index 5e49af91611e507bd4742d9f8bfe0fc4e3bd40c6..b7f7b824b92fde707e23508d80422e11577ddf10 100644
+--- a/src/app/api/v1/providers/[provider]/embeddings/route.ts
++++ b/src/app/api/v1/providers/[provider]/embeddings/route.ts
+@@ -1,4 +1,6 @@
+-import { errorResponse, unavailableResponse } from "@omniroute/open-sse/utils/error.ts";
++import { hasMaterializedCredentials } from "@/app/api/v1/_shared/keyScopedRoute";
++import { isAllRateLimitedCredentials, rateLimitedProviderResponse } from "@/app/api/v1/_shared/rateLimit";
++import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+ import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+ import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+ import {
+@@ -93,13 +95,11 @@ export async function POST(request, { params }) {
+   if (isKeyScopeBlockedCredentials(credentials)) {
+     return keyScopeBlockedResponse(rawProvider, credentials);
+   }
+-  if (credentials.allRateLimited) {
+-    return unavailableResponse(
+-      HTTP_STATUS.RATE_LIMITED,
+-      `[${rawProvider}] All accounts rate limited`,
+-      credentials.retryAfter,
+-      credentials.retryAfterHuman
+-    );
++  if (isAllRateLimitedCredentials(credentials)) {
++    return rateLimitedProviderResponse(rawProvider, credentials);
++  }
++  if (!hasMaterializedCredentials(credentials)) {
++    return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, `No eligible credentials for provider: ${rawProvider}`);
+   }
+
+   const result = await handleEmbedding({

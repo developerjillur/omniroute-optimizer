@@ -1,0 +1,13 @@
+diff --git a/src/lib/plugins/testRunner.ts b/src/lib/plugins/testRunner.ts
+index 1ca5453e4d8fc250d9e89f36cce55022d442e25b..183eebab211df4a9fbe1b910d994bdefc019f072 100644
+--- a/src/lib/plugins/testRunner.ts
++++ b/src/lib/plugins/testRunner.ts
+@@ -40,7 +40,7 @@ export async function testPlugin(
+   try {
+     loaded = await loadPlugin(entryPoint, manifest);
+
+-    const hooksToTest: Array<{ name: string; call: () => Promise<unknown> }> = [];
++    const hooksToTest: Array<{ name: string; call: () => unknown }> = [];
+
+     if (loaded.plugin.onRequest) {
+       hooksToTest.push({ name: "onRequest", call: async () => { await loaded!.plugin.onRequest!(MOCK_CONTEXT); } });

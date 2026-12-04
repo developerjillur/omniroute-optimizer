@@ -1,0 +1,40 @@
+diff --git a/src/lib/db/proxies.ts b/src/lib/db/proxies.ts
+index cf54f7408f2eac646ef64727836254ed56996572..c9e1ebe3a81ccbfd93f285b3b36641d03a1bf3a9 100755
+--- a/src/lib/db/proxies.ts
++++ b/src/lib/db/proxies.ts
+@@ -183,4 +183,5 @@ function updateProxyRow(
+     ...existing,
+     ...payload,
++    type: payload.type ?? existing.type,
+     // Omitted credentials mean preserve; explicitly provided blanks clear stored auth.
+     username: incomingUsername === undefined ? existing.username : incomingUsername,
+@@ -342,4 +343,6 @@ export async function createProxy(payload: ProxyPayload) {
+ }
+
++type ProxyImportPayload = Omit<ProxyPayload, "type"> & { type?: string };
++
+ /**
+  * Upsert a proxy by its identity tuple (host+port+username).
+@@ -365,12 +368,12 @@ export async function createProxy(payload: ProxyPayload) {
+  */
+ export async function upsertProxy(
+-  payload: ProxyPayload
++  payload: ProxyImportPayload
+ ): Promise<{ proxy: ProxyRegistryRecord | null; action: "created" | "updated" }>;
+ export async function upsertProxy(
+-  payload: ProxyPayload,
++  payload: ProxyImportPayload,
+   options: { claimOwnership?: boolean }
+ ): Promise<{ proxy: ProxyRegistryRecord | null; action: "created" | "updated" | "skipped" }>;
+ export async function upsertProxy(
+-  payload: ProxyPayload,
++  payload: ProxyImportPayload,
+   options: { claimOwnership?: boolean } = {}
+ ): Promise<{ proxy: ProxyRegistryRecord | null; action: "created" | "updated" | "skipped" }> {
+@@ -412,5 +415,5 @@ export async function upsertProxy(
+   }
+
+-  const created = await createProxy(payload);
++  const created = await createProxy({ ...payload, type: payload.type ?? "http" });
+   return { proxy: created, action: "created" };
+ }

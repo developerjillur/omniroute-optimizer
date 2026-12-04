@@ -1,0 +1,12 @@
+diff --git a/src/app/api/system/env/repair/route.ts b/src/app/api/system/env/repair/route.ts
+index c87f1a82cc9911e5f114b70358797ab4efb9d89d..842d423ab4cd1b02735bb58b336df6afcb508777 100644
+--- a/src/app/api/system/env/repair/route.ts
++++ b/src/app/api/system/env/repair/route.ts
+@@ -9,7 +9,6 @@ import { copyFileSync, existsSync } from "node:fs";
+ import { join } from "node:path";
+ import { NextResponse } from "next/server";
+ import { isAuthenticated } from "@/shared/utils/apiAuth";
+-// @ts-expect-error - .mjs without types
+ import { getEnvSyncPlan, syncEnv } from "../../../../../../scripts/dev/sync-env.mjs";
+
+ async function loadSyncHelpers() {

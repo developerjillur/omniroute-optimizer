@@ -1,0 +1,11 @@
+diff --git a/src/app/api/model-combo-mappings/route.ts b/src/app/api/model-combo-mappings/route.ts
+index 0d7605b5296ab835ab90eaa536462d83258b3cb8..1c0de58c862cd4600992b6738178850f1b684c58 100644
+--- a/src/app/api/model-combo-mappings/route.ts
++++ b/src/app/api/model-combo-mappings/route.ts
+@@ -50,5 +50,5 @@ export async function POST(request: Request) {
+   try {
+     const parsed = await validatedJsonBody(request, createMappingSchema);
+-    if (!parsed.success) {
++    if (parsed.success === false) {
+       return parsed.response;
+     }

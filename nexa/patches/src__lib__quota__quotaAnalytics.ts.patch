@@ -1,0 +1,13 @@
+diff --git a/src/lib/quota/quotaAnalytics.ts b/src/lib/quota/quotaAnalytics.ts
+index fca1f11b1b2bec8a6f3612f88ae3ea960bbebe9a..b8e822e98623d5e5ae22952c6bee24097a0d1be4 100644
+--- a/src/lib/quota/quotaAnalytics.ts
++++ b/src/lib/quota/quotaAnalytics.ts
+@@ -100,7 +100,7 @@ export function getQuotaAnalyticsSummary(): QuotaAnalyticsSummary {
+       connections,
+     };
+   } catch (error) {
+-    log.error("Failed to compute quota analytics summary", error);
++    log.error({ err: error }, "Failed to compute quota analytics summary");
+     return {
+       totalConnectionsTracked: 0,
+       exhaustedConnections: 0,

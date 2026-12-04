@@ -1,0 +1,79 @@
+diff --git a/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderParamFilterSection.tsx b/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderParamFilterSection.tsx
+index afb09b28ad948e74382477274316d685fc530b67..acd663366c7466135296e3833a8c358d8cc58ab1 100644
+--- a/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderParamFilterSection.tsx
++++ b/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderParamFilterSection.tsx
+@@ -45,6 +45,7 @@ function formatCommaList(arr: string[]): string {
+
+ async function fetchParamFilterConfig(providerId: string): Promise<ParamFilterConfig> {
+   const res = await fetch(`/api/providers/${providerId}/param-filters`);
++  await throwOnErrorResponse(res);
+   const data = await res.json();
+   return {
+     block: Array.isArray(data.block) ? data.block : [],
+@@ -108,7 +109,7 @@ function useDirtySetter<T>(setValue: (value: T) => void, setDirty: (value: boole
+ }
+
+ function useProviderParamFilterConfig(providerId: string, t: Translate) {
+-  const notify = useNotificationStore();
++  const { error: notifyError, success: notifySuccess } = useNotificationStore();
+   const [, setConfig] = useState<ParamFilterConfig>({ block: [], allow: [], autoLearn: false });
+   // Loading is derived: true until a load attempt for the CURRENT provider
+   // settles — this also re-shows the skeleton when providerId changes.
+@@ -136,12 +137,12 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
+         setAllowTextState(formatCommaList(outcome.config.allow));
+         setAutoLearnState(outcome.config.autoLearn);
+       } else {
+-        notify.notify(t("paramFiltersLoadError", { error: outcome.error }), "error");
++        notifyError(t("paramFiltersLoadError", { error: outcome.error }));
+       }
+       setLoadedProviderId(providerId);
+     };
+     void run();
+-  }, [providerId, notify, t]);
++  }, [providerId, notifyError, t]);
+
+   const handleSave = useCallback(async () => {
+     setSaving(true);
+@@ -154,13 +155,13 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
+       await putParamFilterConfig(providerId, body);
+       setConfig(body);
+       setDirty(false);
+-      notify.notify(t("paramFiltersSaveSuccess"), "success");
++      notifySuccess(t("paramFiltersSaveSuccess"));
+     } catch (err) {
+-      notify.notify(t("paramFiltersSaveError", { error: errorMessage(err) }), "error");
++      notifyError(t("paramFiltersSaveError", { error: errorMessage(err) }));
+     } finally {
+       setSaving(false);
+     }
+-  }, [providerId, blockText, allowText, autoLearn, notify, t]);
++  }, [providerId, blockText, allowText, autoLearn, notifyError, notifySuccess, t]);
+
+   const handleReset = useCallback(async () => {
+     setSaving(true);
+@@ -171,13 +172,13 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
+       setAllowTextState("");
+       setAutoLearnState(false);
+       setDirty(false);
+-      notify.notify(t("paramFiltersResetSuccess"), "success");
++      notifySuccess(t("paramFiltersResetSuccess"));
+     } catch (err) {
+-      notify.notify(t("paramFiltersResetError", { error: errorMessage(err) }), "error");
++      notifyError(t("paramFiltersResetError", { error: errorMessage(err) }));
+     } finally {
+       setSaving(false);
+     }
+-  }, [providerId, notify, t]);
++  }, [providerId, notifyError, notifySuccess, t]);
+
+   return {
+     loading,
+@@ -207,7 +208,7 @@ function ParamFilterSectionSkeleton() {
+   );
+ }
+
+-function ParamFilterSectionHeader({ t }: { t: (key: string) => string }) {
++function ParamFilterSectionHeader({ t }: { t: ReturnType<typeof useTranslations> }) {
+   return (
+     <>
+       <h2 className="text-base text-text-main mb-1">{t("paramFiltersSectionTitle")}</h2>

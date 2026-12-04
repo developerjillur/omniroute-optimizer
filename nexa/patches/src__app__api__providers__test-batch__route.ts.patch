@@ -1,0 +1,33 @@
+diff --git a/src/app/api/providers/test-batch/route.ts b/src/app/api/providers/test-batch/route.ts
+index c4c886909490032cdf7a1d067e224ae1733e4afc..ba76caf5689db72f4d9c72e7d00d22657a9fdf7f 100644
+--- a/src/app/api/providers/test-batch/route.ts
++++ b/src/app/api/providers/test-batch/route.ts
+@@ -95,13 +95,17 @@ export async function POST(request) {
+     // Fetch connections to test. mode=selected targets explicit IDs and must
+     // also reach inactive connections (matching single-connection retest);
+     // every other mode tests active connections only.
+-    const allConnections =
++    const rows =
+       mode === "selected"
+         ? await getProviderConnections()
+         : await getProviderConnections({ isActive: true });
+
++    const allConnections = rows.filter(
++      (row): row is typeof row & { id: string; provider: string } =>
++        typeof row.id === "string" && typeof row.provider === "string"
++    );
+     // Filter based on mode
+-    let connectionsToTest = [];
++    let connectionsToTest: typeof allConnections = [];
+     if (mode === "selected") {
+       const idSet = new Set(connectionIds || []);
+       connectionsToTest = allConnections.filter((c) => idSet.has(c.id));
+@@ -170,7 +174,7 @@ export async function POST(request) {
+     // fallback, which also spawns. Same gate, same reason.
+     const allowLocalRuntimeProbe = getRequestPeerLocality(request) !== "remote";
+     const allowLocalSpawn = getRequestPeerLocality(request) !== "remote";
+-    const testOne = async (conn: Record<string, unknown>) => {
++    const testOne = async (conn: (typeof allConnections)[number]) => {
+       try {
+         const result = await Promise.race([
+           testSingleConnection(conn.id, undefined, { allowLocalRuntimeProbe, allowLocalSpawn }),

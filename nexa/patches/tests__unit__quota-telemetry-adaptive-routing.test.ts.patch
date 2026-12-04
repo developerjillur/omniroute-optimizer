@@ -1,0 +1,36 @@
+diff --git a/tests/unit/quota-telemetry-adaptive-routing.test.ts b/tests/unit/quota-telemetry-adaptive-routing.test.ts
+index a287d62b82300569baafb9000db226b7cbc44b7d..7626a903c5693e7d0f86667fb82925683f31ad02 100644
+--- a/tests/unit/quota-telemetry-adaptive-routing.test.ts
++++ b/tests/unit/quota-telemetry-adaptive-routing.test.ts
+@@ -13,6 +13,31 @@ import {
+   shouldFailover,
+ } from "@/lib/routing/adaptiveRouting";
+
++test("routing preview ranks the submitted candidates without running a provider request", async () => {
++  const { makeManagementSessionRequest } = await import("../helpers/managementSession.ts");
++  const candidate = {
++    providerId: "primary",
++    modelId: "model",
++    capabilityScore: 1,
++    allocation: "allow",
++    healthScore: 1,
++    circuit: "closed",
++    quota: "healthy",
++  };
++  const request = await makeManagementSessionRequest("http://localhost/api/omniroute/route/preview", {
++    method: "POST",
++    body: { candidates: [{ ...candidate, providerId: "blocked", circuit: "open" }, candidate] },
++  });
++  const { POST } = await import("../../src/app/api/omniroute/route/preview/route.ts");
++  const response = await POST(request);
++  assert.equal(response.status, 200);
++  const preview = await response.json();
++  assert.equal(preview.request.candidateCount, 2);
++  assert.equal(preview.selected, "primary");
++  assert.equal(preview.candidates.length, 2);
++  assert.equal(preview.liveRequestExecuted, false);
++});
++
+ test("unknown quota remains unknown and does not disable routing", async () => {
+   const state = await collectQuotaState({ id: "c1", provider: "codex" }, []);
+   assert.equal(state.supported, false);

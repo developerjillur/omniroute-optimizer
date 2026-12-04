@@ -1,0 +1,19 @@
+diff --git a/tests/unit/proxy-bulk-import-dedup-7594.test.ts b/tests/unit/proxy-bulk-import-dedup-7594.test.ts
+index 0a7bb0c91fc127e9482b9c1d0417adb54b99fd77..3356901de51a8b2302e91ac94d8a55ee6c908202 100644
+--- a/tests/unit/proxy-bulk-import-dedup-7594.test.ts
++++ b/tests/unit/proxy-bulk-import-dedup-7594.test.ts
+@@ -127,3 +127,14 @@ test("upsertProxy treats auth-less proxies on same host:port as the same entry (
+   const { items: listed } = await proxiesDb.listProxies({ includeSecrets: true });
+   assert.equal(listed.length, 1);
+ });
++
++test("omitting a proxy type defaults only new rows and preserves an existing protocol", async () => {
++  const input = { name: "Gateway", host: "gateway.example", port: 8080 };
++  const created = await proxiesDb.upsertProxy(input);
++  assert.equal(created.proxy?.type, "http");
++
++  await proxiesDb.upsertProxy({ ...input, type: "socks5" });
++  const reimported = await proxiesDb.upsertProxy({ ...input, type: undefined });
++  assert.equal(reimported.action, "updated");
++  assert.equal(reimported.proxy?.type, "socks5");
++});

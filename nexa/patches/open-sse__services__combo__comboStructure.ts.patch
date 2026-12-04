@@ -1,0 +1,13 @@
+diff --git a/open-sse/services/combo/comboStructure.ts b/open-sse/services/combo/comboStructure.ts
+index be8084d24ca91eeb4744860d6abe2f6511e44abc..d8d0c831ee07e00d681b14f91533d796961a4a34 100644
+--- a/open-sse/services/combo/comboStructure.ts
++++ b/open-sse/services/combo/comboStructure.ts
+@@ -83,7 +83,7 @@ function toTrimmedString(value: unknown): string | null {
+   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+ }
+
+-function toComboLike(combo: ComboInput): ComboLike {
++export function toComboLike(combo: ComboInput): ComboLike {
+   return {
+     ...combo,
+     id: toTrimmedString(combo.id) || undefined,

@@ -1,0 +1,11 @@
+diff --git a/src/app/api/v1/web/fetch/route.ts b/src/app/api/v1/web/fetch/route.ts
+index fff1c06e5f363dcf71ba4316bdf02ae7f22fbc07..9412fd0c5156673a6fb6cfa345c0842c0e73b23a 100644
+--- a/src/app/api/v1/web/fetch/route.ts
++++ b/src/app/api/v1/web/fetch/route.ts
+@@ -347,5 +347,5 @@ async function executeWebFetchBody(
+   // Resolve provider + credentials (explicit provider never falls back; #8297)
+   const target = await resolveWebFetchTarget(body.provider, allowedConnections);
+-  if (!target.ok) return target.response;
++  if (target.ok === false) return target.response;
+
+   log.info("WEB_FETCH", `${target.provider} | ${body.url} | format=${body.format}`);

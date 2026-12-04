@@ -1,0 +1,71 @@
+diff --git a/src/app/api/v1/session-leases/route.ts b/src/app/api/v1/session-leases/route.ts
+index e42a492a404fd6c9fd510e6b59fd2d4e7a4f6264..a8fd7450bedd8d7e6a0ae2e62f30583695248068 100644
+--- a/src/app/api/v1/session-leases/route.ts
++++ b/src/app/api/v1/session-leases/route.ts
+@@ -15,7 +15,6 @@ import {
+   getProviderCredentialsWithQuotaPreflight,
+   isValidApiKey,
+ } from "@/sse/services/auth";
+-import type { ExclusiveLeaseSelectionResult } from "@/sse/services/auth";
+ import {
+   buildManagedLeaseSelectionErrorResponse,
+   isExclusiveLeaseManagedKey,
+@@ -26,7 +25,7 @@ import {
+ import { getModelInfo } from "@/sse/services/model";
+ import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
+
+-const action = <T extends string>(name: T, shape: z.ZodRawShape) =>
++const action = <T extends string, Shape extends z.ZodRawShape>(name: T, shape: Shape) =>
+   z.object({ action: z.literal(name), ...shape });
+ const generation = z.number().int().positive().safe();
+ const actionSchema = z.discriminatedUnion("action", [
+@@ -59,6 +58,17 @@ function error(
+   );
+ }
+
++type LeaseFailure = Parameters<typeof buildManagedLeaseSelectionErrorResponse>[0];
++
++function isLeaseFailure(selection: object): selection is LeaseFailure {
++  return (
++    "leaseRequired" in selection ||
++    "leaseFenceStale" in selection ||
++    "leaseConnectionMismatch" in selection ||
++    "waitingForCapacity" in selection
++  );
++}
++
+ const lifecycle = (lease: Record<string, unknown>) => {
+   const { state, generation, acquiredAt, renewedAt, expiresAt } = lease;
+   return { state, generation, acquiredAt, renewedAt, expiresAt };
+@@ -159,7 +169,9 @@ export async function POST(request: Request): Promise<Response> {
+         "No eligible connection satisfies the managed key policy"
+       );
+     }
+-    const failure = buildManagedLeaseSelectionErrorResponse(selection);
++    const failure = isLeaseFailure(selection)
++      ? buildManagedLeaseSelectionErrorResponse(selection)
++      : null;
+     if (failure) {
+       for (const [name, value] of Object.entries(CORS_HEADERS)) failure.headers.set(name, value);
+       return failure;
+@@ -174,8 +186,18 @@ export async function POST(request: Request): Promise<Response> {
+         "Eligible connections are unavailable under current routing policy"
+       );
+     }
+-    const result = selection as ExclusiveLeaseSelectionResult;
+-    return json(200, lifecycle(result.exclusiveLease));
++    if (
++      "exclusiveLease" in selection &&
++      selection.exclusiveLease &&
++      typeof selection.exclusiveLease === "object"
++    ) {
++      return json(200, lifecycle(selection.exclusiveLease));
++    }
++    return error(
++      409,
++      "LEASE_NO_ELIGIBLE_CONNECTION",
++      "No eligible connection satisfies the managed key policy"
++    );
+   } catch (cause) {
+     if (isRuntimeProviderRetirementError(cause) || isCommonChatGptWebRetirementError(cause)) {
+       return error(cause.status, cause.code, cause.message);

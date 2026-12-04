@@ -1,0 +1,13 @@
+diff --git a/src/app/(dashboard)/dashboard/tools/traffic-inspector/components/CustomHostsManager.tsx b/src/app/(dashboard)/dashboard/tools/traffic-inspector/components/CustomHostsManager.tsx
+index 4dcc25bb608f56771701ef62393ba41377c2a556..df62d09ddc6479d550e4435c876186dd675d5d06 100644
+--- a/src/app/(dashboard)/dashboard/tools/traffic-inspector/components/CustomHostsManager.tsx
++++ b/src/app/(dashboard)/dashboard/tools/traffic-inspector/components/CustomHostsManager.tsx
+@@ -54,7 +54,7 @@ export function CustomHostsManager({ onClose }: CustomHostsManagerProps) {
+     setError(null);
+     const parsed = HostInputSchema.safeParse(input.trim());
+     if (!parsed.success) {
+-      setError(parsed.error.errors[0]?.message ?? t("invalidHost"));
++      setError(parsed.error.issues[0]?.message ?? t("invalidHost"));
+       return;
+     }
+     const host = parsed.data;

@@ -1,0 +1,22 @@
+diff --git a/open-sse/services/compression/types.ts b/open-sse/services/compression/types.ts
+index c7c68033dc0712b47b36c6122266e2318219d914..1959642ac5d6fa61103f576aa2726abf022f3ef7 100644
+--- a/open-sse/services/compression/types.ts
++++ b/open-sse/services/compression/types.ts
+@@ -186,11 +186,12 @@ export interface LiteConfig {
+   compressToolResults: boolean;
+ }
+
+-export interface CompressionPipelineStep {
+-  engine: CompressionEngineId;
+-  intensity?: CavemanIntensity | RtkIntensity;
+-  config?: Record<string, unknown>;
+-}
++type IntensityEngine = "lite" | "caveman" | "aggressive" | "ultra" | "rtk";
++
++export type CompressionPipelineStep = (
++  | { engine: IntensityEngine; intensity?: CavemanIntensity | RtkIntensity }
++  | { engine: Exclude<CompressionEngineId, IntensityEngine>; intensity?: string }
++) & { config?: Record<string, unknown> };
+
+ export interface EngineToggle {
+   enabled: boolean;

@@ -1,0 +1,35 @@
+diff --git a/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/kit-empty-skeleton-18070.test.tsx b/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/kit-empty-skeleton-18070.test.tsx
+index 51ea9509018f8db9e7b742a9c91137e011bbcd42..91af23a4f38adc732a2f23cc747ccb36278abe45 100644
+--- a/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/kit-empty-skeleton-18070.test.tsx
++++ b/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/kit-empty-skeleton-18070.test.tsx
+@@ -8,12 +8,12 @@ import EmptyConnectionsPlaceholder from "../EmptyConnectionsPlaceholder";
+ import ProviderParamFilterSection from "../ProviderParamFilterSection";
+ import type { ProviderMessageTranslator } from "../../providerPageHelpers";
+
+-const stableTranslate = (key: string) => key;
++const stableTranslate = Object.assign((key: string) => key, { rich: (key: string) => key });
+ vi.mock("next-intl", () => ({
+   useTranslations: () => stableTranslate,
+ }));
+
+-const notify = { notify: vi.fn(), success: vi.fn(), error: vi.fn() };
++const notify = { success: vi.fn(), error: vi.fn() };
+ vi.mock("@/store/notificationStore", () => ({
+   useNotificationStore: () => notify,
+ }));
+@@ -121,3 +121,15 @@ describe("ProviderParamFilterSection loading (#18070)", () => {
+     expect(container.querySelector(".animate-pulse")).toBeNull();
+   });
+ });
++
++it("reports a rejected parameter filter request through the notification store", async () => {
++  vi.stubGlobal(
++    "fetch",
++    vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "unavailable" }), { status: 503 }))
++  );
++  await act(async () => {
++    renderComponent(<ProviderParamFilterSection providerId="openai" />);
++  });
++  expect(notify.error).toHaveBeenCalledWith("paramFiltersLoadError");
++  expect(notify.success).not.toHaveBeenCalled();
++});

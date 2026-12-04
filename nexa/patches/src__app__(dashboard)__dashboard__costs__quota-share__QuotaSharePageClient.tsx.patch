@@ -1,0 +1,40 @@
+diff --git a/src/app/(dashboard)/dashboard/costs/quota-share/QuotaSharePageClient.tsx b/src/app/(dashboard)/dashboard/costs/quota-share/QuotaSharePageClient.tsx
+index 277117dbfe7caf7efa6205057b080df1832b7ff5..cc9b9b5fdf4f5a5571b8feaabd250dd33a6528f8 100644
+--- a/src/app/(dashboard)/dashboard/costs/quota-share/QuotaSharePageClient.tsx
++++ b/src/app/(dashboard)/dashboard/costs/quota-share/QuotaSharePageClient.tsx
+@@ -14,7 +14,7 @@ import useEmailPrivacyStore from "@/store/emailPrivacyStore";
+ import { useNotificationStore } from "@/store/notificationStore";
+ import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+ import { maskEmailLikeValue } from "@/shared/utils/maskEmail";
+-import type { QuotaPool } from "@/lib/quota/dimensions";
++import type { ProviderPlan, QuotaPool } from "@/lib/quota/dimensions";
+
+ import { usePools } from "./hooks/usePools";
+ import { usePoolUsage } from "./hooks/usePoolUsage";
+@@ -48,16 +48,7 @@ interface ApiKey {
+   name?: string;
+ }
+
+-interface PlanDimension {
+-  unit: string;
+-  window: string;
+-  limit: number;
+-}
+-
+-interface PlanInfo {
+-  dimensions: PlanDimension[];
+-  source: "auto" | "manual";
+-}
++type PlanInfo = Pick<ProviderPlan, "dimensions" | "source">;
+
+ // ────────────────────────────────────────────────────────────────────────────
+ // Stat card helper
+@@ -187,7 +178,7 @@ export default function QuotaSharePageClient() {
+           const planMap: Record<string, PlanInfo> = {};
+           for (const p of plansData as Array<{
+             connectionId: string;
+-            dimensions: PlanDimension[];
++            dimensions: ProviderPlan["dimensions"];
+             source: "auto" | "manual";
+           }>) {
+             if (p.connectionId)

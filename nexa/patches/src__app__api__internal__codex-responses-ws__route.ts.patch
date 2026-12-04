@@ -1,0 +1,20 @@
+diff --git a/src/app/api/internal/codex-responses-ws/route.ts b/src/app/api/internal/codex-responses-ws/route.ts
+index 91f4fde752605b921d8f30ea99cc9ba42538062d..f27c56066de51fefbbda058beac34915b4411861 100644
+--- a/src/app/api/internal/codex-responses-ws/route.ts
++++ b/src/app/api/internal/codex-responses-ws/route.ts
+@@ -464,7 +464,14 @@ async function resolveCodexCredentials(
+       model,
+       { excludeConnectionIds: excludedConnectionIds }
+     );
+-    if (!credentials || "allRateLimited" in credentials || !credentials.connectionId) break;
++    if (
++      !credentials ||
++      "allRateLimited" in credentials ||
++      !("connectionId" in credentials) ||
++      !credentials.connectionId
++    ) {
++      break;
++    }
+
+     const leaseId = await acquireCodexWsLease(credentials.connectionId, credentials.maxConcurrent);
+     if (!leaseId) {

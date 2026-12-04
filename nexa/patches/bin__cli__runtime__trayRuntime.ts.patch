@@ -1,0 +1,30 @@
+diff --git a/bin/cli/runtime/trayRuntime.ts b/bin/cli/runtime/trayRuntime.ts
+index d85aaac75b048a062fb51f952a1927944a263753..424cfd37bc41b1fb2a633b32914855f305bbd448 100644
+--- a/bin/cli/runtime/trayRuntime.ts
++++ b/bin/cli/runtime/trayRuntime.ts
+@@ -27,7 +27,24 @@ export function systrayModuleSpecifier(runtimeDir: string): string {
+   return pathToFileURL(runtimeRequire.resolve(SYSTRAY_PACKAGE)).href;
+ }
+
+-type SystrayConstructor = new (...args: unknown[]) => unknown;
++interface SystrayItem {
++  title: string;
++  tooltip: string;
++  checked: boolean;
++  enabled: boolean;
++}
++
++interface SystrayHandle {
++  onClick(callback: (action: { seq_id: number }) => void): void;
++  sendAction(action: { type: "update-item"; item: SystrayItem; seq_id: number }): void;
++  kill(exit: boolean): void;
++}
++
++type SystrayConstructor = new (options: {
++  menu: { icon: string; isTemplateIcon: boolean; title: string; tooltip: string; items: SystrayItem[] };
++  debug: boolean;
++  copyDir: boolean;
++}) => SystrayHandle;
+
+ function resolveSystrayConstructor(mod: {
+   default?: unknown;

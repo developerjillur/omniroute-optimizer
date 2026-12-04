@@ -1,0 +1,13 @@
+diff --git a/scripts/ad-hoc/dump-auto-combos.ts b/scripts/ad-hoc/dump-auto-combos.ts
+index f388aeffb9a87f704e11c6f65a78c2da356ac1d7..6a96c1eded0d76120f38fd03115a6a60b25e6b04 100644
+--- a/scripts/ad-hoc/dump-auto-combos.ts
++++ b/scripts/ad-hoc/dump-auto-combos.ts
+@@ -35,7 +35,7 @@ for (const name of allTemplates) {
+       template: name,
+       candidateCount: combo.models.length,
+       models: combo.models.map((m) => m.model ?? `${m.providerId}/unknown`),
+-      weightPack: combo.weights ?? {},
++      weightPack: { ...combo.weights },
+       explorationRate: combo.explorationRate,
+     });
+   } catch (err) {

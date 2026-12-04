@@ -1,0 +1,22 @@
+diff --git a/src/app/(dashboard)/dashboard/quota/page.tsx b/src/app/(dashboard)/dashboard/quota/page.tsx
+index 8b23569ebd944c157ca1b839204a2fb3d0e8249c..de9ef141d6f80f1c4ac61da433902a672f248a74 100644
+--- a/src/app/(dashboard)/dashboard/quota/page.tsx
++++ b/src/app/(dashboard)/dashboard/quota/page.tsx
+@@ -14,12 +14,13 @@ export default function QuotaPage() {
+
+   useEffect(() => {
+     fetch("/api/settings")
+-      .then((r) => (r.ok ? r.json() : {}))
+-      .then((data) => {
+-        if (typeof data.autoRefreshProviderQuota === "boolean") {
++      .then((r) => (r.ok ? r.json() : null))
++      .then((data: unknown) => {
++        if (!data || typeof data !== "object") return;
++        if ("autoRefreshProviderQuota" in data && typeof data.autoRefreshProviderQuota === "boolean") {
+           setAutoRefreshEnabled(data.autoRefreshProviderQuota);
+         }
+-        if (typeof data.autoRefreshProviderQuotaInterval === "number") {
++        if ("autoRefreshProviderQuotaInterval" in data && typeof data.autoRefreshProviderQuotaInterval === "number") {
+           setAutoRefreshInterval(data.autoRefreshProviderQuotaInterval);
+         }
+       })

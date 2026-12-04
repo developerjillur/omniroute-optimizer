@@ -1,0 +1,20 @@
+diff --git a/tests/unit/db-tier-config.test.ts b/tests/unit/db-tier-config.test.ts
+index 86eb47017d3623cf7891494269e8fed752bdd127..edf70d27b2f0dde6e2f9fe10002481c8a2ecf059 100644
+--- a/tests/unit/db-tier-config.test.ts
++++ b/tests/unit/db-tier-config.test.ts
+@@ -115,10 +115,13 @@ describe("tierConfig DB module", () => {
+       const result = loadTierConfigFromDb();
+       assert.equal(result, null);
+       assert.ok(warnSpy.mock.calls.length > 0);
+-      const payload = warnSpy.mock.calls[0].arguments[0] as Record<string, unknown>;
++      const [tag, message, payload] = warnSpy.mock.calls[0].arguments;
++      assert.equal(tag, "tier_config");
++      assert.match(message, /JSON.parse failed/);
++      assert.ok(payload);
+       const preview = typeof payload.value === "string" ? payload.value : "";
+       assert.ok(
+-        preview.length <= 250,
++        preview.length > 0 && preview.length <= 250,
+         `warning preview should be truncated, got length=${preview.length}`
+       );
+     } finally {

@@ -1,0 +1,13 @@
+diff --git a/src/app/api/v1/music/generations/route.ts b/src/app/api/v1/music/generations/route.ts
+index 2555a437684e5621528428fd0d95395783461e4a..c3f3295435163086b9d315b0df34b8b62da205aa 100644
+--- a/src/app/api/v1/music/generations/route.ts
++++ b/src/app/api/v1/music/generations/route.ts
+@@ -99,7 +99,7 @@ async function dispatchMusicModel(
+   }
+   await clearRecoveredProviderState(credentials);
+   return successfulMediaGenerationResponse({
+-    result,
++    result: { data: result.data },
+     billingMode: "audio",
+     provider,
+     model: body.model,

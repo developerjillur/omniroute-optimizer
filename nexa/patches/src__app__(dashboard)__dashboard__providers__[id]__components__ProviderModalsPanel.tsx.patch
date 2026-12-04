@@ -1,7 +1,18 @@
 diff --git a/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderModalsPanel.tsx b/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderModalsPanel.tsx
-index 75c2d764e03f2bbc72da4019ac699734d6b87b47..3fda6c63bc4ca98c1844d75279ffde0b60e986f4 100644
+index 75c2d764e03f2bbc72da4019ac699734d6b87b47..ac4c3102f7f9308957daee0c3c24a9d7f7da5d56 100644
 --- a/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderModalsPanel.tsx
 +++ b/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderModalsPanel.tsx
+@@ -108,8 +108,8 @@ interface ProviderModalsPanelProps {
+   externalLinkLoading: boolean;
+   externalLinkError: string | null;
+   externalLinkUrl: string | null;
+-  externalLinkCopied: boolean;
+-  externalLinkCopy: () => void;
++  externalLinkCopied: string | null;
++  externalLinkCopy: (text: string, key: string) => void;
+   // Edit connection
+   showEditModal: boolean;
+   setShowEditModal: (open: boolean) => void;
 @@ -379,6 +379,10 @@ export default function ProviderModalsPanel({
        )}
        {!isUpstreamProxyProvider && (
@@ -13,3 +24,12 @@ index 75c2d764e03f2bbc72da4019ac699734d6b87b47..3fda6c63bc4ca98c1844d75279ffde0b
            isOpen={showEditModal}
            connection={selectedConnection}
            providerId={providerId}
+@@ -416,7 +420,7 @@ export default function ProviderModalsPanel({
+           loading={externalLinkLoading}
+           error={externalLinkError}
+           url={externalLinkUrl}
+-          copied={externalLinkCopied ? "extlink" : false}
++          copied={externalLinkCopied || false}
+           onCopy={externalLinkCopy}
+         />
+       )}

@@ -1,0 +1,12 @@
+diff --git a/src/app/(dashboard)/dashboard/cache/components/CachePerformance.tsx b/src/app/(dashboard)/dashboard/cache/components/CachePerformance.tsx
+index 95ccbe37dd54e7b95e44f5ab060f06f5c15aaf29..ad7536168f22739bd09f658febeda9a55cbc46d1 100644
+--- a/src/app/(dashboard)/dashboard/cache/components/CachePerformance.tsx
++++ b/src/app/(dashboard)/dashboard/cache/components/CachePerformance.tsx
+@@ -8,6 +8,7 @@ import Card from "@/shared/components/Card";
+ import { Skeleton as KitSkeleton } from "@/shared/components/Loading";
+
+ interface CachePerformanceProps {
++  stats?: null;
+   hits?: number;
+   misses?: number;
+   hitRate?: string;

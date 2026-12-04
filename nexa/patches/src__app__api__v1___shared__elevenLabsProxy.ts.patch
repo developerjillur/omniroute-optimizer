@@ -1,0 +1,13 @@
+diff --git a/src/app/api/v1/_shared/elevenLabsProxy.ts b/src/app/api/v1/_shared/elevenLabsProxy.ts
+index 32389211524fcb596acfce89ee1bdba080e81732..b9bae58ee5c037cc71b486df270bd653b7dc5052 100644
+--- a/src/app/api/v1/_shared/elevenLabsProxy.ts
++++ b/src/app/api/v1/_shared/elevenLabsProxy.ts
+@@ -51,7 +51,7 @@ function proxyResponseHeaders(upstream: Response): Headers {
+ export async function proxyElevenLabsRequest(
+   request: Request,
+   pathname: string,
+-  init: Omit<RequestInit, "headers"> = {},
++  init: Omit<RequestInit, "headers"> & { duplex?: "half" } = {},
+   options: {
+     model?: string;
+     contentType?: string;

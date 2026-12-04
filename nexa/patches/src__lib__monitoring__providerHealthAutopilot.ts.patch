@@ -1,0 +1,33 @@
+diff --git a/src/lib/monitoring/providerHealthAutopilot.ts b/src/lib/monitoring/providerHealthAutopilot.ts
+index 4f3b41ba346a498f34214f75289912a59cf5945a..0640e84d305ee9772017f4d135557b20c3fc0f43 100644
+--- a/src/lib/monitoring/providerHealthAutopilot.ts
++++ b/src/lib/monitoring/providerHealthAutopilot.ts
+@@ -263,7 +263,7 @@ export async function buildProviderHealthAutopilotReport(
+     return provider && (!providerFilter || provider === providerFilter);
+   });
+   const breakers = getAllCircuitBreakerStatuses().filter((breaker) => {
+-    const name = toString((breaker as JsonRecord).name);
++    const name = toString(breaker.name);
+     const provider = canonicalProviderId(name);
+     if (!name || !provider || name.startsWith("test-") || name.startsWith("test_")) return false;
+     return !providerFilter || provider === providerFilter;
+@@ -285,7 +285,7 @@ export async function buildProviderHealthAutopilotReport(
+     if (provider) providerIds.add(provider);
+   }
+   for (const breaker of breakers) {
+-    const provider = canonicalProviderId((breaker as JsonRecord).name);
++    const provider = canonicalProviderId(breaker.name);
+     if (provider) providerIds.add(provider);
+   }
+   for (const lockout of lockouts) {
+@@ -304,8 +304,8 @@ export async function buildProviderHealthAutopilotReport(
+       (connection) => canonicalProviderId(connection.provider) === provider
+     );
+     const breaker = breakers.find(
+-      (entry) => canonicalProviderId((entry as JsonRecord).name) === provider
+-    ) as JsonRecord | undefined;
++      (entry) => canonicalProviderId(entry.name) === provider
++    );
+     const providerLockouts = lockouts.filter(
+       (lockout) => canonicalProviderId(providerFromLockout(lockout)) === provider
+     );

@@ -1,0 +1,11 @@
+diff --git a/src/app/api/providers/[id]/login/route.ts b/src/app/api/providers/[id]/login/route.ts
+index 783aea4a0c9fc8a13e8a7bdb5f393dd56563f2e8..4a42e48c7cd1ee72da865de4bc67b7d7ef8a99ca 100644
+--- a/src/app/api/providers/[id]/login/route.ts
++++ b/src/app/api/providers/[id]/login/route.ts
+@@ -290,5 +290,5 @@ export async function POST(
+   req: NextRequest,
+   { params }: { params: Promise<{ id: string }> }
+-): Promise<NextResponse> {
++): Promise<Response> {
+   const auth = await requireManagementAuth(req);
+   if (auth) return auth;

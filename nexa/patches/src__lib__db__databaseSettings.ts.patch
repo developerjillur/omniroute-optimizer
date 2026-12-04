@@ -1,0 +1,13 @@
+diff --git a/src/lib/db/databaseSettings.ts b/src/lib/db/databaseSettings.ts
+index eceb4abfad48ed74faeb70ad9a79c01e83f09066..aafd97601697ea653bd52a84cbc50a2ad6c43b4a 100644
+--- a/src/lib/db/databaseSettings.ts
++++ b/src/lib/db/databaseSettings.ts
+@@ -500,7 +500,7 @@ export function getDatabaseSettings(): DatabaseSettings {
+ }
+
+ export function updateDatabaseSettings(
+-  updates: Partial<UserDatabaseSettings>
++  updates: { [Section in keyof UserDatabaseSettings]?: Partial<UserDatabaseSettings[Section]> }
+ ): UserDatabaseSettings {
+   const nextSettings = getUserDatabaseSettings();
+   assertCacheCredentialEndpoint(nextSettings.cache, updates.cache);

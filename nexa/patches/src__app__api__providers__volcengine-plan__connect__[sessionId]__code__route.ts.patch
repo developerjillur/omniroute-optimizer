@@ -1,0 +1,11 @@
+diff --git a/src/app/api/providers/volcengine-plan/connect/[sessionId]/code/route.ts b/src/app/api/providers/volcengine-plan/connect/[sessionId]/code/route.ts
+index d88bb8bce78f20b313bb5f64c226def8e317d457..c229c9b4e9d354e24a6d8de97baf4305fa1a1a44 100644
+--- a/src/app/api/providers/volcengine-plan/connect/[sessionId]/code/route.ts
++++ b/src/app/api/providers/volcengine-plan/connect/[sessionId]/code/route.ts
+@@ -15,5 +15,5 @@ export async function POST(
+   request: Request,
+   { params }: { params: Promise<{ sessionId: string }> }
+-): Promise<NextResponse> {
++): Promise<Response> {
+   const auth = await requireManagementAuth(request);
+   if (auth) return auth;

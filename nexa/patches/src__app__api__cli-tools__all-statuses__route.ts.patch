@@ -1,0 +1,17 @@
+diff --git a/src/app/api/cli-tools/all-statuses/route.ts b/src/app/api/cli-tools/all-statuses/route.ts
+index 1e7bbe21d3d097a8e5d14d3ce35a42726a884ea8..35ad8ecb94309fe67a9913baec8565c7abe8232f 100644
+--- a/src/app/api/cli-tools/all-statuses/route.ts
++++ b/src/app/api/cli-tools/all-statuses/route.ts
+@@ -195,9 +195,9 @@ export async function GET(request: Request): Promise<Response> {
+             detection: {
+               installed: runtime.installed,
+               runnable: runtime.runnable,
+-              version: (runtime as Record<string, unknown>).version as string | undefined,
+-              command: runtime.command ?? undefined,
+-              commandPath: (runtime as Record<string, unknown>).commandPath as string | undefined,
++              version: "version" in runtime ? runtime.version : undefined,
++              command: "command" in runtime ? runtime.command ?? undefined : undefined,
++              commandPath: "commandPath" in runtime ? runtime.commandPath : undefined,
+               reason: runtime.reason ?? undefined,
+             },
+             config: {

@@ -1,0 +1,13 @@
+diff --git a/src/app/docs/[...slug]/page.tsx b/src/app/docs/[...slug]/page.tsx
+index bdb79b11d2b27fbd840f2f859146c39028b1f13d..a05945d45fd1b6aff5df47dc630c58b3d06cfdd0 100644
+--- a/src/app/docs/[...slug]/page.tsx
++++ b/src/app/docs/[...slug]/page.tsx
+@@ -57,7 +57,7 @@ export default async function Page(props: { params: Promise<{ slug: string[] }>
+
+   // Default: English MDX rendered natively by Fumadocs with resolved links
+   const MDX = page.data.body;
+-  const docPath = page.file?.path || `${params.slug.join("/")}.md`;
++  const docPath = page.path || `${params.slug.join("/")}.md`;
+   const DocsLink = (linkProps: React.ComponentProps<typeof defaultMdxComponents.a>) => {
+     const resolved = linkProps.href ? resolveDocHref(linkProps.href, docPath) : linkProps.href;
+     return <defaultMdxComponents.a {...linkProps} href={resolved} />;

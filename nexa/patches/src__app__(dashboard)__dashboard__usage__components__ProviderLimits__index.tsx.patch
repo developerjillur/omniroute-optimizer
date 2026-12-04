@@ -1,0 +1,22 @@
+diff --git a/src/app/(dashboard)/dashboard/usage/components/ProviderLimits/index.tsx b/src/app/(dashboard)/dashboard/usage/components/ProviderLimits/index.tsx
+index 1578e4f1836d269241e3f56020ce1f440fe9beb0..307a19fe95f11fed18e80a2a7405809661b6f4ee 100644
+--- a/src/app/(dashboard)/dashboard/usage/components/ProviderLimits/index.tsx
++++ b/src/app/(dashboard)/dashboard/usage/components/ProviderLimits/index.tsx
+@@ -949,7 +949,7 @@ export default function ProviderLimits({
+               const active = tierFilter === tier.key;
+               return (
+                 <FilterChip key={tier.key} active={active} onClick={() => setTierFilter(tier.key)}>
+-                  <span>{tier.label || t(tier.labelKey!)}</span>
++                  <span>{t(tier.labelKey)}</span>
+                   <span className="opacity-85">{tierCounts[tier.key] || 0}</span>
+                 </FilterChip>
+               );
+@@ -1015,7 +1015,7 @@ export default function ProviderLimits({
+             <strong>
+               {(() => {
+                 const tier = TIER_FILTERS.find((tier) => tier.key === tierFilter);
+-                return tier?.label || t(tier?.labelKey || "tierUnknown");
++                return t(tier?.labelKey || "tierUnknown");
+               })()}
+             </strong>
+             .

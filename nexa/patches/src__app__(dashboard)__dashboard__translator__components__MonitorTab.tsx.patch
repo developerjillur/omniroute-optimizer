@@ -1,0 +1,13 @@
+diff --git a/src/app/(dashboard)/dashboard/translator/components/MonitorTab.tsx b/src/app/(dashboard)/dashboard/translator/components/MonitorTab.tsx
+index 629dbe58523f31c888dd6dfaaa6a8c3d370d9e9d..22a9356b828448850ba08895bb0eb6d5fc0c3c77 100644
+--- a/src/app/(dashboard)/dashboard/translator/components/MonitorTab.tsx
++++ b/src/app/(dashboard)/dashboard/translator/components/MonitorTab.tsx
+@@ -90,7 +90,7 @@ export default function MonitorTab({ onGoToTranslate }: MonitorTabProps) {
+   const tc = useTranslations("common");
+
+   const translateOrFallback = useCallback(
+-    (key: string, fallback: string, values?: Record<string, unknown>) => {
++    (key: string, fallback: string, values?: Parameters<typeof t>[1]) => {
+       try {
+         const translated = t(key, values);
+         return translated === key || translated === `translator.${key}` ? fallback : translated;

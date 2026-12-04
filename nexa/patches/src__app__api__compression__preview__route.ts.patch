@@ -1,0 +1,13 @@
+diff --git a/src/app/api/compression/preview/route.ts b/src/app/api/compression/preview/route.ts
+index 84020a0ba3b96e4df6fe7e628f00f03714ebc87b..c7a6fd49debd0b1d8b3c2de5a618ca117be6d06e 100644
+--- a/src/app/api/compression/preview/route.ts
++++ b/src/app/api/compression/preview/route.ts
+@@ -84,7 +84,7 @@ function quantumExtras(quantumLock?: { enabled: boolean }) {
+     : { configPatch: {}, applyOpts: {} };
+ }
+
+-function messagesToText(messages: Array<{ role: string; content: unknown }>): string {
++function messagesToText(messages: Array<{ role: string; content?: unknown }>): string {
+   return messages
+     .map((m) => {
+       const content = typeof m.content === "string" ? m.content : JSON.stringify(m.content);

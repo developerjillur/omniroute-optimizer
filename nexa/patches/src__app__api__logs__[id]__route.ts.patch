@@ -1,0 +1,26 @@
+diff --git a/src/app/api/logs/[id]/route.ts b/src/app/api/logs/[id]/route.ts
+index ee248ddc9dda20884d8788b1f98425885c26ef1e..b3a9e02cd34f2e0bc7be2fdd6a878fe5e6d089d3 100644
+--- a/src/app/api/logs/[id]/route.ts
++++ b/src/app/api/logs/[id]/route.ts
+@@ -197,13 +197,14 @@ export async function GET(
+           };
+
+           // Merge with persistent entry if available, preferring persisted fields
+-          persistedRequest = persistedRequest
+-            ? {
+-                ...persistedRequest,
+-                pipelinePayloads,
+-                hasPipelineDetails: true,
+-              }
+-            : minimal;
++          if (!persistedRequest) {
++            return NextResponse.json({
++              ...minimal,
++              previousResponseId: extractPreviousResponseId(pipelinePayloads),
++              parentLogId: null,
++            });
++          }
++          persistedRequest = { ...persistedRequest, pipelinePayloads, hasPipelineDetails: true };
+         }
+       } catch (e) {
+         console.warn("/api/logs/[id] - failed to read in-memory completed detail:", e);

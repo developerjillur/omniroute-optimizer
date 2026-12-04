@@ -1,0 +1,29 @@
+diff --git a/src/app/api/providers/[id]/refresh/route.ts b/src/app/api/providers/[id]/refresh/route.ts
+index dcad0261c31516dec7779d571733e06cf89c392f..51a4b580e7b54b98a63e86bd87f9169c46ab89df 100644
+--- a/src/app/api/providers/[id]/refresh/route.ts
++++ b/src/app/api/providers/[id]/refresh/route.ts
+@@ -1,6 +1,7 @@
+ import { NextResponse } from "next/server";
+ import * as passive from "@omniroute/open-sse/services/tokenRefresh/passiveCodex.ts";
+ import { getCachedProviderConnectionById } from "@/lib/db/readCache";
++import { asRecord } from "@/lib/db/models/shared";
+ import { updateProviderConnection } from "@/lib/db/providers";
+ import {
+   getAccessToken,
+@@ -118,6 +119,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
+     if (
+       (provider === "github" || provider === "ghe-copilot") &&
+       !connection.refreshToken &&
++      typeof connection.accessToken === "string" &&
+       connection.accessToken
+     ) {
+       const copilotResult = await refreshCopilotToken(
+@@ -133,7 +135,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
+       }
+
+       const refreshedProviderSpecificData = {
+-        ...(connection.providerSpecificData || {}),
++        ...asRecord(connection.providerSpecificData),
+         copilotToken: copilotResult.token,
+         copilotTokenExpiresAt: copilotResult.expiresAt,
+       };

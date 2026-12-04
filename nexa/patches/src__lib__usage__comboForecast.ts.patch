@@ -1,8 +1,16 @@
 diff --git a/src/lib/usage/comboForecast.ts b/src/lib/usage/comboForecast.ts
-index 2bbf20bb9c81f3abc5ad5f359c69f8006ea5f068..f74cadb6f1e04d51f8cf2b5669d895c838235cfb 100644
+index 2bbf20bb9c81f3abc5ad5f359c69f8006ea5f068..e66fe7114157bff5dc8e1807598f81e653889f4e 100644
 --- a/src/lib/usage/comboForecast.ts
 +++ b/src/lib/usage/comboForecast.ts
-@@ -106,6 +106,8 @@ async function attachCosts(rows: ComboForecastUsageRow[]): Promise<CostedUsageRo
+@@ -4,6 +4,7 @@ import { getPricingForModel } from "@/lib/db/settings";
+ import { getQuotaSnapshots, isUnreportedQuotaSnapshot } from "@/lib/db/quotaSnapshots";
+ import { isCreditMeteredProvider } from "@/lib/usage/creditMeteredProviders";
+ import { computeCostFromPricing, normalizeModelName } from "@/lib/usage/costCalculator";
++import { toComboLike } from "@omniroute/open-sse/services/combo/comboStructure.ts";
+ import { resolveNestedComboTargets } from "@omniroute/open-sse/services/combo.ts";
+ import type {
+   ComboRecord,
+@@ -106,6 +107,8 @@ async function attachCosts(rows: ComboForecastUsageRow[]): Promise<CostedUsageRo
          output: row.outputTokens,
          cacheRead: row.cacheReadTokens,
          cacheCreation: row.cacheCreationTokens,
@@ -11,3 +19,12 @@ index 2bbf20bb9c81f3abc5ad5f359c69f8006ea5f068..f74cadb6f1e04d51f8cf2b5669d895c8
          reasoning: row.reasoningTokens,
        },
        { provider: row.provider, model: row.model, serviceTier: "standard" }
+@@ -275,7 +278,7 @@ async function buildComboForecast(
+   const comboName = typeof combo.name === "string" ? combo.name : "";
+   if (!comboId || !comboName) return null;
+
+-  const targets = resolveNestedComboTargets(combo, allCombos) as ResolvedComboTargetView[];
++  const targets = resolveNestedComboTargets(toComboLike(combo), allCombos) as ResolvedComboTargetView[];
+   const rowsByTarget = groupRowsByExecutionKey(rows);
+   const totalRequests = rows.reduce((sum, row) => sum + row.requests, 0);
+   const totalCostUsd = rows.reduce((sum, row) => sum + row.costUsd, 0);

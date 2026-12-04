@@ -1,0 +1,31 @@
+diff --git a/src/app/api/playground/presets/[id]/route.ts b/src/app/api/playground/presets/[id]/route.ts
+index c5dd627e11c84f826f818915e41975c9b044c49a..25b7d9eaff34859a6fdee99551153cd3695d67c6 100644
+--- a/src/app/api/playground/presets/[id]/route.ts
++++ b/src/app/api/playground/presets/[id]/route.ts
+@@ -61,7 +61,7 @@ export async function GET(
+
+   const { id: rawId } = await params;
+   const validation = validateId(rawId);
+-  if (!validation.valid) return validation.error;
++  if (validation.valid === false) return validation.error;
+   const { id } = validation;
+
+   try {
+@@ -95,7 +95,7 @@ export async function PUT(
+
+   const { id: rawId } = await params;
+   const validation = validateId(rawId);
+-  if (!validation.valid) return validation.error;
++  if (validation.valid === false) return validation.error;
+   const { id } = validation;
+
+   // Parse JSON body
+@@ -155,7 +155,7 @@ export async function DELETE(
+
+   const { id: rawId } = await params;
+   const validation = validateId(rawId);
+-  if (!validation.valid) return validation.error;
++  if (validation.valid === false) return validation.error;
+   const { id } = validation;
+
+   try {

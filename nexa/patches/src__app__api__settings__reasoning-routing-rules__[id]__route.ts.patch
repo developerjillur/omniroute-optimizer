@@ -1,0 +1,13 @@
+diff --git a/src/app/api/settings/reasoning-routing-rules/[id]/route.ts b/src/app/api/settings/reasoning-routing-rules/[id]/route.ts
+index 10372ab47de5bbc23ff7ace834e3822d139a3406..fd04252c0ce93f618332526d23c807100a5b7814 100644
+--- a/src/app/api/settings/reasoning-routing-rules/[id]/route.ts
++++ b/src/app/api/settings/reasoning-routing-rules/[id]/route.ts
+@@ -31,7 +31,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
+   const existing = await getReasoningRoutingRuleById(id);
+   if (!existing) return errorResponse(404, "Rule not found");
+   const parsed = await validatedJsonBody(request, updateReasoningRoutingRuleSchema);
+-  if (!parsed.success) return parsed.response;
++  if (parsed.success === false) return parsed.response;
+   const merged = { ...existing, ...parsed.data };
+   const validated = createReasoningRoutingRuleSchema.safeParse(merged);
+   if (!validated.success) {

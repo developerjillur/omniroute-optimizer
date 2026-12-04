@@ -1,0 +1,13 @@
+diff --git a/src/lib/routerEval/index.ts b/src/lib/routerEval/index.ts
+index 9368ae4f78fe9694a052fabc71d2814f17fdef23..7c45b998a1736721b7521f1bd6e1bef6af627d82 100644
+--- a/src/lib/routerEval/index.ts
++++ b/src/lib/routerEval/index.ts
+@@ -203,7 +203,7 @@ export function toRouterObservation(input: unknown): RouterObservation | null {
+
+   return {
+     sampleId,
+-    routeInput: asRecord(value.routeInput, {}),
++    routeInput: asRecord(value.routeInput),
+     configId: asString(value.configId, "default"),
+     selectedModel,
+     expectedModel,

@@ -1,0 +1,19 @@
+diff --git a/src/lib/api/errorResponse.ts b/src/lib/api/errorResponse.ts
+index 879085c5be99b749f74edef452692536672a31f8..edd6db01359ade2f13b39a7658e5ddc293401521 100644
+--- a/src/lib/api/errorResponse.ts
++++ b/src/lib/api/errorResponse.ts
+@@ -2,7 +2,13 @@ import { randomUUID } from "crypto";
+
+ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
+
+-export type ApiErrorType = "invalid_request" | "not_found" | "conflict" | "server_error";
++export type ApiErrorType =
++  | "invalid_request"
++  | "not_found"
++  | "conflict"
++  | "server_error"
++  | "upstream_error"
++  | "timeout";
+
+ interface ApiErrorPayload {
+   status: number;

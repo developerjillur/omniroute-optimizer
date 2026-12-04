@@ -1,0 +1,13 @@
+diff --git a/src/app/(dashboard)/dashboard/playground/components/ToolsBuilder.tsx b/src/app/(dashboard)/dashboard/playground/components/ToolsBuilder.tsx
+index 2296b68db2daf73175a476ff2265ccb771bcbf2d..cf856dd08c0841626ec42ac63e4a4925b28f2d16 100644
+--- a/src/app/(dashboard)/dashboard/playground/components/ToolsBuilder.tsx
++++ b/src/app/(dashboard)/dashboard/playground/components/ToolsBuilder.tsx
+@@ -63,7 +63,7 @@ export default function ToolsBuilder({ toolsBuilder }: ToolsBuilderProps) {
+     };
+
+     const result = add(tool);
+-    if (!result.ok) {
++    if (result.ok === false) {
+       setFormError(result.error);
+       return;
+     }

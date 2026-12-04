@@ -1,0 +1,13 @@
+diff --git a/src/app/(dashboard)/dashboard/providers/[id]/components/ConnectionsListPanel.tsx b/src/app/(dashboard)/dashboard/providers/[id]/components/ConnectionsListPanel.tsx
+index 4b66af767fe6915e29909c0549115b78eff9524b..893d64fdc0c5ff5a98884391e3a6fc28bd1b7333 100644
+--- a/src/app/(dashboard)/dashboard/providers/[id]/components/ConnectionsListPanel.tsx
++++ b/src/app/(dashboard)/dashboard/providers/[id]/components/ConnectionsListPanel.tsx
+@@ -36,7 +36,7 @@ type ConnectionsListPanelProps = {
+   providerId: string;
+   isCcCompatible: boolean;
+   isOAuth: boolean;
+-  codexGlobalServiceMode: CodexGlobalServiceMode | string;
++  codexGlobalServiceMode: CodexGlobalServiceMode;
+   selectedIds: Set<string>;
+   batchUpdating: string | null;
+   batchRetesting: boolean;

@@ -1,0 +1,22 @@
+diff --git a/src/lib/proxyHealth/statusPolicy.ts b/src/lib/proxyHealth/statusPolicy.ts
+index aaa7521603f37361e358afb0e6c76fabf9fcda2f..f84fe63ad49c2e88ea9795a002ea86a0b98c41e4 100644
+--- a/src/lib/proxyHealth/statusPolicy.ts
++++ b/src/lib/proxyHealth/statusPolicy.ts
+@@ -24,7 +24,7 @@
+  */
+ export function resolveHealthCheckStatusWrite(
+   alive: boolean,
+-  env: { PROXY_HEALTH_AUTO_DEACTIVATE?: string } = process.env
++  env: Readonly<Record<string, string | undefined>> = process.env
+ ): "active" | "inactive" | null {
+   if ((env.PROXY_HEALTH_AUTO_DEACTIVATE ?? "").trim().toLowerCase() !== "true") {
+     // Default: never let an automated probe change a proxy's status.
+@@ -35,7 +35,7 @@ export function resolveHealthCheckStatusWrite(
+
+ /** True when automated probes are allowed to write proxy status (opt-in). */
+ export function isProxyHealthAutoDeactivateEnabled(
+-  env: { PROXY_HEALTH_AUTO_DEACTIVATE?: string } = process.env
++  env: Readonly<Record<string, string | undefined>> = process.env
+ ): boolean {
+   return (env.PROXY_HEALTH_AUTO_DEACTIVATE ?? "").trim().toLowerCase() === "true";
+ }

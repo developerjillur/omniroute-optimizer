@@ -1,0 +1,13 @@
+diff --git a/src/app/(dashboard)/dashboard/translator/components/advanced/StreamTransformerAccordion.tsx b/src/app/(dashboard)/dashboard/translator/components/advanced/StreamTransformerAccordion.tsx
+index 74fecdb3c543220c5e5cabb4005137cdad7315f9..fbb373751e34a8c9804e77dd23f39e2623b48f30 100644
+--- a/src/app/(dashboard)/dashboard/translator/components/advanced/StreamTransformerAccordion.tsx
++++ b/src/app/(dashboard)/dashboard/translator/components/advanced/StreamTransformerAccordion.tsx
+@@ -136,7 +136,7 @@ export default function StreamTransformerAccordion({
+   const t = useTranslations("translator");
+
+   const translateOrFallback = useCallback(
+-    (key: string, fallback: string, values?: Record<string, unknown>) => {
++    (key: string, fallback: string, values?: Parameters<typeof t>[1]) => {
+       try {
+         const translated = t(key, values);
+         return translated === key || translated === `translator.${key}` ? fallback : translated;

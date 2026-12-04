@@ -1,0 +1,18 @@
+diff --git a/src/app/api/v1/_shared/mediaGenerationRoute.ts b/src/app/api/v1/_shared/mediaGenerationRoute.ts
+index 9dc22fc22526be9218ee73c3332b84b605f4a763..c4ecddf3976686016241b0357575dcdf6a8f2794 100644
+--- a/src/app/api/v1/_shared/mediaGenerationRoute.ts
++++ b/src/app/api/v1/_shared/mediaGenerationRoute.ts
+@@ -152,11 +152,12 @@ export async function successfulMediaGenerationResponse({
+ }
+
+ export function failedMediaGenerationResponse(
+-  result: MediaGenerationResult,
++  result: MediaGenerationResultLike,
+   fallbackMessage: string
+ ) {
+   if (!isMediaGenerationFailure(result)) {
+     return new Response(JSON.stringify(toJsonErrorPayload(undefined, fallbackMessage)), {
++      status: HTTP_STATUS.BAD_GATEWAY,
+       headers: { "Content-Type": "application/json" },
+     });
+   }

@@ -1,0 +1,24 @@
+diff --git a/src/app/api/translator/translate/route.ts b/src/app/api/translator/translate/route.ts
+index 37b20df45056a8c08b71d857f682f7a7941b0628..f0d1bd67732089d7cb7cdfae029662f56d29f4df 100644
+--- a/src/app/api/translator/translate/route.ts
++++ b/src/app/api/translator/translate/route.ts
+@@ -48,4 +48,5 @@ async function getUnmanagedActiveConnection(provider: string) {
+   for (const connection of connections) {
+     if (
++      typeof connection.id === "string" &&
+       connection.isActive !== false &&
+       !(await isConnectionUnavailableToAuxiliaryActivity(connection.id))
+@@ -195,5 +196,5 @@ export async function POST(request) {
+           copilotToken: connection.copilotToken,
+           projectId: connection.projectId,
+-          providerSpecificData: connection.providerSpecificData,
++          providerSpecificData: asJsonRecord(connection.providerSpecificData),
+         };
+
+@@ -202,5 +203,5 @@ export async function POST(request) {
+           baseUrlIndex: 0,
+           baseUrl: getProviderBaseUrl(connection.providerSpecificData),
+-          providerSpecificData: connection.providerSpecificData,
++          providerSpecificData: asJsonRecord(connection.providerSpecificData),
+         });
+         const headers = buildProviderHeaders(provider, credentials, true, actualBody);

@@ -1,5 +1,5 @@
 diff --git a/src/app/api/providers/[id]/models/route.ts b/src/app/api/providers/[id]/models/route.ts
-index 29eb6d0543c10e1e95cf38409b216db3bfad00e2..fb5cc14317b83f6814db878e335149dd05327392 100644
+index 29eb6d0543c10e1e95cf38409b216db3bfad00e2..5543be03cf1d275776c630d915938a12efc89e5c 100755
 --- a/src/app/api/providers/[id]/models/route.ts
 +++ b/src/app/api/providers/[id]/models/route.ts
 @@ -1,3 +1,5 @@
@@ -11,14 +11,46 @@ index 29eb6d0543c10e1e95cf38409b216db3bfad00e2..fb5cc14317b83f6814db878e335149dd
 @@ -235,6 +237,9 @@ export async function GET(
      const staleEncryptionResponse = buildStaleEncryptionKeyResponse(connection);
      if (staleEncryptionResponse) return staleEncryptionResponse;
- 
+
 +    if (hasGoogleTermsBlock(connection)) {
 +      return NextResponse.json({ error: GOOGLE_TERMS_MESSAGE }, { status: 403 });
 +    }
      const provider = connectionProvider;
      const codexFence = provider === "codex" ? captureCodexConnectionFence(connection, id) : null;
      if (!provider) {
-@@ -1822,6 +1827,9 @@ export async function GET(
+@@ -457,7 +462,7 @@ export async function GET(
+         return buildDiscoveryFallbackResponse({ ...warnings, failure });
+       }
+       const status = getSafeOutboundFetchErrorStatus(error);
+-      if (status === 400 || status === 503 || status === 504) return null;
++      if (status !== null) return null;
+       return buildDiscoveryFallbackResponse({ ...warnings, failure });
+     };
+
+@@ -590,9 +595,9 @@ export async function GET(
+       }
+
+       try {
++        const endpoint = asRecord(connection.providerSpecificData).graphqlEndpoint;
+         const graphqlEndpoint =
+-          (typeof connection.providerSpecificData?.graphqlEndpoint === "string" &&
+-            connection.providerSpecificData.graphqlEndpoint) ||
++          (typeof endpoint === "string" && endpoint) ||
+           process.env.PROMPTQL_GRAPHQL_ENDPOINT ||
+           "https://data.prompt.ql.app/promptql/playground-v2-hge/v1/graphql";
+         const discovered = await discoverPromptQlModels({
+@@ -1362,7 +1367,9 @@ export async function GET(
+       const psd = asRecord(connection.providerSpecificData);
+       const baseUrl = getProviderBaseUrl(psd) || OCI_DEFAULT_BASE_URL;
+       const projectId =
+-        connection.projectId || toNonEmptyString(psd.projectId) || toNonEmptyString(psd.project);
++        toNonEmptyString(connection.projectId) ||
++        toNonEmptyString(psd.projectId) ||
++        toNonEmptyString(psd.project);
+
+       let response: Response;
+       try {
+@@ -1822,6 +1829,9 @@ export async function GET(
          connection.providerSpecificData,
          provider
        );
@@ -28,3 +60,12 @@ index 29eb6d0543c10e1e95cf38409b216db3bfad00e2..fb5cc14317b83f6814db878e335149dd
        if (antigravityDiscovery.models.length > 0) {
          return buildApiDiscoveryResponse(antigravityDiscovery.models);
        }
+@@ -2281,7 +2291,7 @@ export async function GET(
+
+       const liveDiscovery = await fetchCodexDiscoveryModels({
+         accessToken: accessToken || null,
+-        providerSpecificData: connection.providerSpecificData,
++        providerSpecificData: asRecord(connection.providerSpecificData),
+         fetchImpl: createCodexDiscoveryFetch(proxy, getProviderOutboundGuard()),
+       });
+       const githubCatalogDiscovery = await fetchCodexGithubCatalogModels({

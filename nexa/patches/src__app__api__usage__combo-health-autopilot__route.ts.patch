@@ -1,0 +1,18 @@
+diff --git a/src/app/api/usage/combo-health-autopilot/route.ts b/src/app/api/usage/combo-health-autopilot/route.ts
+index 55f7093a25461683a81d26d0fa8efb05ece170db..6d75c372a625715485dc9e4e2e4e126afe904716 100644
+--- a/src/app/api/usage/combo-health-autopilot/route.ts
++++ b/src/app/api/usage/combo-health-autopilot/route.ts
+@@ -14,11 +14,11 @@ const querySchema = z.object({
+   includeHealthy: z
+     .enum(["true", "false"])
+     .transform((value) => value === "true")
+-    .default("false"),
++    .default(false),
+   includeActions: z
+     .enum(["true", "false"])
+     .transform((value) => value === "true")
+-    .default("true"),
++    .default(true),
+ });
+
+ export async function GET(request: Request) {

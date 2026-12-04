@@ -1,0 +1,33 @@
+diff --git a/src/lib/usage/comboScoringInspector.ts b/src/lib/usage/comboScoringInspector.ts
+index 52953dea1702db52ba4b282b427763db4174ad7f..cc67e58777e5594b6e5fdf769b9e966c1e47b9ba 100644
+--- a/src/lib/usage/comboScoringInspector.ts
++++ b/src/lib/usage/comboScoringInspector.ts
+@@ -130,10 +130,16 @@ function resolveModePackName(config: Record<string, unknown>): string | null {
+ /** Resolves an explicit, validated `weights` object from the config, if present. */
+ function resolveExplicitWeights(config: Record<string, unknown>): ScoringWeights | undefined {
+   if (!isRecord(config.weights)) return undefined;
+-  const explicitWeights = config.weights as ScoringWeights;
+-  if (validateWeights(explicitWeights)) return explicitWeights;
+-  const normalized = normalizeScoringWeights(config.weights as Partial<ScoringWeights>);
+-  return validateWeights(normalized) ? normalized : undefined;
++  const weights = config.weights;
++  const normalized = normalizeScoringWeights(weights);
++  // Keep a caller's valid distribution (including a sum within the rounding tolerance).
++  const explicit = { ...normalized };
++  for (const key of Object.keys(explicit) as Array<keyof ScoringWeights>) {
++    const value = weights[key] ?? 0;
++    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return normalized;
++    explicit[key] = value;
++  }
++  return validateWeights(explicit) ? explicit : normalized;
+ }
+
+ function resolveInspectorWeights(combo: ComboRecord | undefined): InspectorWeights {
+@@ -194,6 +200,7 @@ function buildEmptyAutopilotReport(options: ComboScoringInspectorOptions): Combo
+       degradedCount: 0,
+       downCount: 0,
+       issueCount: 0,
++      suggestionCount: 0,
+       actionableCount: 0,
+     },
+     combos: [],

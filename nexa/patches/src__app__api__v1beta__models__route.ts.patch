@@ -1,0 +1,13 @@
+diff --git a/src/app/api/v1beta/models/route.ts b/src/app/api/v1beta/models/route.ts
+index fdc2dd81ebea88d3ac4e9e9e1cdd461e30c801d9..5603d2f27649c2058bc3db3ef837c049e8655304 100644
+--- a/src/app/api/v1beta/models/route.ts
++++ b/src/app/api/v1beta/models/route.ts
+@@ -26,7 +26,7 @@ async function getActiveProviderKeys(): Promise<Set<string>> {
+     for (const conn of connections) {
+       if (conn.isActive === false) continue;
+       const provider = conn.provider;
+-      if (!provider) continue;
++      if (typeof provider !== "string" || !provider) continue;
+       keys.add(provider);
+       const alias = (PROVIDER_ID_TO_ALIAS as Record<string, string>)[provider];
+       if (alias) keys.add(alias);

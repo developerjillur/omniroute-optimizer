@@ -1,0 +1,73 @@
+diff --git a/src/app/api/providers/route.ts b/src/app/api/providers/route.ts
+index ab01ceea8ba3eab2ee01ca15102c222b00cf797f..0d8815035e8b84cc95b3e03e3c9157e718bbf3eb 100644
+--- a/src/app/api/providers/route.ts
++++ b/src/app/api/providers/route.ts
+@@ -94,7 +94,7 @@ function projectCodexAccountPoolWithRoutingQuota(
+   cachedUsage?: Parameters<typeof projectCodexAccountPool>[2]
+ ) {
+   const projection = projectCodexAccountPool(connection, now, cachedUsage);
+-  const children = projection.children.map((child) => {
++  const withRoutingQuota = (child: (typeof projection.children)[number]) => {
+     const fiveHourWindow = child.key.scope === "spark" ? CODEX_SPARK_QUOTA_SESSION : "session";
+     const weeklyWindow = child.key.scope === "spark" ? CODEX_SPARK_QUOTA_WEEKLY : "weekly";
+     const fiveHour = getQuotaWindowObservation(connection.id, fiveHourWindow);
+@@ -126,8 +126,9 @@ function projectCodexAccountPoolWithRoutingQuota(
+         },
+       },
+     };
+-  }) as typeof projection.children;
+-
++  };
++  const [primary, secondary] = projection.children;
++  const children = [withRoutingQuota(primary), withRoutingQuota(secondary)] as const;
+   return { ...projection, children };
+ }
+
+@@ -434,6 +435,11 @@ export async function POST(request: Request) {
+       testStatus: testStatus || "unknown",
+     });
+
++    const connectionId = newConnection.id;
++    if (typeof connectionId !== "string" || !connectionId) {
++      throw new Error("Created provider connection has no ID");
++    }
++
+     // Auto-trigger model discovery only for an explicit autoFetchModels opt-in.
+     // Fire-and-forget: model sync can take seconds and should NOT block the
+     // POST response. If it fails, we log and move on — the connection itself
+@@ -461,7 +467,7 @@ export async function POST(request: Request) {
+           ...(cookieHeader ? { cookie: cookieHeader } : {}),
+           ...buildModelSyncInternalHeaders(),
+         };
+-        const syncUrl = `${internalOrigin}/api/providers/${encodeURIComponent(newConnection.id)}/sync-models?mode=import`;
++        const syncUrl = `${internalOrigin}/api/providers/${encodeURIComponent(connectionId)}/sync-models?mode=import`;
+         // Not awaited by the response, but tracked: graceful shutdown (and tests) wait for it.
+         runConnectionFollowUp(`Auto-sync error for ${newConnection.id}`, async () => {
+           const syncRes = await fetchModelSyncInternal(syncUrl, {
+@@ -494,7 +500,7 @@ export async function POST(request: Request) {
+     // S-01 (#15159): allowLocalSpawn covers the devin cloud-agent validator's CLI
+     // fallback, which also spawns. Same gate, same reason.
+     runConnectionFollowUp(`Auto-test failed for ${newConnection.id}`, () =>
+-      testSingleConnection(newConnection.id, undefined, {
++      testSingleConnection(connectionId, undefined, {
+         allowLocalRuntimeProbe: getRequestPeerLocality(request) !== "remote",
+         allowLocalSpawn: getRequestPeerLocality(request) !== "remote",
+       })
+@@ -578,7 +584,7 @@ export async function PATCH(request: Request) {
+       const requestedIds = new Set(ids);
+       const requestedConnections = (
+         await getProviderConnections({}, undefined, undefined, ["id", "provider"])
+-      ).filter((connection) => requestedIds.has(connection.id));
++      ).filter((connection) => typeof connection.id === "string" && requestedIds.has(connection.id));
+       for (const connection of requestedConnections) {
+         const retirementResponse = rejectRetiredCommonChatGptWebProvider(connection.provider);
+         if (retirementResponse) return retirementResponse;
+@@ -667,7 +673,7 @@ export async function DELETE(request: Request) {
+         id: string;
+         provider: string;
+       }>
+-    ).filter((connection) => requestedIds.has(connection.id));
++    ).filter((connection) => typeof connection.id === "string" && requestedIds.has(connection.id));
+     const deleted = await deleteProviderConnections(body.ids);
+
+     for (const connection of deletedConnections) {

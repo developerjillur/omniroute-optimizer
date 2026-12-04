@@ -1,0 +1,16 @@
+diff --git a/src/app/api/providers/[id]/sync-models/route.ts b/src/app/api/providers/[id]/sync-models/route.ts
+index 8bee27c919ba62e9e695e88e4bcf0ecb2c4961f0..539627c36bc42e62194e3dab5735f373a2b34293 100644
+--- a/src/app/api/providers/[id]/sync-models/route.ts
++++ b/src/app/api/providers/[id]/sync-models/route.ts
+@@ -660,7 +660,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
+       );
+     }
+
+-    const allFetchedModels = modelsData.models || [];
++    const allFetchedModels = modelsData.models ?? [];
++    if (!Array.isArray(allFetchedModels)) {
++      return NextResponse.json({ error: "Invalid model discovery response" }, { status: 502 });
++    }
+     const importFreeOnly = Boolean(
+       (connection.providerSpecificData as Record<string, unknown> | undefined)?.importFreeModelsOnly
+     );

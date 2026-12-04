@@ -1,0 +1,13 @@
+diff --git a/src/lib/docsSanitizer.ts b/src/lib/docsSanitizer.ts
+index c5b41143d123c6e5a114559844f64b647772ff84..86a9731694559aa7d66300fbfa2b56ab8c0f0e43 100644
+--- a/src/lib/docsSanitizer.ts
++++ b/src/lib/docsSanitizer.ts
+@@ -27,7 +27,7 @@ const ALLOWED_ATTR = [
+ function getSanitizer(): Sanitizer {
+   if (!sanitizer) {
+     const window = new JSDOM("").window;
+-    sanitizer = createDOMPurify(window as unknown as Window);
++    sanitizer = createDOMPurify(window);
+   }
+   return sanitizer;
+ }

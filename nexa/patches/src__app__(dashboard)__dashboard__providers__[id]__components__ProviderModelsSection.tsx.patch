@@ -1,0 +1,11 @@
+diff --git a/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderModelsSection.tsx b/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderModelsSection.tsx
+index e906a6f66449503b4429fc65d6d3e4bc5807828a..3697080df830501fa4d09ca03acc3bc653f4ebf4 100644
+--- a/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderModelsSection.tsx
++++ b/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderModelsSection.tsx
+@@ -73,5 +73,5 @@ export interface ProviderModelsSectionProps {
+
+   // Model alias handlers
+-  onSetAlias: (modelId: string, alias: string, providerAlias: string) => Promise<void>;
++  onSetAlias: (modelId: string, alias: string, providerAlias?: string) => Promise<void>;
+   onDeleteAlias: (alias: string) => Promise<void>;
+   fetchProviderModelMeta: () => Promise<void>;

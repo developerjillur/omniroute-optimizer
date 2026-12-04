@@ -1,0 +1,13 @@
+diff --git a/src/app/api/resilience/model-cooldowns/route.ts b/src/app/api/resilience/model-cooldowns/route.ts
+index 9a113d9af4c50a260384dbc6f345b1f354abfe71..573d5781bcb9c1f6ad1fe04f7ca3321adda31894 100644
+--- a/src/app/api/resilience/model-cooldowns/route.ts
++++ b/src/app/api/resilience/model-cooldowns/route.ts
+@@ -44,7 +44,7 @@ export async function DELETE(request: Request) {
+   try {
+     const rawBody = await request.json().catch(() => ({}));
+     const validation = validateBody(deleteCooldownSchema, rawBody);
+-    if (!validation.success) {
++    if (validation.success === false) {
+       return NextResponse.json({ error: validation.error }, { status: 400 });
+     }
+     const body = validation.data;

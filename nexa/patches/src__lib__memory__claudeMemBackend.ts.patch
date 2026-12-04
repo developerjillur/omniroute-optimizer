@@ -1,0 +1,13 @@
+diff --git a/src/lib/memory/claudeMemBackend.ts b/src/lib/memory/claudeMemBackend.ts
+index ca519ed92cfa4ff14dd4587fa4e80240dbbf7d73..f216632479e227453e693501c4b556ba33dfdcf0 100644
+--- a/src/lib/memory/claudeMemBackend.ts
++++ b/src/lib/memory/claudeMemBackend.ts
+@@ -292,7 +292,7 @@ export class ClaudeMemBackend implements MemoryBackend {
+   }
+
+   /** claude-mem observations are immutable; updates are not supported. */
+-  async update(id: string): Promise<boolean> {
++  async update(id: string, _updates?: Parameters<MemoryBackend["update"]>[1]): Promise<boolean> {
+     log.warn("claude-mem.update.unsupported", { id });
+     return false;
+   }

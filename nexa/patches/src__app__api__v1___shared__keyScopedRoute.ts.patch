@@ -1,0 +1,25 @@
+diff --git a/src/app/api/v1/_shared/keyScopedRoute.ts b/src/app/api/v1/_shared/keyScopedRoute.ts
+index 82395ab927fdc5a9bc2e49b619271e1cf2c7c116..6ca76486f06341938364a2fb1e573fc5dfa3dcb7 100644
+--- a/src/app/api/v1/_shared/keyScopedRoute.ts
++++ b/src/app/api/v1/_shared/keyScopedRoute.ts
+@@ -11,6 +11,20 @@ import {
+ } from "@/sse/services/keyConnectionScope";
+ import { isAllRateLimitedCredentials, rateLimitedProviderResponse } from "./rateLimit";
+
++/** Both real and no-auth connections carry credential fields. Failed selections carry status flags. */
++export function hasMaterializedCredentials(value: unknown): value is {
++  apiKey?: string | null;
++  accessToken?: string | null;
++} {
++  if (!value || typeof value !== "object" || !("apiKey" in value || "accessToken" in value)) {
++    return false;
++  }
++  return (
++    (!("apiKey" in value) || value.apiKey == null || typeof value.apiKey === "string") &&
++    (!("accessToken" in value) || value.accessToken == null || typeof value.accessToken === "string")
++  );
++}
++
+ export interface ScopedApiKeyPolicy {
+   policy: ApiKeyPolicyResult;
+   /** Connection ids the key may use; null = the key is not connection-scoped. */

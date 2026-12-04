@@ -1,0 +1,13 @@
+diff --git a/src/app/(dashboard)/dashboard/providers/[id]/components/ConnectionsHeaderToolbar.tsx b/src/app/(dashboard)/dashboard/providers/[id]/components/ConnectionsHeaderToolbar.tsx
+index 1505c03acb752beed1ae7d24c3c1f65fc76cb1e5..683c96d9452ad6c0f344e9a637268404d8e91d6b 100644
+--- a/src/app/(dashboard)/dashboard/providers/[id]/components/ConnectionsHeaderToolbar.tsx
++++ b/src/app/(dashboard)/dashboard/providers/[id]/components/ConnectionsHeaderToolbar.tsx
+@@ -29,7 +29,7 @@ type ConnectionsHeaderToolbarProps = {
+   claudeRoutingSettingsLoaded: boolean;
+   claudeRoutingSettingsLoadError: string | null;
+   savingClaudeRoutingPreference: boolean;
+-  handleToggleClaudeRoutingPreference: () => void;
++  handleToggleClaudeRoutingPreference: (enabled: boolean) => void;
+   loadClaudeRoutingSettings: () => Promise<void>;
+   codexGlobalServiceMode: string;
+   codexGlobalServiceModeOptions: Array<{ value: string; label: string }>;

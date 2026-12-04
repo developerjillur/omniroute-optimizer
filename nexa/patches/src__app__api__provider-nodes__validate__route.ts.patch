@@ -1,0 +1,13 @@
+diff --git a/src/app/api/provider-nodes/validate/route.ts b/src/app/api/provider-nodes/validate/route.ts
+index 222fd7b0e20372ffbcaae57a18654ba8f8784a46..e84521e8aab420cbbbc7a36e160f8b1b658b7e13 100644
+--- a/src/app/api/provider-nodes/validate/route.ts
++++ b/src/app/api/provider-nodes/validate/route.ts
+@@ -240,6 +240,6 @@ export async function POST(request) {
+           valid: !!result.valid,
+           error: result.valid ? null : result.error || "Invalid API key",
+-          warning: result.warning || null,
+-          method: result.method || null,
++          warning: ("warning" in result && result.warning) || null,
++          method: ("method" in result && result.method) || null,
+         });
+       }

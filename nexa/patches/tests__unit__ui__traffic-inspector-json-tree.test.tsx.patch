@@ -1,0 +1,65 @@
+diff --git a/tests/unit/ui/traffic-inspector-json-tree.test.tsx b/tests/unit/ui/traffic-inspector-json-tree.test.tsx
+index f62eeeacf607e3139689267b8c87377c8c885d1d..c2de6b23699fccbc18b007f146d8b39f14ad5cc7 100644
+--- a/tests/unit/ui/traffic-inspector-json-tree.test.tsx
++++ b/tests/unit/ui/traffic-inspector-json-tree.test.tsx
+@@ -14,6 +14,8 @@ vi.mock("next-intl", () => ({
+
+ const { RequestBodyTab } =
+   await import("@/app/(dashboard)/dashboard/tools/traffic-inspector/components/tabs/RequestBodyTab");
++const { ResponseBodyTab } =
++  await import("@/app/(dashboard)/dashboard/tools/traffic-inspector/components/tabs/ResponseBodyTab");
+ const { JsonViewer } =
+   await import("@/app/(dashboard)/dashboard/tools/traffic-inspector/components/shared/JsonViewer");
+
+@@ -142,3 +144,51 @@ describe("JsonViewer on the kit JsonTree", () => {
+     expect(container.querySelector('[role="alert"]')).toBeNull();
+   });
+ });
++
++describe("ResponseBodyTab streaming responses", () => {
++  const responseWith = (body: string): InterceptedRequest => ({
++    id: "captured-response",
++    source: "agent-bridge",
++    timestamp: "2026-01-01T00:00:00Z",
++    method: "POST",
++    host: "test.invalid",
++    path: "/v1/chat/completions",
++    requestHeaders: {},
++    requestBody: null,
++    requestSize: 0,
++    responseHeaders: { "content-type": "text/event-stream" },
++    responseBody: body,
++    responseSize: body.length,
++    status: 200,
++  });
++
++  it("shows merged assistant text and tool calls and retains the raw events", async () => {
++    const event = (delta: object) => JSON.stringify({ choices: [{ index: 0, delta }] });
++    const chunks = [
++      event({ content: "Working" }),
++      event({
++        content: " now",
++        tool_calls: [{ index: 0, type: "function", function: { name: "inspect", arguments: "{}" } }],
++      }),
++    ];
++    const body = chunks.map((chunk) => `data: ${chunk}\n\n`).join("");
++    const { container } = render(<ResponseBodyTab request={responseWith(body)} />);
++    fireEvent.click(container.querySelector('[data-action="copy-value"]') as HTMLElement);
++    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
++    const result = JSON.parse(writeText.mock.calls[0][0]);
++    expect(result.choices[0].message.content).toBe("Working now");
++    expect(result.choices[0].message.tool_calls[0].function).toEqual({
++      name: "inspect",
++      arguments: "{}",
++    });
++    fireEvent.click(screen.getByRole("button", { name: "rawEvents" }));
++    expect(screen.getByText(chunks[0])).toBeTruthy();
++    expect(screen.getByText(chunks[1])).toBeTruthy();
++  });
++
++  it("preserves an incomplete event for inspection", () => {
++    const body = 'data: {"unfinished":';
++    const { container } = render(<ResponseBodyTab request={responseWith(body)} />);
++    expect(container.textContent).toContain(body);
++  });
++});

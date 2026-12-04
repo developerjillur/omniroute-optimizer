@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 888,
-    "patches": 679,
-    "new": 203,
+    "total": 895,
+    "patches": 684,
+    "new": 205,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 750,
+    "needsReview": 757,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -23,6 +23,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": ".github/workflows/docker-publish.yml",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/.github__workflows__omni-queue.yml.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": ".github/workflows/omni-queue.yml",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4534,6 +4542,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__antigravity-client-profile.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/antigravity-client-profile.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__antigravity-discovery-bootstrap.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -5078,6 +5094,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__i18n-feature-flag-auto-sync-profiles-tag-12505.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/i18n-feature-flag-auto-sync-profiles-tag-12505.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__image-generation-handler.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -5234,6 +5258,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/proxyfetch-undici-retry.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__quota-pool-log-route.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/quota-pool-log-route.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5458,6 +5490,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/upstream-error-call-log-16558.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__usage-service-hardening.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/usage-service-hardening.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5698,6 +5738,14 @@
       "layer": "new",
       "class": "nexa-specific",
       "target": "src/app/(dashboard)/dashboard/analytics/NativeCachePanel.tsx",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/src/app/(dashboard)/dashboard/costs/quota-share/components/readUsageLogEvents.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "src/app/(dashboard)/dashboard/costs/quota-share/components/readUsageLogEvents.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },
@@ -7092,6 +7140,14 @@
       "layer": "new",
       "class": "nexa-specific",
       "target": "tests/unit/ui/native-cache-panel.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/ui/quota-usage-log-card.test.tsx",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/ui/quota-usage-log-card.test.tsx",
       "conflictRisk": "none",
       "upstreamPR": null
     },

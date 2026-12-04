@@ -1,0 +1,18 @@
+diff --git a/.github/workflows/omni-queue.yml b/.github/workflows/omni-queue.yml
+index 4f59aee0649abaa99583534b0f6bfc88ff9f8478..e87b739f8bc0901f1cc3bd2d3cf8b42d49aa3217 100644
+--- a/.github/workflows/omni-queue.yml
++++ b/.github/workflows/omni-queue.yml
+@@ -252,11 +252,11 @@ jobs:
+           INPUT_SHA: ${{ inputs.sha }}
+         run: |
+           set -euo pipefail
+-          args=()
++          args=(scripts/merge-queue/tick.mjs)
+           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+             if [ -n "${INPUT_BASE:-}" ]; then args+=(--base "$INPUT_BASE"); fi
+             args+=(--action "${INPUT_ACTION:-tick}")
+             if [ -n "${INPUT_REASON:-}" ]; then args+=(--reason "$INPUT_REASON"); fi
+             if [ -n "${INPUT_SHA:-}" ]; then args+=(--sha "$INPUT_SHA"); fi
+           fi
+-          node scripts/merge-queue/tick.mjs "${args[@]}"
++          node "${args[@]}"

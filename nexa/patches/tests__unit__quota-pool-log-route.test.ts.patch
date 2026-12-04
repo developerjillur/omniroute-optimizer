@@ -1,0 +1,30 @@
+diff --git a/tests/unit/quota-pool-log-route.test.ts b/tests/unit/quota-pool-log-route.test.ts
+index 7f94cc37cb8e06142a4c6d8a4207a4e935da7072..d78c8d8a7934f5b5f4aee04ae215e9d28a55a148 100644
+--- a/tests/unit/quota-pool-log-route.test.ts
++++ b/tests/unit/quota-pool-log-route.test.ts
+@@ -17,4 +17,5 @@ import { readFileSync } from "node:fs";
+ import { join, dirname } from "node:path";
+ import { fileURLToPath } from "node:url";
++import { readUsageLogEvents } from "../../src/app/(dashboard)/dashboard/costs/quota-share/components/readUsageLogEvents.ts";
+
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+@@ -194,8 +195,15 @@ test("UsageLogCard: renders logEmpty i18n key for empty state", () => {
+ });
+
+-test("UsageLogCard: fail-soft — guards events with ?? []", () => {
+-  assert.ok(
+-    usageLogCardSrc.includes("?? []"),
+-    "UsageLogCard must guard events with ?? [] for fail-soft behavior"
++test("usage log accepts valid rows and drops missing, malformed or mixed entries", () => {
++  const event = {
++    apiKeyId: "test-key", dimensionKey: "pool:tokens:daily", unit: "tokens", window: "daily",
++    bucketIndex: 1, consumed: 12, updatedAt: 1700000000000,
++  };
++  for (const invalid of [undefined, null, {}, "bad", [null, { ...event, apiKeyId: null }]]) {
++    assert.deepEqual(readUsageLogEvents(invalid), []);
++  }
++  assert.deepEqual(
++    readUsageLogEvents([null, { ...event, consumed: "12" }, event, { ...event, unit: {} }]),
++    [event]
+   );
+ });

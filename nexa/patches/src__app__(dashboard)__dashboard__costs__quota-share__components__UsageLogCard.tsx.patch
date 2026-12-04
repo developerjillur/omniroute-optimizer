@@ -1,13 +1,22 @@
 diff --git a/src/app/(dashboard)/dashboard/costs/quota-share/components/UsageLogCard.tsx b/src/app/(dashboard)/dashboard/costs/quota-share/components/UsageLogCard.tsx
-index c466b914846f93084a5d1efec3e025b488e893aa..577574094184c5d5799529129db495b2d5f8c21f 100644
+index c466b914846f93084a5d1efec3e025b488e893aa..5f195c79f91dee7fd18c583addc90ba69f9ad3f2 100644
 --- a/src/app/(dashboard)/dashboard/costs/quota-share/components/UsageLogCard.tsx
 +++ b/src/app/(dashboard)/dashboard/costs/quota-share/components/UsageLogCard.tsx
-@@ -48,12 +48,12 @@ export default function UsageLogCard({ poolId, keyLabels }: UsageLogCardProps) {
+@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
+ import { useTranslations } from "next-intl";
+ import Button from "@/shared/components/Button";
+ import Icon from "@/shared/components/Icon";
++import { readUsageLogEvents } from "./readUsageLogEvents";
+ import type { ConsumptionEvent } from "@/lib/db/quotaConsumption";
+
+ export interface UsageLogCardProps {
+@@ -47,13 +48,12 @@ export default function UsageLogCard({ poolId, keyLabels }: UsageLogCardProps) {
+       .then((r) => (r.ok ? r.json() : null))
        .then((data) => {
          if (!alive) return;
-         const raw: unknown = data?.events;
+-        const raw: unknown = data?.events;
 -        setEvents(Array.isArray(raw) ? (raw as ConsumptionEvent[]) : ([] ?? []));
-+        setEvents(Array.isArray(raw) ? (raw as ConsumptionEvent[]) : []);
++        setEvents(readUsageLogEvents(data?.events));
          setLoaded(true);
        })
        .catch(() => {

@@ -1,0 +1,27 @@
+diff --git a/tests/unit/i18n-feature-flag-auto-sync-profiles-tag-12505.test.ts b/tests/unit/i18n-feature-flag-auto-sync-profiles-tag-12505.test.ts
+index 12beeb71198dca0188a3978e74f3b23170d68129..d8e5f0c25aea3c8ab5f862277b80123f4f2493c6 100644
+--- a/tests/unit/i18n-feature-flag-auto-sync-profiles-tag-12505.test.ts
++++ b/tests/unit/i18n-feature-flag-auto-sync-profiles-tag-12505.test.ts
+@@ -119,17 +119,12 @@ describe(`i18n — ${FLAG_KEY} description UNCLOSED_TAG regression (#12505)`, ()
+     );
+   });
+
+-  it("the TypeScript default description parses and uses the same quoting", () => {
++  it("the API and the untranslated card fallback expose the literal profile path as plain text", () => {
+     const flag = FEATURE_FLAG_DEFINITIONS.find((f) => f.key === FLAG_KEY);
+     assert.ok(flag, `${FLAG_KEY} must be defined`);
+-    assert.doesNotThrow(() =>
+-      parse(flag.description, { captureLocation: false, shouldParseSkeletons: true })
+-    );
+-    assert.ok(flag.description.includes(QUOTED_PATH), `default must contain ${QUOTED_PATH}`);
+-    assert.equal(
+-      flag.description.includes(RAW_PATH),
+-      false,
+-      `default must not contain ${RAW_PATH}`
+-    );
++    // FeatureFlagsGrid passes this string straight to the card if its locale key is missing.
++    assert.ok(flag.description.includes(RENDERED_PATH), "fallback must show the literal path");
++    assert.equal(flag.description.includes(QUOTED_PATH), false, "ICU quotes would appear on screen");
++    assert.equal(flag.description.includes(ENTITY_PATH), false, "HTML entities would appear on screen");
+   });
+ });

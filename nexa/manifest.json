@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 761,
-    "patches": 552,
+    "total": 766,
+    "patches": 557,
     "new": 203,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 623,
+    "needsReview": 628,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -103,6 +103,30 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "bin/omniroute.mjs",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/config__quality__build-typecheck-baseline.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "config/quality/build-typecheck-baseline.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/config__quality__ts-nocheck-baseline.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "config/quality/ts-nocheck-baseline.json",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/config__quality__ts-suppressions-baseline.json.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "config/quality/ts-suppressions-baseline.json",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -875,6 +899,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/mcp-server/__tests__/createComboTool.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__mcp-server__server.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/mcp-server/server.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -3898,6 +3930,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/api-key-self-service.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__api__cursor-model-sync-locality.spec.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/api/cursor-model-sync-locality.spec.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

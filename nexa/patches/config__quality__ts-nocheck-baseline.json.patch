@@ -1,0 +1,57 @@
+diff --git a/config/quality/ts-nocheck-baseline.json b/config/quality/ts-nocheck-baseline.json
+index d2096e06403909bec256ba882a60549944b879e2..ec40fd9f4a1cdf1fd4be23924593b9575b5cbef6 100644
+--- a/config/quality/ts-nocheck-baseline.json
++++ b/config/quality/ts-nocheck-baseline.json
+@@ -22,7 +22,7 @@
+     "src/lib/usage/migrations.ts"
+   ],
+   "_program": {
+-    "files": 6072,
++    "files": 6691,
+     "include": [
+       "electron/**/*.d.ts",
+       "src/**/*.ts",
+@@ -52,7 +52,11 @@
+     ],
+     "compilerOptions": {
+       "target": "ES2022",
+-      "lib": ["dom", "dom.iterable", "esnext"],
++      "lib": [
++        "dom",
++        "dom.iterable",
++        "esnext"
++      ],
+       "allowJs": true,
+       "checkJs": false,
+       "skipLibCheck": true,
+@@ -68,12 +72,24 @@
+       "incremental": true,
+       "forceConsistentCasingInFileNames": true,
+       "paths": {
+-        "@/*": ["./src/*"],
+-        "@omniroute/open-sse": ["./open-sse"],
+-        "@omniroute/open-sse/*": ["./open-sse/*"],
+-        "@omniroute/browser-pool": ["./packages/browser-pool/src"],
+-        "@omniroute/ui-kit": ["./packages/ui-kit/src"],
+-        "@omniroute/ui-kit/*": ["./packages/ui-kit/src/*"]
++        "@/*": [
++          "./src/*"
++        ],
++        "@omniroute/open-sse": [
++          "./open-sse"
++        ],
++        "@omniroute/open-sse/*": [
++          "./open-sse/*"
++        ],
++        "@omniroute/browser-pool": [
++          "./packages/browser-pool/src"
++        ],
++        "@omniroute/ui-kit": [
++          "./packages/ui-kit/src"
++        ],
++        "@omniroute/ui-kit/*": [
++          "./packages/ui-kit/src/*"
++        ]
+       },
+       "plugins": [
+         {

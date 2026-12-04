@@ -1,0 +1,24 @@
+diff --git a/open-sse/mcp-server/server.ts b/open-sse/mcp-server/server.ts
+index 9df854a5da92af407d6e263e573fcaff6a4e749e..44dff834f8c32fdce5ac2576d749432c13b44e7e 100644
+--- a/open-sse/mcp-server/server.ts
++++ b/open-sse/mcp-server/server.ts
+@@ -12,5 +12,5 @@ import {
+   getComboMetricsInput,
+   switchComboInput,
+-  createComboInput,
++  createComboTool,
+   checkQuotaInput,
+   routeRequestInput,
+@@ -376,9 +376,9 @@ export function createMcpServer(options?: CreateMcpServerOptions): McpServer {
+     "omniroute_create_combo",
+     {
+-      description: "Registers a new combo (model chain) with name, models, and strategy",
+-      inputSchema: createComboInput,
++      description: createComboTool.description,
++      inputSchema: createComboTool.inputSchema,
+     },
+     withScopeEnforcement("omniroute_create_combo", (args) =>
+-      handleCreateCombo(createComboInput.parse(args))
++      handleCreateCombo(createComboTool.inputSchema.parse(args))
+     )
+   );

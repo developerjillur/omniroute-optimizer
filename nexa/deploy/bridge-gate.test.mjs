@@ -11,6 +11,16 @@ test("Webpack count route preserves native headers and request cancellation", ()
   assert.equal(inspectCompiledCountRoute(route), true);
 });
 
+test("matches expanded credentials while requiring headers and signal from the same request", () => {
+  const expanded = route.replace(
+    "credentials:c,",
+    'credentials:{...c,apiKey:c.apiKey??void 0,accessToken:c.accessToken??void 0,refreshToken:"refreshToken"in c?c.refreshToken??void 0:void 0,expiresAt:"expiresAt"in c?c.expiresAt??void 0:void 0},'
+  );
+  assert.equal(inspectCompiledCountRoute(expanded), true);
+  assert.equal(inspectCompiledCountRoute(expanded.replace("signal:a.signal", "signal:b.signal")), false);
+  assert.equal(inspectCompiledCountRoute(expanded.replace("},clientHeaders:", "}});other({clientHeaders:")), false);
+});
+
 function compiledModules() {
   const root = "package/dist/src/mitm/";
   return {

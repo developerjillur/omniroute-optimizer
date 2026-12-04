@@ -20,10 +20,12 @@ export function inspectServerContract(source) {
   ].every((value) => source.includes(value));
 }
 
+// Both supported compilers keep these options in the countTokens call. The
+// compiler may inline the credential normalization object at this boundary.
+const countOptions = /\bcountTokens(?:\?\.)?\(\{model:[^,;{}]+,body:[^,;{}]+,credentials:(?:[\w$.]+|\{[^{};]*\}),clientHeaders:Object\.fromEntries\(([\w$]+)\.headers\.entries\(\)\),signal:\1\.signal(?=[,}])/;
+
 export function inspectCompiledCountRoute(source) {
-  return /countTokens[\s\S]{0,180}clientHeaders:Object\.fromEntries\([^)]*\.headers\.entries\(\)\),signal:/.test(
-    source
-  );
+  return countOptions.test(source);
 }
 
 export function inspectCompiledBridgeLifecycle(modules) {
@@ -157,7 +159,7 @@ export function verifyPackage(archive, { allowPriorLifecycle = false } = {}) {
           `
 import json,re,sys,tarfile
 wanted=set(json.loads(sys.argv[2]))
-pattern=rb'countTokens[\\s\\S]{0,180}clientHeaders:Object\\.fromEntries\\([^)]*\\.headers\\.entries\\(\\)\\),signal:'
+pattern=re.compile(sys.argv[3].encode("ascii"))
 with tarfile.open(sys.argv[1], 'r|gz') as archive:
     for member in archive:
         if member.name in wanted and re.search(pattern,archive.extractfile(member).read()):
@@ -166,6 +168,7 @@ raise SystemExit('Compiled token-count route drops native protocol headers or ca
 `,
           archive,
           JSON.stringify(countChunks),
+          countOptions.source,
         ],
         { stdio: "pipe", maxBuffer: 1024 * 1024 }
       );

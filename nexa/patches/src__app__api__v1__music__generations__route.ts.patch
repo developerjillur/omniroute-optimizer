@@ -1,8 +1,14 @@
 diff --git a/src/app/api/v1/music/generations/route.ts b/src/app/api/v1/music/generations/route.ts
-index 2555a437684e5621528428fd0d95395783461e4a..c3f3295435163086b9d315b0df34b8b62da205aa 100644
+index 2555a437684e5621528428fd0d95395783461e4a..8ddf0403e92a11984d5b61d5a3a5b73d398b8ca5 100644
 --- a/src/app/api/v1/music/generations/route.ts
 +++ b/src/app/api/v1/music/generations/route.ts
-@@ -99,7 +99,7 @@ async function dispatchMusicModel(
+@@ -94,12 +94,12 @@ async function dispatchMusicModel(
+     log,
+     signal: request.signal,
+   });
+-  if (!result.success) {
++  if (!result.success || !("data" in result) || result.data == null) {
+     return failedMediaGenerationResponse(result, "Music generation provider error");
    }
    await clearRecoveredProviderState(credentials);
    return successfulMediaGenerationResponse({

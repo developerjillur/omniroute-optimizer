@@ -1,0 +1,72 @@
+diff --git a/tests/unit/build/gate-process.test.ts b/tests/unit/build/gate-process.test.ts
+index ddd12392a7960dffb195a942de5e8473aba78b6d..76befbe366bd32a46e7aca52d133992cf2c7975e 100644
+--- a/tests/unit/build/gate-process.test.ts
++++ b/tests/unit/build/gate-process.test.ts
+@@ -1,6 +1,6 @@
+ import test from "node:test";
+ import assert from "node:assert/strict";
+-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
++import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { runGateProcess } from "../../../scripts/quality/gate-process.mjs";
+@@ -94,6 +94,59 @@ test("heartbeat observes persisted progress and supports cancellation", async (t
+   assert.notEqual(result.code, 0);
+ });
+
++test(
++  "Darwin cancellation requires the owned group to disappear after a permission error",
++  { skip: process.platform !== "darwin" },
++  async (t) => {
++    const options = fixture(t);
++    const controller = new AbortController();
++    const stop = join(options.cwd, "stop");
++    const realKill = process.kill.bind(process);
++    let group = 0;
++    let gone = false;
++    let denied = false;
++    t.mock.method(process, "kill", (pid: number, sig: NodeJS.Signals | number) => {
++      assert.equal(pid, -group, "only the fixture's own process group may be addressed");
++      if (sig === 0) {
++        try {
++          return realKill(pid, 0);
++        } catch (error) {
++          if ((error as NodeJS.ErrnoException).code === "ESRCH") gone = true;
++          throw error;
++        }
++      }
++      assert.equal(gone, false, "a confirmed absent group must never be signalled again");
++      denied = true;
++      writeFileSync(stop, "exit");
++      throw Object.assign(new Error("fixture signal denied"), { code: "EPERM" });
++    });
++    const result = await runGateProcess(process.execPath, [
++      "-e",
++      `const fs = require("node:fs");
++       const deadline = Date.now() + 5000;
++       console.log(process.pid);
++       setInterval(() => {
++         if (fs.existsSync(process.argv[1]) || Date.now() > deadline) process.exit(0);
++       }, 5);`,
++      stop,
++    ], {
++      ...options,
++      signal: controller.signal,
++      heartbeatMs: 20,
++      onHeartbeat({ bytes }: { bytes: number }) {
++        if (!bytes || controller.signal.aborted) return;
++        group = Number(readFileSync(options.logPath, "utf8").trim());
++        assert.ok(Number.isInteger(group) && group > 1);
++        controller.abort();
++      },
++    });
++    assert.ok(denied && gone);
++    assert.equal(result.receipt.cleanupError, null);
++    assert.equal(result.receipt.outcome, "CANCELLED");
++    assert.notEqual(result.code, 0);
++  }
++);
++
+ test("excess output is infrastructure failure with a persisted partial log", async (t) => {
+   const result = await runGateProcess(process.execPath, ["-e", "console.log('x'.repeat(10000))"], {
+     ...fixture(t),

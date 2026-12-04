@@ -1,0 +1,78 @@
+diff --git a/tests/integration/traffic-inspector-requests.test.ts b/tests/integration/traffic-inspector-requests.test.ts
+index 7f46042abf9f07d065bd1efcdf1726e4a011b584..3bf59becb28a174003ffd1a35663a80c47d44b1e 100644
+--- a/tests/integration/traffic-inspector-requests.test.ts
++++ b/tests/integration/traffic-inspector-requests.test.ts
+@@ -11,6 +11,7 @@ import fs from "node:fs";
+ import os from "node:os";
+ import path from "node:path";
+ import { randomUUID } from "node:crypto";
++import { createServer } from "node:http";
+
+ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-ti-reqs-"));
+ process.env.DATA_DIR = TEST_DATA_DIR;
+@@ -19,6 +20,7 @@ const { globalTrafficBuffer } = await import("../../src/mitm/inspector/buffer.ts
+ const requestsRoute = await import("../../src/app/api/tools/traffic-inspector/requests/route.ts");
+ const requestDetailRoute =
+   await import("../../src/app/api/tools/traffic-inspector/requests/[id]/route.ts");
++const replayRoute = await import("../../src/app/api/tools/traffic-inspector/requests/[id]/replay/route.ts");
+ const annotationRoute =
+   await import("../../src/app/api/tools/traffic-inspector/requests/[id]/annotation/route.ts");
+
+@@ -181,3 +183,57 @@ test("PUT /requests/[id]/annotation: rejects annotation > 10000 chars", async ()
+   });
+   assert.equal(res.status, 400);
+ });
++
++test("POST /requests/[id]/replay forwards the recorded request to the local router", async (t) => {
++  const calls: { path?: string; method?: string; body: string; source?: string | string[] }[] = [];
++  const sink = createServer(async (req, res) => {
++    const chunks: Buffer[] = [];
++    for await (const chunk of req) chunks.push(Buffer.from(chunk));
++    calls.push({
++      path: req.url,
++      method: req.method,
++      body: Buffer.concat(chunks).toString(),
++      source: req.headers["x-omniroute-source"],
++    });
++    res.writeHead(202, { "content-type": "application/json" });
++    res.end(JSON.stringify({ accepted: true }));
++  });
++  await new Promise<void>((resolve, reject) => {
++    sink.once("error", reject);
++    sink.listen(0, "127.0.0.1", resolve);
++  });
++  t.after(
++    () =>
++      new Promise<void>((resolve) => {
++        sink.close(() => resolve());
++        sink.closeAllConnections();
++      })
++  );
++  const address = sink.address();
++  assert.ok(address && typeof address === "object");
++  const privateRouter = "http://127.0.0.1:" + address.port;
++  const previous = process.env.OMNIROUTE_BASE_URL;
++  process.env.OMNIROUTE_BASE_URL = privateRouter;
++  t.after(() => {
++    if (previous === undefined) delete process.env.OMNIROUTE_BASE_URL;
++    else process.env.OMNIROUTE_BASE_URL = previous;
++  });
++
++  const id = randomUUID();
++  const body = JSON.stringify({ message: "fixture" });
++  globalTrafficBuffer.push({
++    ...makeEntry({ id, host: "fixture.invalid" }),
++    path: "/fixture-only",
++    requestBody: body,
++    requestSize: Buffer.byteLength(body),
++  });
++  const response = await replayRoute.POST(new Request(privateRouter, { method: "POST" }), {
++    params: Promise.resolve({ id }),
++  });
++  assert.equal(response.status, 202);
++  assert.equal(response.headers.get("content-type"), "application/json");
++  assert.deepEqual(await response.json(), { accepted: true });
++  assert.deepEqual(calls, [
++    { path: "/fixture-only", method: "POST", body, source: "inspector-replay" },
++  ]);
++});

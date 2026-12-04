@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 963,
-    "patches": 748,
+    "total": 966,
+    "patches": 751,
     "new": 209,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 825,
+    "needsReview": 828,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -1801,6 +1801,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "scripts/perf/routing-events-bench.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/scripts__quality__gate-process.mjs.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "scripts/quality/gate-process.mjs",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4713,6 +4721,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__integration__traffic-inspector-requests.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/integration/traffic-inspector-requests.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__integration__v1-models-swr-response-flush-8728.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -4869,6 +4885,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/breadcrumb-trail-routes.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__build__gate-process.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/build/gate-process.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

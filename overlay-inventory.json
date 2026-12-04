@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1168,
-  "totalNexaBytes": 4482642,
+  "trackedNexaFiles": 1171,
+  "totalNexaBytes": 4492131,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 254023,
-      "sha256": "b9ca85e4caf602bd2ad2aebc25bb0087d15bf8b1589b1ca93af674adbe6e6a2e",
-      "gitBlobSha": "ed0b58b3457b330c1f9725a5706c3109cb17e636"
+      "bytes": 254815,
+      "sha256": "1f663c30ffaf5ed23071a65633532060d2515f8f9de6dfe0b7915a9d470698bc",
+      "gitBlobSha": "2323e212b8d7f91fc95aceeec56011c3d79d27ed"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -3973,6 +3973,13 @@
       "gitBlobSha": "d16d11d9919285e17b31781687e718a7b90b8978"
     },
     {
+      "path": "nexa/patches/scripts__quality__gate-process.mjs.patch",
+      "mode": "100644",
+      "bytes": 2353,
+      "sha256": "7fdd924949dd4ae9bfca502290b41fd3221cbac2359175f1e77ed3f478243ae4",
+      "gitBlobSha": "82b71152974b8d626794b99d88ca3f2ac7bbc4f8"
+    },
+    {
       "path": "nexa/patches/scripts__router-eval__index.ts.patch",
       "mode": "100644",
       "bytes": 1229,
@@ -6535,6 +6542,13 @@
       "gitBlobSha": "d4eb0a75dc381a0521ce6456d1fd71130593a8a4"
     },
     {
+      "path": "nexa/patches/tests__integration__traffic-inspector-requests.test.ts.patch",
+      "mode": "100644",
+      "bytes": 3393,
+      "sha256": "73da4147f0613a7bf4ee427bb88c6e2cfbaff68159d956948de327136f9dc433",
+      "gitBlobSha": "d99ead45fbdb6e53d5eb1cbc12b68e7bfe91f41e"
+    },
+    {
       "path": "nexa/patches/tests__integration__v1-models-swr-response-flush-8728.test.ts.patch",
       "mode": "100644",
       "bytes": 4440,
@@ -6673,6 +6687,13 @@
       "bytes": 1137,
       "sha256": "7348839dc3a2fa0d0f2b4bd50b2eda16ec829faaf66ad1d8da0dfe0106add77b",
       "gitBlobSha": "593ca181bc68d95c0b42f1d6ffaccd3f8f34f886"
+    },
+    {
+      "path": "nexa/patches/tests__unit__build__gate-process.test.ts.patch",
+      "mode": "100644",
+      "bytes": 2951,
+      "sha256": "1e08cb785d08d96283cac5f2bba1141def2d8f3c55eef1d3d1f13ee067904a95",
+      "gitBlobSha": "7a8aded0a6474cb7b3470e0ea078ac8949097c9c"
     },
     {
       "path": "nexa/patches/tests__unit__build__webpack-build-cache.test.ts.patch",

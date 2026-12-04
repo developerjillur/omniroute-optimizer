@@ -1,0 +1,56 @@
+diff --git a/scripts/quality/gate-process.mjs b/scripts/quality/gate-process.mjs
+index 356a538a8ff4bcae7baa325cbe7909dd3e7507b8..8028aed1385e1bcb2872a100038a6b3867b43440 100644
+--- a/scripts/quality/gate-process.mjs
++++ b/scripts/quality/gate-process.mjs
+@@ -47,6 +47,10 @@ export async function runGateProcess(command, args, options) {
+     settled = true;
+     resolveDone();
+   };
++  const rememberCleanupError = (error) => {
++    // A later transient permission error cannot erase an earlier I/O or system failure.
++    if (!cleanupError || error.code !== "EPERM") cleanupError = error.code || "cleanup failed";
++  };
+   const killTree = (killSignal) => {
+     if (!child?.pid) return;
+     try {
+@@ -63,7 +67,7 @@ export async function runGateProcess(command, args, options) {
+         process.kill(-child.pid, killSignal);
+       }
+     } catch (error) {
+-      if (error.code !== "ESRCH") cleanupError = error.code || "cleanup failed";
++      if (error.code !== "ESRCH") rememberCleanupError(error);
+     }
+   };
+   const terminate = (reason) => {
+@@ -119,7 +123,14 @@ export async function runGateProcess(command, args, options) {
+             process.kill(-child.pid, 0);
+             terminate("ORPHANED_DESCENDANTS");
+           } catch (error) {
+-            if (error.code !== "ESRCH") terminate("CLEANUP_ERROR");
++            if (error.code === "ESRCH") {
++              // The owned process group has gone. Its numeric ID can be reused.
++              clearTimeout(escalation);
++              escalation = null;
++            } else {
++              rememberCleanupError(error);
++              terminate("CLEANUP_ERROR");
++            }
+           }
+         }
+       });
+@@ -146,6 +157,15 @@ export async function runGateProcess(command, args, options) {
+     signal?.removeEventListener("abort", cancel);
+     closeSync(fd);
+   }
++  // Darwin can report EPERM while only exiting group members remain. Accept
++  // completion only once the kernel confirms that the entire group is gone.
++  if (process.platform === "darwin" && cleanupError === "EPERM" && child?.pid) {
++    try {
++      process.kill(-child.pid, 0);
++    } catch (error) {
++      if (error.code === "ESRCH") cleanupError = null;
++    }
++  }
+   const outcome = cleanupError
+     ? "CLEANUP_ERROR"
+     : fault || (exitSignal ? "SIGNAL" : exitCode === 0 ? "PASS" : "FAIL");

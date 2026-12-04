@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 964,
-  "totalNexaBytes": 3769999,
+  "trackedNexaFiles": 966,
+  "totalNexaBytes": 3775183,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 201084,
-      "sha256": "1e712ef4464b8290e32d87e414a900c7417d4e81d9104905068d2f89d71ca8b6",
-      "gitBlobSha": "8d109be0be68493ec6396537e0628420d7776fb8"
+      "bytes": 201646,
+      "sha256": "ae247a2e99a2ab58fd1b5116ae6afa3bb5ee0e589ed65a32abb0f9fca3a6c328",
+      "gitBlobSha": "a8ee448f2753bcb5827a93cd3985314b89ebf6bf"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -4892,9 +4892,9 @@
     {
       "path": "nexa/patches/src__lib__db__compression.ts.patch",
       "mode": "100644",
-      "bytes": 719,
-      "sha256": "c47064d825362f6e5b46fdf6ac951746d0e6bdd83642986ec00fc8d9c78433a8",
-      "gitBlobSha": "c35ef83003f5e83794cb23dc056e0e78e067d9d0"
+      "bytes": 3136,
+      "sha256": "559aaf1de4880d847a15a2a18695c2ed8c0a3a6e02067ecf966b2703331b032c",
+      "gitBlobSha": "f154317fe9d226334e7a6cc80a557aaf618c6d8b"
     },
     {
       "path": "nexa/patches/src__lib__db__core.ts.patch",
@@ -5625,6 +5625,13 @@
       "gitBlobSha": "9099ccdbb78ee51b425621ba5a0d5447bf9e2210"
     },
     {
+      "path": "nexa/patches/src__shared__validation__compressionConfigSchemas.ts.patch",
+      "mode": "100644",
+      "bytes": 949,
+      "sha256": "da6dd2dcb171e28dff03baebeaf9d27faa684920763438d1cd16fe6ab910f60c",
+      "gitBlobSha": "ff4b589683f2a577642b5cf4cbfc04e00c99ee89"
+    },
+    {
       "path": "nexa/patches/src__shared__validation__schemas__pricing.ts.patch",
       "mode": "100644",
       "bytes": 671,
@@ -5952,6 +5959,13 @@
       "bytes": 985,
       "sha256": "935e8c38f9c4653945f81b9342050a84d6877a7e4e17b9dbe481bfae3392ce92",
       "gitBlobSha": "5b5a78f25d7533c6a4b48595ac343ade07c50556"
+    },
+    {
+      "path": "nexa/patches/tests__unit__compression__mode-and-pipeline.test.ts.patch",
+      "mode": "100644",
+      "bytes": 1256,
+      "sha256": "43c2eb5e612e6c7e2f794febb21e7521ef8f218f4883e36f6201fd4950ea8069",
+      "gitBlobSha": "36c56b66a78156f362466dbbe63ec3b8da750aa1"
     },
     {
       "path": "nexa/patches/tests__unit__connection-test-closes-degraded-breaker.test.ts.patch",

@@ -1,0 +1,13 @@
+diff --git a/src/shared/validation/compressionConfigSchemas.ts b/src/shared/validation/compressionConfigSchemas.ts
+index 7219b53fd9b9755a700cc3ba279dfc8a1c4a0bdd..920f359511eef4a3fca9eed6beb9a9e5cffe98fc 100644
+--- a/src/shared/validation/compressionConfigSchemas.ts
++++ b/src/shared/validation/compressionConfigSchemas.ts
+@@ -192,7 +192,7 @@ const structuralStepConfigSchema = z.record(z.string(), z.unknown()).optional();
+  * Writable stacked-pipeline step shape for PUT /api/settings/compression and
+  * PUT /api/context/combos/[id]. MUST accept every engine id in ENGINE_CATALOG /
+  * GET /api/compression/engines and every engine the DB normalizer keeps
+- * (src/lib/db/compression.ts STACKED_PIPELINE_ENGINE_IDS). Issue #6747: a 5-engine
++ * (src/lib/db/compression.ts normalizeStackedPipeline). Issue #6747: a 5-engine
+  * discriminator rejected session-dedup/ccr/headroom/relevance/llmlingua on write even
+  * though GET returned them.
+  */

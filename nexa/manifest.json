@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 759,
-    "patches": 550,
+    "total": 761,
+    "patches": 552,
     "new": 203,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 621,
+    "needsReview": 623,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -3718,6 +3718,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__shared__validation__compressionConfigSchemas.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/shared/validation/compressionConfigSchemas.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__shared__validation__schemas__pricing.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -4082,6 +4090,14 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "tests/unit/combo/quota-weighted-strategy.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__compression__mode-and-pipeline.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/compression/mode-and-pipeline.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

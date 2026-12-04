@@ -1,13 +1,71 @@
 diff --git a/src/lib/db/compression.ts b/src/lib/db/compression.ts
-index 8fc9968fb8d97a1773d4604dbb5378f558057187..baafbfd4949df6a1593c795d166a0fb0e4da9843 100644
+index 8fc9968fb8d97a1773d4604dbb5378f558057187..ac9ba0185ff358dec29c52da15677c000668c731 100644
 --- a/src/lib/db/compression.ts
 +++ b/src/lib/db/compression.ts
-@@ -346,6 +346,8 @@ const STACKED_PIPELINE_ENGINE_IDS = new Set([
- ]);
- 
+@@ -37,6 +37,7 @@ import {
+ import { normalizeCompressionExclusions } from "@omniroute/open-sse/services/compression/exclusions.ts";
+ import { DEFAULT_CONTEXT_BUDGET } from "@omniroute/open-sse/services/compression/adaptiveCompression/types.ts";
+ import { normalizeContextBudgetConfig } from "./compressionContextBudget";
++import { stackedPipelineStepSchema } from "@/shared/validation/compressionConfigSchemas";
+ import {
+   isPreserveSystemPromptMode,
+   normalizePreserveSystemPromptMode,
+@@ -326,43 +327,27 @@ function normalizeContextEditingConfig(value: unknown): ContextEditingConfig {
+   };
+ }
+
+-// Engines allowed in the global stackedPipeline setting. MUST stay in sync with the
+-// compression-combo KNOWN_ENGINE_IDS (src/lib/db/compressionCombos.ts) and with
+-// stackedPipelineStepSchema / ENGINE_CATALOG — otherwise the global setting silently
+-// strips engines the combo path accepts (B-PIPELINE-DIVERGENCE / #6747).
+-const STACKED_PIPELINE_ENGINE_IDS = new Set([
+-  "lite",
+-  "caveman",
+-  "aggressive",
+-  "ultra",
+-  "rtk",
+-  "codex-responses",
+-  "headroom",
+-  "session-dedup",
+-  "ccr",
+-  "llmlingua",
+-  "relevance",
+-  "omniglyph",
+-]);
+-
  export function normalizeStackedPipeline(value: unknown): CompressionPipelineStep[] {
 +  // An explicit empty pipeline is an operator opt-out, not a missing legacy value.
 +  if (Array.isArray(value) && value.length === 0) return [];
    const source = Array.isArray(value) ? value : (DEFAULT_COMPRESSION_CONFIG.stackedPipeline ?? []);
    const pipeline: CompressionPipelineStep[] = [];
    for (const entry of source) {
+     const record = toRecord(entry);
+-    const engine = record.engine;
+-    if (typeof engine !== "string" || !STACKED_PIPELINE_ENGINE_IDS.has(engine)) {
+-      continue;
++    const { engine, intensity } = record;
++    const hasIntensity = typeof intensity === "string";
++    let step = stackedPipelineStepSchema.safeParse(hasIntensity ? { engine, intensity } : { engine });
++    if (!step.success && hasIntensity) {
++      // A legacy unsupported level falls back to the engine's default.
++      step = stackedPipelineStepSchema.safeParse({ engine });
+     }
+-    pipeline.push({
+-      engine: engine as CompressionPipelineStep["engine"],
+-      ...(typeof record.intensity === "string"
+-        ? { intensity: record.intensity as CompressionPipelineStep["intensity"] }
+-        : {}),
+-      ...(record.config && typeof record.config === "object"
+-        ? { config: record.config as Record<string, unknown> }
+-        : {}),
+-    });
++    if (!step.success) continue;
++    // Saved config can carry engine-specific fields from earlier versions.
++    pipeline.push(
++      record.config && typeof record.config === "object"
++        ? { ...step.data, config: toRecord(record.config) }
++        : step.data
++    );
+   }
+   return pipeline.length > 0 ? pipeline : (DEFAULT_COMPRESSION_CONFIG.stackedPipeline ?? []);
+ }

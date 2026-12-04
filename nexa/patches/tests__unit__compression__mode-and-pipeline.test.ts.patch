@@ -1,0 +1,23 @@
+diff --git a/tests/unit/compression/mode-and-pipeline.test.ts b/tests/unit/compression/mode-and-pipeline.test.ts
+index 7361f5d320a68928c8fc9cdf84c41e257617f729..caa688f468cc63f08d022330246c027cc39cb356 100644
+--- a/tests/unit/compression/mode-and-pipeline.test.ts
++++ b/tests/unit/compression/mode-and-pipeline.test.ts
+@@ -60,3 +60,18 @@ test("normalizeStackedPipeline keeps headroom/ccr/session-dedup/llmlingua (B-PIP
+   }
+   assert.ok(!engines.includes("bogus-engine"), "unknown engine ids are still dropped");
+ });
++
++test("saved steps preserve supported levels, legacy config and structural metadata", () => {
++  const pipeline = normalizeStackedPipeline([
++    { engine: "rtk", intensity: "minimal" },
++    { engine: "session-dedup", intensity: "legacy-level", config: { persistedOption: 3 } },
++    { engine: "caveman", intensity: "unknown-level", config: { minMessageLength: 120 } },
++    { engine: "unknown-engine", intensity: "minimal" },
++  ]);
++  assert.deepEqual(pipeline, [
++    { engine: "rtk", intensity: "minimal" },
++    { engine: "session-dedup", intensity: "legacy-level", config: { persistedOption: 3 } },
++    { engine: "caveman", config: { minMessageLength: 120 } },
++  ]);
++  assert.deepEqual(normalizeStackedPipeline([]), []);
++});

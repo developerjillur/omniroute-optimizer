@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 767,
-    "patches": 558,
+    "total": 768,
+    "patches": 559,
     "new": 203,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 629,
+    "needsReview": 630,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -4466,6 +4466,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/translator/claude-web-search-to-gemini-grounding.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__ui__CliCodePage.test.tsx.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/ui/CliCodePage.test.tsx",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

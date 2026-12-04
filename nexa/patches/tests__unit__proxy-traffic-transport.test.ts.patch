@@ -1,7 +1,16 @@
 diff --git a/tests/unit/proxy-traffic-transport.test.ts b/tests/unit/proxy-traffic-transport.test.ts
-index 095fbc2d9bd5c1547bdee2619ac2a088c7c445f3..ba2518ac8a43b589eea8a4c5be9429ccd5a03d6b 100644
+index 095fbc2d9bd5c1547bdee2619ac2a088c7c445f3..798fe4145ae712036ff69df1791dd99ae6aca299 100644
 --- a/tests/unit/proxy-traffic-transport.test.ts
 +++ b/tests/unit/proxy-traffic-transport.test.ts
+@@ -133,7 +133,7 @@ test(
+         {
+           undiciFetch: async () => {
+             sends++;
+-            if (sends === 1) throw new TypeError("fetch failed");
++            if (sends === 1) throw Object.assign(new TypeError("connect refused"), { code: "ECONNREFUSED" });
+             return new Response(
+               new ReadableStream<Uint8Array>(
+                 {
 @@ -265,7 +265,7 @@ for (const route of ["direct", "relay", "proxy"] as const) {
    for (const scenario of [
      { name: "strict ambiguous POST", strict: true, code: "UND_ERR_SOCKET", expected: 1 },

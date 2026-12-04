@@ -1,0 +1,12 @@
+diff --git a/tests/unit/check-migration-numbering-base-diff.test.ts b/tests/unit/check-migration-numbering-base-diff.test.ts
+index 93b4948043094189dd67b29e190fa0d3ac2d759d..26586dd4a6b17e00b347de03197e9cc81e155a3d 100644
+--- a/tests/unit/check-migration-numbering-base-diff.test.ts
++++ b/tests/unit/check-migration-numbering-base-diff.test.ts
+@@ -807,6 +807,7 @@ function makeSelfContainedRepo(): { dir: string; mig: string; gatePath: string }
+     "open-sse",
+     "config",
+     "scripts/check",
++    "tests/_setup/isolateDataDir.ts",
+     "package.json",
+     "tsconfig.json",
+   ]) {

@@ -1,0 +1,100 @@
+diff --git a/scripts/dev/typecheck-touched.sh b/scripts/dev/typecheck-touched.sh
+index 6fc7fdb9af7888060c98accf3721808d9d4d5a90..b6440027f68cbfe79b389e3dcb00811fa9e3e937 100755
+--- a/scripts/dev/typecheck-touched.sh
++++ b/scripts/dev/typecheck-touched.sh
+@@ -4,5 +4,5 @@
+ # `npx tsc -p tsconfig.json` over the whole project takes minutes and OOMs the shared devbox
+ # (exit 134/137) whenever other sessions are active. This script writes a temporary tsconfig
+-# that extends ./tsconfig.json with `include` narrowed to the touched files plus the repo's
++# that extends ./tsconfig.json with literal touched files in `files` and only the repo's
+ # ambient `.d.ts`, runs tsc on it with a 6 GB heap, keeps the full log under the MAIN
+ # checkout's _artifacts/typecheck-touched/ (also when run from a linked worktree) and always
+@@ -95,5 +95,7 @@ if [ ${#FILES[@]} -eq 0 ]; then
+   MERGE_BASE=$(git merge-base HEAD "$BASE") \
+     || { echo "typecheck-touched: cannot resolve merge-base of HEAD and '$BASE'" >&2; exit 64; }
+-  mapfile -t FILES < <(git diff --name-only --diff-filter=d "$MERGE_BASE"..HEAD -- | grep -E '\.tsx?$' || true)
++  while IFS= read -r -d '' changed; do
++    case "$changed" in *.ts|*.tsx) FILES+=("$changed") ;; esac
++  done < <(git diff --name-only -z --diff-filter=d "$MERGE_BASE"..HEAD --)
+ else
+   for i in "${!FILES[@]}"; do
+@@ -124,31 +126,23 @@ fi
+
+ TMP="$ROOT/$TMP_NAME"
+-# shellcheck disable=SC2064 # TMP is final here; expand now so the trap never sees a changed value
+-trap "rm -f '$TMP'" EXIT
+-
+-json_string() {
+-  local s=$1
+-  s=${s//\\/\\\\}
+-  s=${s//\"/\\\"}
+-  printf '"%s"' "$s"
+-}
+-
+-{
+-  echo '{'
+-  echo '  "extends": "./tsconfig.json",'
+-  printf '  "include": ['
+-  first=1
+-  for f in "${FILES[@]}" 'src/**/*.d.ts' 'types/**/*.d.ts'; do
+-    [ "$first" -eq 1 ] || printf ', '
+-    first=0
+-    json_string "$f"
+-  done
+-  echo '],'
+-  echo '  "compilerOptions": { "noEmit": true, "types": ["node"], "incremental": false }'
+-  echo '}'
+-} >"$TMP"
++trap 'rm -f -- "$TMP"' EXIT
++
++# TypeScript treats include entries as wildcard patterns. Explicit roots belong
++# in files so spaces, route groups and literal ?/* characters retain their names.
++node -e '
++  console.log(JSON.stringify({
++    extends: "./tsconfig.json",
++    files: process.argv.slice(1),
++    include: ["src/**/*.d.ts", "types/**/*.d.ts"],
++    compilerOptions: { noEmit: true, types: ["node"], incremental: false }
++  }));
++' -- "${FILES[@]}" >"$TMP"
+
+ if [ -n "${TSC_BIN:-}" ]; then
+-  read -r -a TSC_CMD <<<"$TSC_BIN"
++  if [ -x "$TSC_BIN" ]; then
++    TSC_CMD=("$TSC_BIN")
++  else
++    read -r -a TSC_CMD <<<"$TSC_BIN"
++  fi
+ else
+   TSC_CMD=(npx tsc)
+@@ -160,12 +154,18 @@ TSC_RC=$?
+ set -e
+
+-declare -A TOUCHED=()
+-for f in "${FILES[@]}"; do TOUCHED["$f"]=1; done
++is_touched() {
++  local file
++  for file in "${FILES[@]}"; do
++    if [[ $file == "$1" ]]; then return 0; fi
++  done
++  return 1
++}
+
+ touched_errors=0
+ other_errors=0
+-while IFS= read -r line; do
+-  path=${line%%(*}
+-  if [ -n "${TOUCHED[$path]:-}" ]; then
++diagnostic='^(.+)\([0-9]+,[0-9]+\): error TS[0-9]+:'
++while IFS= read -r line || [[ -n $line ]]; do
++  [[ $line =~ $diagnostic ]] || continue
++  if is_touched "${BASH_REMATCH[1]}"; then
+     touched_errors=$((touched_errors + 1))
+     printf '%s\n' "$line"
+@@ -173,5 +173,5 @@ while IFS= read -r line; do
+     other_errors=$((other_errors + 1))
+   fi
+-done < <(grep -E '^[^(]+\([0-9]+,[0-9]+\): error TS[0-9]+' "$LOG" || true)
++done <"$LOG"
+
+ echo "typecheck-touched: rc=$TSC_RC touched_errors=$touched_errors other_errors=$other_errors log=$LOG"

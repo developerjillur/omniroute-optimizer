@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 934,
-    "patches": 720,
+    "total": 943,
+    "patches": 729,
     "new": 208,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 796,
+    "needsReview": 805,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -1757,10 +1757,26 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/scripts__dev__typecheck-touched.sh.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "scripts/dev/typecheck-touched.sh",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/scripts__i18n__run-doc-wave.sh.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "scripts/i18n/run-doc-wave.sh",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/scripts__i18n__run-translation.mjs.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "scripts/i18n/run-translation.mjs",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4569,6 +4585,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests___helpers__cliCwdEnvHarness.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/_helpers/cliCwdEnvHarness.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__e2e__providers-management.spec.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -4853,6 +4877,22 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": "tests/unit/chatcore-translation-paths.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__chatgpt-web-codex.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/chatgpt-web-codex.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__check-migration-numbering-base-diff.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/check-migration-numbering-base-diff.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5305,6 +5345,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__i18n-run-translation-heal-source-hash.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/i18n-run-translation-heal-source-hash.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__image-generation-handler.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -5325,6 +5373,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/log-export-otlp.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__media-cost-tracking.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/media-cost-tracking.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5585,6 +5641,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__scripts-dev-typecheck-touched.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/scripts-dev-typecheck-touched.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__security__cloudsync-signature-fail-open-13679.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -5653,6 +5717,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/tiktoken-counter.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__translator-claude-to-openai.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/translator-claude-to-openai.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

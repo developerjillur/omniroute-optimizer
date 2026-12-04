@@ -1,0 +1,72 @@
+diff --git a/tests/unit/scripts-dev-typecheck-touched.test.ts b/tests/unit/scripts-dev-typecheck-touched.test.ts
+index f0aa54f13ab7a926b8582dfb468a20b3a9019303..ab22638ec2832cce08d3aeea49b81319ca34aa8c 100644
+--- a/tests/unit/scripts-dev-typecheck-touched.test.ts
++++ b/tests/unit/scripts-dev-typecheck-touched.test.ts
+@@ -52,7 +52,7 @@ function git(cwd: string, ...args: string[]) {
+
+ // A stand-in for `tsc -p <cfg>`: copies the tsconfig it was handed to STUB_CAPTURE, then
+ // prints canned diagnostics. By default it reports an error in bad.ts only when bad.ts is
+-// in the include list, so the "derive from git" tests exercise real selection.
++// in the files list, so the "derive from git" tests exercise real selection.
+ const STUB_TSC = `#!/usr/bin/env bash
+ cfg=""
+ while [ $# -gt 0 ]; do
+@@ -61,6 +61,7 @@ while [ $# -gt 0 ]; do
+ done
+ [ -n "\${STUB_CAPTURE:-}" ] && cp "$cfg" "$STUB_CAPTURE"
+ case "\${STUB_MODE:-touched}" in
++  paths) printf '%s(3,1): error TS2304: example\\n' "$STUB_TOUCHED_PATH" "$STUB_OTHER_PATH"; exit 2 ;;
+   other) echo "src/lib/imported.ts(3,1): error TS2304: Cannot find name 'nope'."; exit 2 ;;
+   crash) echo "FATAL ERROR: Reached heap limit" >&2; exit 134 ;;
+   *)
+@@ -137,7 +138,8 @@ test("typechecks exactly the given files and exits 1 on an error in a touched fi
+   // The verified tsconfig shape (recipes-and-pitfalls.md, 2026-10-16).
+   const cfg = JSON.parse(readFileSync(capture, "utf8"));
+   assert.equal(cfg.extends, "./tsconfig.json");
+-  assert.deepEqual(cfg.include, ["good.ts", "bad.ts", "src/**/*.d.ts", "types/**/*.d.ts"]);
++  assert.deepEqual(cfg.files, ["good.ts", "bad.ts"]);
++  assert.deepEqual(cfg.include, ["src/**/*.d.ts", "types/**/*.d.ts"]);
+   assert.deepEqual(cfg.compilerOptions, { noEmit: true, types: ["node"], incremental: false });
+ });
+
+@@ -175,10 +177,39 @@ test("derives the touched files from the merge-base with --base when no files ar
+   const r = run(repo, stub, ["--base", "base"], {}, capture);
+   assert.equal(r.status, 1, `stdout:\n${r.stdout}\nstderr:\n${r.stderr}`);
+   const cfg = JSON.parse(readFileSync(capture, "utf8"));
+-  assert.deepEqual(cfg.include, ["bad.ts", "src/**/*.d.ts", "types/**/*.d.ts"]);
++  assert.deepEqual(cfg.files, ["bad.ts"]);
++  assert.deepEqual(cfg.include, ["src/**/*.d.ts", "types/**/*.d.ts"]);
+   assertNoTempLeftBehind(repo);
+ });
+
++test("explicit and Git-derived roots preserve literal route groups, spaces and glob characters", () => {
++  const { root, repo } = makeRepo();
++  const touched = "page (draft) [id] *?.tsx";
++  const other = "page (draft) [id] abc.tsx";
++  writeFileSync(join(repo, touched), "export {};\n");
++  writeFileSync(join(repo, other), "export {};\n");
++  git(repo, "--literal-pathspecs", "add", "--", touched);
++  git(repo, "commit", "--quiet", "-m", "add a route fixture");
++  const stub = join(root, "compiler fixture");
++  writeFileSync(stub, STUB_TSC, { mode: 0o755 });
++  const capture = join(root, "selected.json");
++  for (const args of [[touched], ["--base", "base"]]) {
++    const r = run(repo, stub, args, {
++      STUB_MODE: "paths",
++      STUB_TOUCHED_PATH: touched,
++      STUB_OTHER_PATH: other,
++    }, capture);
++    assert.equal(r.status, 1, r.stderr);
++    assert.deepEqual(r.summary?.slice(1, 4), ["2", "1", "1"]);
++    assert.ok(r.stdout.includes(touched + "(3,1):"));
++    assert.equal(r.stdout.includes(other + "(3,1):"), false);
++    const cfg = JSON.parse(readFileSync(capture, "utf8"));
++    assert.ok(cfg.files.includes(touched));
++    assert.equal(cfg.files.includes(other), false);
++    assert.deepEqual(cfg.include, ["src/**/*.d.ts", "types/**/*.d.ts"]);
++  }
++});
++
+ test("refuses to guess: no files and no --base is a usage error", () => {
+   const { repo, stub } = makeRepo();
+   const r = run(repo, stub, []);

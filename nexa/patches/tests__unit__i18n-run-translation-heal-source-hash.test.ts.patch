@@ -1,0 +1,17 @@
+diff --git a/tests/unit/i18n-run-translation-heal-source-hash.test.ts b/tests/unit/i18n-run-translation-heal-source-hash.test.ts
+index 0564f7436c9411b2a6103f4d624e2a78268a8fa9..adbacbf19514a419c88a70e2d83a661cb15677d1 100644
+--- a/tests/unit/i18n-run-translation-heal-source-hash.test.ts
++++ b/tests/unit/i18n-run-translation-heal-source-hash.test.ts
+@@ -111,9 +111,11 @@ test("a run with nothing to translate records the source hash the mirrors alread
+     JSON.stringify({ sources: { [REL]: { source_hash: sha(OLD), locales } } })
+   );
+
++  const cliDir = path.join(root, "translation-cli");
++  symlinkSync(path.join(root, "scripts", "i18n"), cliDir, "junction");
+   const res = spawnSync(
+     process.execPath,
+-    [path.join(root, "scripts", "i18n", "run-translation.mjs"), `--files=${REL}`],
++    [path.join(cliDir, "run-translation.mjs"), `--files=${REL}`],
+     {
+       cwd: root,
+       encoding: "utf8",

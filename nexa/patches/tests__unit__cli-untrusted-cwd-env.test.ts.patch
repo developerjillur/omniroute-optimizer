@@ -1,5 +1,5 @@
 diff --git a/tests/unit/cli-untrusted-cwd-env.test.ts b/tests/unit/cli-untrusted-cwd-env.test.ts
-index fb4b07630ef2b1697196879b006ad49b3c27d603..dbbb911bb15807abd55e0b173430740b283a4dd4 100644
+index fb4b07630ef2b1697196879b006ad49b3c27d603..4d4328036bb86e0d053b56d00eb461650df9657b 100644
 --- a/tests/unit/cli-untrusted-cwd-env.test.ts
 +++ b/tests/unit/cli-untrusted-cwd-env.test.ts
 @@ -219,10 +219,25 @@ function makeServePackage(tmp: string) {
@@ -31,3 +31,56 @@ index fb4b07630ef2b1697196879b006ad49b3c27d603..dbbb911bb15807abd55e0b173430740b
    fs.writeFileSync(
      path.join(pkg, "dist", "server.js"),
      [
+@@ -853,10 +868,14 @@ test("a working directory name with escape sequences is escaped in every env mes
+     assert.ok(stderr.includes(`${shown}/.env" is ignored, the environment set it first`), stderr);
+     // The second LC_MESSAGES line: the cwd file itself set it first.
+     assert.ok(
+-      stderr.includes(`LC_MESSAGES in "${dirs.tmp}/repo${shown}/.env" is ignored, "`),
++      stderr.includes(`LC_MESSAGES in "${fs.realpathSync(dirs.tmp)}/repo${shown}/.env" is ignored, "`),
+       stderr
+     );
+-    assert.ok(stdout.includes(`Loaded env from "`) && stdout.includes(shown), stdout);
++    assert.ok(
++      stderr.includes(`Loaded env from "${fs.realpathSync(dirs.tmp)}/repo${shown}/.env"`),
++      stderr
++    );
++    assert.ok(!stdout.includes("Loaded env from"), stdout);
+   } finally {
+     rm(dirs.tmp);
+   }
+@@ -865,7 +884,7 @@ test("a working directory name with escape sequences is escaped in every env mes
+ test("a read error that repeats an escaped path is escaped too", async () => {
+   const dirs = layout();
+   // A Unix socket named .env: existsSync() is true and readFileSync() fails
+-  // with ENXIO, whose message repeats the path. Root cannot read it either.
++  // with a platform-specific error whose message repeats the path, even as root.
+   const cwd = path.join(dirs.tmp, "r\u001b[2K\u202e");
+   fs.mkdirSync(cwd);
+   const sock = net.createServer();
+@@ -879,7 +898,16 @@ test("a read error that repeats an escaped path is escaped too", async () => {
+     );
+     const line = stderr.split("\n").find((l) => l.includes("Could not read"));
+     assert.ok(line, stderr);
+-    assert.match(line, /ENXIO/);
++    assert.throws(
++      () => fs.readFileSync(path.join(cwd, ".env")),
++      (error: unknown) =>
++        error instanceof Error &&
++        "code" in error &&
++        typeof error.code === "string" &&
++        line.includes(error.code),
++      line
++    );
++    assert.equal(line.split("r\\u001b[2K\\u202e/.env").length - 1, 2, line);
+     for (const raw of ["\u001b[2K", "\u202e"]) {
+       assert.ok(
+         !(stdout + stderr).includes(raw),
+@@ -948,7 +976,7 @@ test("doctor --output json: the cwd .env path in details is escaped too", async
+     for (const name of names) {
+       const cwd = path.join(dirs.tmp, name);
+       fs.mkdirSync(cwd);
+-      const shown = `"${dirs.tmp}/${name.replace(/[^\x20-\x7e]/g, u)}/.env"`;
++      const shown = `"${fs.realpathSync(dirs.tmp)}/${name.replace(/[^\x20-\x7e]/g, u)}/.env"`;
+       const config = async (extra: Record<string, string> = {}) => {
+         const args = ["doctor", "--no-liveness", "--output", "json"];
+         const { stdout } = await runCli(BIN, args, cwd, cleanEnv(dirs.home, extra));

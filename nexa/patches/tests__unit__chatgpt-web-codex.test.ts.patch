@@ -1,0 +1,46 @@
+diff --git a/tests/unit/chatgpt-web-codex.test.ts b/tests/unit/chatgpt-web-codex.test.ts
+index 59f8ca2ccd566daea1f8037e9a1d397dd7383380..8bf1c03a8615a9f273cf2b425b5b3d1341795e4e 100644
+--- a/tests/unit/chatgpt-web-codex.test.ts
++++ b/tests/unit/chatgpt-web-codex.test.ts
+@@ -499,10 +499,16 @@ test("pins tunnel-client 0.0.13 and upgrades previously shipped builds", () => {
+   assert.throws(() => tunnelClientInstallAction("9.9.9"), /not a trusted upgrade source/);
+ });
+
++function brokerFixture() {
++  // Leave room for a long TMPDIR in sockaddr_un, and leave the private parent
++  // directory absent so broker startup still has to create it.
++  const root = mkdtempSync(join(tmpdir(), "b-"));
++  const socketPath = join(root, "r", "s");
++  return { root, socketPath, broker: TurnBroker.forSocket(socketPath) };
++}
++
+ test("turn broker holds a tool invocation and rejects wrong or duplicate results", async () => {
+-  const root = mkdtempSync(join(tmpdir(), "omniroute-cgw-broker-"));
+-  const socketPath = join(root, "runtime", "turn-broker.sock");
+-  const broker = TurnBroker.forSocket(socketPath);
++  const { root, socketPath, broker } = brokerFixture();
+   try {
+     const token = await broker.register(
+       {
+@@ -547,9 +553,7 @@ test("turn broker holds a tool invocation and rejects wrong or duplicate results
+ });
+
+ test("revoking a turn rejects a pending connector invocation", async () => {
+-  const root = mkdtempSync(join(tmpdir(), "omniroute-cgw-revoke-"));
+-  const socketPath = join(root, "runtime", "turn-broker.sock");
+-  const broker = TurnBroker.forSocket(socketPath);
++  const { root, socketPath, broker } = brokerFixture();
+   try {
+     const token = await broker.register(
+       {
+@@ -585,9 +589,7 @@ test("revoking a turn rejects a pending connector invocation", async () => {
+ });
+
+ test("an explicitly bounded turn token expires closed", async () => {
+-  const root = mkdtempSync(join(tmpdir(), "omniroute-cgw-expiry-"));
+-  const socketPath = join(root, "runtime", "turn-broker.sock");
+-  const broker = TurnBroker.forSocket(socketPath);
++  const { root, socketPath, broker } = brokerFixture();
+   try {
+     const token = await broker.register(
+       {

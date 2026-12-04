@@ -1,0 +1,91 @@
+diff --git a/tests/unit/translator-claude-to-openai.test.ts b/tests/unit/translator-claude-to-openai.test.ts
+index 4604bc52480b00211f06d5737b3b28f10cb1292a..e52bbaafc35842a0b0424fe2e6c2a1ff767186c1 100644
+--- a/tests/unit/translator-claude-to-openai.test.ts
++++ b/tests/unit/translator-claude-to-openai.test.ts
+@@ -64,8 +64,6 @@ test("Claude -> OpenAI maps Claude server WebSearch to native Responses web_sear
+           type: "web_search_20250305",
+           name: "web_search",
+           allowed_domains: ["docs.anthropic.com", "", 123, { domain: "bad.example" }],
+-          blocked_domains: ["spam.example", false],
+-          max_uses: 8,
+           user_location: { type: "approximate", country: "US" },
+         },
+       ],
+@@ -80,7 +78,6 @@ test("Claude -> OpenAI maps Claude server WebSearch to native Responses web_sear
+       type: "web_search",
+       filters: {
+         allowed_domains: ["docs.anthropic.com"],
+-        blocked_domains: ["spam.example"],
+       },
+       user_location: { type: "approximate", country: "US" },
+     },
+@@ -105,27 +102,50 @@ test("translateRequest maps Claude server WebSearch natively only for Responses
+   assert.deepEqual(responses.tools, [{ type: "web_search" }]);
+   assert.deepEqual(responses.tool_choice, { type: "web_search" });
+
+-  const chat = translateRequest(
+-    FORMATS.CLAUDE,
+-    FORMATS.OPENAI,
+-    "gpt-4o",
+-    structuredClone(body),
+-    true
++  assert.throws(
++    () => translateRequest(FORMATS.CLAUDE, FORMATS.OPENAI, "gpt-4o", structuredClone(body), true),
++    { statusCode: 400, errorType: "unsupported_feature", message: /no native hosted web_search/i }
+   );
+-  assert.deepEqual(chat.tools, [
+-    {
+-      type: "function",
+-      function: {
+-        name: "web_search",
+-        description: "",
+-        parameters: { type: "object", properties: {}, additionalProperties: true },
+-      },
+-    },
+-  ]);
+-  assert.deepEqual(chat.tool_choice, {
+-    type: "function",
+-    function: { name: "web_search" },
++});
++
++test("Responses rejects unsupported hosted-search controls and preserves xAI domain exclusions", async () => {
++  const search = { type: "web_search_20250305", name: "web_search" };
++  const body = (control: Record<string, unknown>) => ({
++    messages: [{ role: "user", content: "Search docs" }],
++    tools: [{ ...search, ...control }],
++    tool_choice: { type: "tool", name: "web_search" },
+   });
++  for (const [key, value] of Object.entries({ max_uses: 8, blocked_domains: ["spam.example"] })) {
++    assert.throws(
++      () =>
++        translateRequest(
++          FORMATS.CLAUDE,
++          FORMATS.OPENAI_RESPONSES,
++          "gpt-5.5",
++          body({ [key]: value }),
++          true,
++          null,
++          "openai"
++        ),
++      { statusCode: 400, errorType: "unsupported_feature", message: new RegExp(key) }
++    );
++  }
++  const { normalizeXaiResponsesTools } = await import("../../open-sse/executors/xai.ts");
++  for (const provider of ["xai", "xai-oauth", "xao"]) {
++    const request = translateRequest(
++      FORMATS.CLAUDE,
++      FORMATS.OPENAI_RESPONSES,
++      "grok-4.5",
++      body({ blocked_domains: ["spam.example"] }),
++      true,
++      null,
++      provider
++    );
++    assert.deepEqual(normalizeXaiResponsesTools(request.tools), [
++      { type: "web_search", excluded_domains: ["spam.example"] },
++    ]);
++    assert.deepEqual(request.tool_choice, { type: "web_search" });
++  }
+ });
+
+ test("Claude -> OpenAI skips invalid tool payloads without crashing", () => {

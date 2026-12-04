@@ -1,0 +1,13 @@
+diff --git a/tests/unit/media-cost-tracking.test.ts b/tests/unit/media-cost-tracking.test.ts
+index 3612a14178da1c049927e7b9a910e71a8a1d074b..e4febc319309d42e5fa9d83f2f818d6a1baafe56 100644
+--- a/tests/unit/media-cost-tracking.test.ts
++++ b/tests/unit/media-cost-tracking.test.ts
+@@ -172,6 +172,8 @@ test("migrated media billing counts stored charges once in five-hour budgets aft
+       { version: "239", name: "call_logs_pending_detail_index" },
+       { version: "240", name: "provider_node_custom_json_config" },
+       { version: "241", name: "seen_models" },
++      { version: "legacy-197-native_claude_cache_details", name: "native_claude_cache_details" },
++      { version: "legacy-198-usage_history_cache_ttl", name: "usage_history_cache_ttl" },
+     ]
+   );
+   assert.equal(runMigrations(db), 0);

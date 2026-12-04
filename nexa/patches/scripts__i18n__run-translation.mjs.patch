@@ -1,0 +1,40 @@
+diff --git a/scripts/i18n/run-translation.mjs b/scripts/i18n/run-translation.mjs
+index 3725d31a034de626704a1be2d9c2f02a520e5045..8ccfa08e009dfd87acc33cf12b716e9ed367bb12 100644
+--- a/scripts/i18n/run-translation.mjs
++++ b/scripts/i18n/run-translation.mjs
+@@ -58,12 +58,12 @@
+  *   OMNIROUTE_TRANSLATION_GOOGLE_CONCURRENCY  parallel Google requests (default 6)
+  */
+
+-import { promises as fs, existsSync, readFileSync } from "node:fs";
++import { promises as fs, existsSync, readFileSync, realpathSync } from "node:fs";
+ import { execFileSync } from "node:child_process";
+ import path from "node:path";
+ import crypto from "node:crypto";
+ import process from "node:process";
+-import { fileURLToPath, pathToFileURL } from "node:url";
++import { fileURLToPath } from "node:url";
+ import { normalizeLocaleText } from "./glossary-normalize.mjs";
+ import { buildMirrorBar } from "./lib/language-bar.mjs";
+ import {
+@@ -1735,9 +1735,17 @@ async function main() {
+   }
+ }
+
+-// argv[1] is unset under `node -e` (the refresh workflow imports blockingDrift that way).
+-const isDirectRun = !!process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+-if (isDirectRun) {
++function isDirectRun() {
++  if (typeof import.meta.main === "boolean") return import.meta.main;
++  // Node 24.0–24.1 predates import.meta.main. Resolve links on both sides.
++  if (!process.argv[1]) return false;
++  try {
++    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
++  } catch {
++    return false;
++  }
++}
++if (isDirectRun()) {
+   main().catch((err) => {
+     logError(err?.stack || err?.message || String(err));
+     process.exit(1);

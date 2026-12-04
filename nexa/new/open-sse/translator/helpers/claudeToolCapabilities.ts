@@ -77,7 +77,8 @@ function projectHostedSearch(
   search: JsonRecord,
   mode: unknown,
   forcedName: unknown,
-  target: string | null
+  target: string | null,
+  provider: unknown
 ): JsonRecord[] {
   const otherTools = () => tools.filter((tool) => tool !== search);
   if (mode === "none" || (typeof forcedName === "string" && forcedName !== search.name))
@@ -98,9 +99,13 @@ function projectHostedSearch(
     );
   }
   if (gemini && !sole) return tools; // The Gemini request mapper already omits optional mixed grounding.
+  // xAI maps exclusions to its native excluded_domains field. Standard
+  // Responses supports an allowlist and user location, but no exclusion list.
+  const xai = provider === "xai" || provider === "xai-oauth" || provider === "xao";
   const controls = gemini
     ? ["allowed_domains", "blocked_domains", "user_location", "max_uses"]
     : ["max_uses"];
+  if (responses && !xai) controls.push("blocked_domains");
   const missing = controls.find(
     (key) => search[key] != null && (!Array.isArray(search[key]) || search[key].length > 0)
   );
@@ -115,7 +120,8 @@ function projectHostedSearch(
  * choice excludes it, or when Claude's own sentinel policy makes it optional. */
 export function prepareTranslatedClaudeTools<T extends { tools?: unknown; tool_choice?: unknown }>(
   body: T,
-  targetFormat: string | null
+  targetFormat: string | null,
+  provider?: unknown
 ): T {
   if (!Array.isArray(body.tools) || !body.tools.length) return body;
   const gemini = targetFormat === FORMATS.GEMINI || targetFormat === FORMATS.ANTIGRAVITY;
@@ -155,7 +161,7 @@ export function prepareTranslatedClaudeTools<T extends { tools?: unknown; tool_c
   if (omittedSentinel && mode === "any" && !active.length) throw omittedSentinel;
   const search = active.find(isClaudeServerWebSearchTool);
   if (search) {
-    active = projectHostedSearch(active, search, mode, forcedName, targetFormat);
+    active = projectHostedSearch(active, search, mode, forcedName, targetFormat, provider);
   }
   if (
     gemini &&

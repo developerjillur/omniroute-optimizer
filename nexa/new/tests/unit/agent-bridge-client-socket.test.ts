@@ -13,10 +13,22 @@ async function bootstrap() {
   const start = source.indexOf("async function startMitmServer() {");
   const end = source.lastIndexOf("\nstartMitmServer().catch(");
   assert.ok(start >= 0 && end > start, "production bootstrap must be available");
-  const server = new EventEmitter() as EventEmitter & {
-    listen: (port: number, host: string, ready: () => void) => void;
-  };
-  server.listen = (_port, _host, ready) => ready();
+  class FixtureServer extends EventEmitter {
+    timeout = 0;
+    requestTimeout = 0;
+    headersTimeout = 0;
+    keepAliveTimeout = 0;
+    setTimeout(value: number) {
+      this.timeout = value;
+      return this;
+    }
+    listen(_port: number, _host: string, ready: () => void) {
+      ready();
+    }
+  }
+  const server = new FixtureServer();
+  const idleTimeoutMs = 61_000;
+  const startupStats: string[] = [];
   const processEvents: string[] = [];
   const exits: number[] = [];
   const stats = { activeConnections: 0 };
@@ -24,11 +36,16 @@ async function bootstrap() {
     CERT_MODE: "legacy",
     loadLegacySslOptions: () => ({}),
     https: { createServer: () => server },
-    MITM_IDLE_TIMEOUT_MS: 60_000,
+    MITM_IDLE_TIMEOUT_MS: idleTimeoutMs,
     LOCAL_PORT: 8443,
     ROUTER_URL: "http://127.0.0.1:28128",
     stats,
-    writeStats: () => {},
+    writeStats: () => startupStats.push("schedule"),
+    statsPublisher: {
+      flush: async () => {
+        startupStats.push("flush");
+      },
+    },
     vlog: () => {},
     console: { log: () => {}, error: () => {} },
     process: {
@@ -43,6 +60,11 @@ async function bootstrap() {
     timeout: 1000,
   });
   await run();
+  assert.deepEqual(startupStats, ["schedule", "flush"]);
+  assert.equal(server.timeout, idleTimeoutMs);
+  assert.equal(server.headersTimeout, idleTimeoutMs);
+  assert.equal(server.keepAliveTimeout, idleTimeoutMs);
+  assert.equal(server.requestTimeout, idleTimeoutMs * 5);
   return { server, processEvents, exits, stats };
 }
 

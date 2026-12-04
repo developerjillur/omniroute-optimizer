@@ -1,11 +1,11 @@
 diff --git a/docs/reference/ENVIRONMENT.md b/docs/reference/ENVIRONMENT.md
-index 9ac1fc9730d877d5c0b3a7301de2943b4a6b1487..4c30270e484b48e7cdadfe90cf50c45b31a8d52f 100644
+index 9ac1fc9730d877d5c0b3a7301de2943b4a6b1487..dd788d4a8e040c19771e54f0a55772c31dfac4aa 100644
 --- a/docs/reference/ENVIRONMENT.md
 +++ b/docs/reference/ENVIRONMENT.md
-@@ -2030,6 +2030,17 @@
+@@ -2030,6 +2030,20 @@ Long-lived SSE consumer that mirrors OmniConductor hub tasks into the local A2A
  | `CONDUCTOR_ORCHESTRATOR_TOKEN` | _(empty)_               | `src/lib/conductor/hubProxy.ts`  | Credential for inbound A2A→hub task delegation (`POST /v1/tasks`); falls back to `CONDUCTOR_HUB_TOKEN` when unset. |
  | `CONDUCTOR_SPOKESPERSON_URL`   | `http://127.0.0.1:7920` | `src/lib/conductor/faroProxy.ts` | Base URL of the spokesperson (Faro) service behind the dashboard chat proxy (`/api/conductor/ask`).                |
- 
+
 +### Local native Bridge routing
 +
 +| Variable | Default | Source File | Description |
@@ -14,9 +14,12 @@ index 9ac1fc9730d877d5c0b3a7301de2943b4a6b1487..4c30270e484b48e7cdadfe90cf50c45b
 +| `MITM_TARGET_AGENT` | `claude-code` | `src/mitm/server.cjs` | Native client profile routed through the Bridge. |
 +| `MITM_SELECTED_ONLY` | `true` | `src/mitm/server.cjs` | Route only enabled, operator-selected integrations. |
 +| `MITM_ROUTER_TIMEOUT_MS` | Unset: 540000 ms normally; 1290000 ms for buffered native thinking | `src/mitm/_internal/routerFetch.cjs` | Optional integer override from 1000 through 1290000 milliseconds. The override applies to both paths; leave unset to retain the separate defaults. |
++| `COUNT_TOKENS_TIMEOUT_MS` | `15000` | `src/shared/utils/runtimeTimeouts.ts` | Maximum wait in milliseconds for provider-side token counting. A shorter transport deadline takes precedence. |
++| `MITM_COUNT_TOKENS_TIMEOUT_MS` | `30000` | `src/mitm/_internal/routerFetch.cjs` | Maximum wait in milliseconds for the complete token-count response from the router. Accepts integers from 1000 to 1290000. |
++| `MITM_CLAUDE_PROGRESS_TIMEOUT_MS` | `120000` | `src/mitm/_internal/claudeProgress.cjs` | Maximum wait in milliseconds without model progress. By default a valid start allows up to 180000 for High and 300000 for XHigh or Max before first output. An explicit value from 1000 to 1290000 applies to every effort level. |
 +| `MITM_AUTO_RECOVER` | `true` | `src/mitm/bootRecovery.ts` | Restore the previously enabled native listener after gateway startup. Isolated builds and tests set this to `false`. |
 +| `OMNIROUTE_CLOUD_SYNC_ALLOW_UNVERIFIED` | `false` | `src/lib/cloudSync.ts` | Explicit compatibility opt-in for unsigned cloud responses. Keep disabled when response signatures are required. |
 +
  ### Video Bridge isolated validation
- 
+
  `scripts/ad-hoc/video-live-isolation.ts --prepare` requires

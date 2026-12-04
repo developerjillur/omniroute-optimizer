@@ -1,0 +1,122 @@
+diff --git a/tests/unit/mitm-pipe-bounded-collect-13395.test.ts b/tests/unit/mitm-pipe-bounded-collect-13395.test.ts
+index 3fde584d7feaa2dbef330b6bb0d7f9acd6cd9933..7ef7ec47522c5df6d15b5e86eb6ccdaece0366ec 100644
+--- a/tests/unit/mitm-pipe-bounded-collect-13395.test.ts
++++ b/tests/unit/mitm-pipe-bounded-collect-13395.test.ts
+@@ -5,6 +5,10 @@ import assert from "node:assert/strict";
+ import fs from "node:fs";
+ import path from "node:path";
+ import url from "node:url";
++import os from "node:os";
++import vm from "node:vm";
++import { createRequire } from "node:module";
++import { EventEmitter } from "node:events";
+ import type { ServerResponse } from "node:http";
+ import { Readable } from "node:stream";
+ import {
+@@ -211,12 +215,99 @@ test("server.cjs aborts the router fetch and cancels the reader on downstream cl
+   assert.match(src, /reader\.cancel\(\)/, "must cancel the upstream reader on close");
+ });
+
+-test("server.cjs caps a single inspector chunk at INGEST_MAX_BODY (#14528)", () => {
+-  const here = path.dirname(url.fileURLToPath(import.meta.url));
+-  const src = fs.readFileSync(path.resolve(here, "../../src/mitm/server.cjs"), "utf8");
+-  assert.match(
+-    src,
+-    /respBody\s*\+=\s*text\.slice\(0,\s*INGEST_MAX_BODY\s*-\s*respBody\.length\)/,
+-    "must slice oversized chunks to the remaining capture budget"
++test("standalone Bridge caps the inspector preview and forwards every upstream byte (#14528)", async (t) => {
++  const cap = 65_536;
++  const serverFile = url.fileURLToPath(new URL("../../src/mitm/server.cjs", import.meta.url));
++  const source = fs.readFileSync(serverFile, "utf8");
++  const boot = source.lastIndexOf("\nstartMitmServer().catch(");
++  assert.ok(boot > 0, "standalone bootstrap entry must be present");
++  const load = createRequire(serverFile);
++  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "mitm-capture-"));
++  t.after(() => fs.rmdirSync(temp));
++  const env = {
++    DATA_DIR: temp,
++    MITM_VERBOSE: "0",
++    ROUTER_API_KEY: "local-test",
++    INSPECTOR_INTERNAL_INGEST_TOKEN: "local-test",
++  };
++
++  // Run the actual intercept and capture functions without binding the server.
++  // Supply the two transport boundaries so chunk sizes and order are deterministic.
++  const bind = vm.compileFunction(
++    source.slice(0, boot) + "\nreturn intercept;",
++    ["require", "process", "__dirname"],
++    { filename: serverFile }
+   );
++  const next = Buffer.from("€");
++  for (const chunks of [
++    [Buffer.from("a".repeat(cap * 5)), Buffer.from("last chunk")],
++    [
++      Buffer.from("ab".repeat(9000)),
++      next.subarray(0, 1),
++      next.subarray(1),
++      Buffer.from("z".repeat(cap)),
++      Buffer.from("end"),
++    ],
++    [Buffer.from("small complete reply")],
++  ]) {
++    const entries: Array<{ responseSize: number; responseBody: string; status: number }> = [];
++    const requireFixture = (id: string) => {
++      if (id === "./_internal/routerFetch.cjs") {
++        return {
++          ...load(id),
++          fetchRouter: async () =>
++            new Response(
++              new ReadableStream<Uint8Array>({
++                start(controller) {
++                  for (const chunk of chunks) controller.enqueue(chunk);
++                  controller.close();
++                },
++              })
++            ),
++        };
++      }
++      if (id === "./_internal/ingest.cjs") {
++        return {
++          ...load(id),
++          postIngestEntry: async (
++            _base: string,
++            _token: string,
++            entry: (typeof entries)[number]
++          ) => {
++            entries.push(entry);
++            return true;
++          },
++        };
++      }
++      return load(id);
++    };
++    const intercept = bind(requireFixture, { env }, path.dirname(serverFile));
++    const forwarded: Buffer[] = [];
++    const res = Object.assign(new EventEmitter(), {
++      headersSent: false,
++      writeHead(status: number) {
++        assert.equal(status, 200);
++        this.headersSent = true;
++      },
++      write(chunk: Uint8Array) {
++        forwarded.push(Buffer.from(chunk));
++        return true;
++      },
++      end() {},
++    });
++    const model = "fixture-model";
++    const body = { model, messages: [{ role: "user", content: "ping" }], stream: true };
++    const req = {
++      headers: { host: "fixture.invalid" },
++      method: "POST",
++      url: "/v1/chat/completions",
++    };
++    await intercept(req, res, Buffer.from(JSON.stringify(body)), { model }, model, body);
++    const complete = Buffer.concat(chunks);
++    assert.deepEqual(Buffer.concat(forwarded), complete);
++    assert.equal(entries.length, 1);
++    assert.equal(entries[0].status, 200);
++    assert.equal(entries[0].responseSize, complete.length);
++    assert.equal(entries[0].responseBody, complete.toString("utf8").slice(0, cap));
++  }
+ });

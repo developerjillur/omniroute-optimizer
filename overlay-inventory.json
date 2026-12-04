@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 824,
-  "totalNexaBytes": 3559989,
+  "trackedNexaFiles": 826,
+  "totalNexaBytes": 3568629,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 162297,
-      "sha256": "9f2eb3b7af1bc6fd3ef6cfe66242c95483e25135f63deabfa7424265968e96c2",
-      "gitBlobSha": "6188840b7bac10453f4da36d80969faca2f7ec52"
+      "bytes": 162851,
+      "sha256": "962badbcc1f53527fa3bf5b66199e2c70b39e56b87b5784cedc98a708b454c6d",
+      "gitBlobSha": "1c42674b48fd3b14a63db713e84c5097ca1a1b4a"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -1483,9 +1483,9 @@
     {
       "path": "nexa/new/tests/unit/agent-bridge-client-socket.test.ts",
       "mode": "100644",
-      "bytes": 3695,
-      "sha256": "a056deee622124cf3721bd4b7eaadd180fe1a108926b7fd76c3e0c39086d2aa6",
-      "gitBlobSha": "44d7d496e0b9b1979d8e8aa4e64c31ea74e6ed72"
+      "bytes": 4335,
+      "sha256": "613d10d1656aa0522d3e6399688deb85f72ee503bc72331d0847e9904a0bf26f",
+      "gitBlobSha": "84d0983b5115016e1ec02363524595b75bf6c88e"
     },
     {
       "path": "nexa/new/tests/unit/agent-bridge-compaction-timeout.test.ts",
@@ -1581,9 +1581,9 @@
     {
       "path": "nexa/new/tests/unit/agent-bridge-production-ready.test.ts",
       "mode": "100644",
-      "bytes": 1770,
-      "sha256": "11c556786c8a13edbe4d0fbe3dfafa807a0b2a092b47374ca8009fd08bc13717",
-      "gitBlobSha": "c174c19dfeedeb3635d1c551a29553a6e056807c"
+      "bytes": 2477,
+      "sha256": "975ac081696e83ad73d49b3b3f6c9be020ae2158a02268d94075a29f101b5b7a",
+      "gitBlobSha": "adb63208c67d933747e66799d1284e97c19b6c75"
     },
     {
       "path": "nexa/new/tests/unit/agent-bridge-quota-recovery.test.ts",
@@ -2428,9 +2428,9 @@
     {
       "path": "nexa/patches/docs__reference__ENVIRONMENT.md.patch",
       "mode": "100644",
-      "bytes": 1927,
-      "sha256": "be3f21da4e22bdcb1e9139679061e5af1c7ab6906ee9e5b50cb341d68c78f721",
-      "gitBlobSha": "5769dc11da96a3affecdf7a1ddc2c95835be33b7"
+      "bytes": 2728,
+      "sha256": "02abc03935595705abfe876d7b794e230032e51e2c86a5e5d96a9363b7e81a10",
+      "gitBlobSha": "c0d2c0ff97a3437ad93129e862f4a9413518f9f3"
     },
     {
       "path": "nexa/patches/electron__main.js.patch",
@@ -2442,9 +2442,16 @@
     {
       "path": "nexa/patches/env-example.patch",
       "mode": "100644",
-      "bytes": 2412,
-      "sha256": "52c493c14647850db62d25661a672ab5bd8fc577b48421da64d4dfcb09c15289",
-      "gitBlobSha": "3e56e597da764f8c00cff33c54aaec2ce82ca487"
+      "bytes": 2643,
+      "sha256": "d16b1367962596d633bfcd6be95170e7a0370803a0a10a2632adcead153b687c",
+      "gitBlobSha": "aa455e49bb2f8915b2f3de6d00a40ef33e1f4edd"
+    },
+    {
+      "path": "nexa/patches/eslint-suppressions-unused-after-router-reliability.patch",
+      "mode": "100644",
+      "bytes": 876,
+      "sha256": "9cc7c5cc665ea3c37702b796504accfaf8dd1e98c51f8aeee2e95e23c84de8a6",
+      "gitBlobSha": "cc94eab91c59542cbfeb62e325f983da20aedd34"
     },
     {
       "path": "nexa/patches/next.config.mjs.patch",
@@ -5039,9 +5046,9 @@
     {
       "path": "nexa/patches/tests__unit__db-adapters__bunSqliteAdapter.test.ts.patch",
       "mode": "100644",
-      "bytes": 4469,
-      "sha256": "06c6260285ae26e53d151ca78315dd35977aabefdb5f7095a12529c34ff345b5",
-      "gitBlobSha": "b0478125d74e3b9391a27a1ed19d941a394fc565"
+      "bytes": 4468,
+      "sha256": "ffbbf78ce5201b1fd7be0906f61549998800f4dfee60ccd83138627bb6985e7c",
+      "gitBlobSha": "3061f096e564424dea1db71149868435352352ac"
     },
     {
       "path": "nexa/patches/tests__unit__db-agent-bridge-mappings.test.ts.patch",
@@ -5119,6 +5126,13 @@
       "bytes": 2304,
       "sha256": "5c2a07456d2b6c3afabc518bd163d94876dabf8a3bf713fee536242b683c0326",
       "gitBlobSha": "f9d93615194a8a660e8131decd0566ef0ba0ff74"
+    },
+    {
+      "path": "nexa/patches/tests__unit__mitm-pipe-bounded-collect-13395.test.ts.patch",
+      "mode": "100644",
+      "bytes": 4832,
+      "sha256": "49e197d7a423017c9dbc2bd9655a513d5183fa25c864799a6eaedf4b33a35454",
+      "gitBlobSha": "8a8a6d4a10709a90e2faa93a20f1b9f93810a7c8"
     },
     {
       "path": "nexa/patches/tests__unit__mitm-server-cjs-backpressure-14528.test.ts.patch",

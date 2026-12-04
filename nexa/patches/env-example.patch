@@ -1,5 +1,5 @@
 diff --git a/.env.example b/.env.example
-index a1b65c7a6126cbfb07e14013c46a99728c71ac60..3c35b73a0d83f4c9eaf864d13245993d66e5fc23 100644
+index a1b65c7a6126cbfb07e14013c46a99728c71ac60..2aea93b3e8d4709e85d9f9b418f8b91a669d6df5 100644
 --- a/.env.example
 +++ b/.env.example
 @@ -2135,6 +2135,8 @@ CURSOR_USER_AGENT="Cursor/3.4"
@@ -26,7 +26,7 @@ index a1b65c7a6126cbfb07e14013c46a99728c71ac60..3c35b73a0d83f4c9eaf864d13245993d
  # MITM_DISABLE_TLS_VERIFY=0
  # Idle socket timeout (ms) for proxied connections; sockets idle past this are torn
  # down to avoid leaking half-open tunnels (src/mitm/socketTimeouts.ts, server.cjs).
-@@ -4371,6 +4381,14 @@ OMNIROUTE_ANTIGRAVITY_TIMING_TELEMETRY=false
+@@ -4371,6 +4381,17 @@ OMNIROUTE_ANTIGRAVITY_TIMING_TELEMETRY=false
  # OMNIROUTE_MEDIA_MODEL=auto
  # OMNIROUTE_MEDIA_API_KEY=
 
@@ -37,6 +37,9 @@ index a1b65c7a6126cbfb07e14013c46a99728c71ac60..3c35b73a0d83f4c9eaf864d13245993d
 +# Leave unset for 540000 normally and 1290000 for buffered native thinking.
 +# Valid override range: integer 1000 through 1290000; applies to both paths.
 +# MITM_ROUTER_TIMEOUT_MS=
++# Optional Claude message progress deadline in milliseconds (1000 to 1290000).
++# The default is 120000. A valid model start permits 180000 for High or 300000 for XHigh/Max before first output.
++# MITM_CLAUDE_PROGRESS_TIMEOUT_MS=
 +
  # ── Vision image normalization (opt-in) ──
  # Normalizes every inline (base64) image in chat request bodies before

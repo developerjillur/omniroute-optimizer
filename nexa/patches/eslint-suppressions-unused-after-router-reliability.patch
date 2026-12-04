@@ -1,0 +1,32 @@
+diff --git a/config/quality/eslint-suppressions.json b/config/quality/eslint-suppressions.json
+index eb94ba0889be133dc3a3f198013e9476d4cd4c11..1501112672d8517011159a71aa7bb7397b89ad84 100644
+--- a/config/quality/eslint-suppressions.json
++++ b/config/quality/eslint-suppressions.json
+@@ -540,7 +540,7 @@
+   },
+   "open-sse/transformer/responsesTransformer.ts": {
+     "@typescript-eslint/no-unused-vars": {
+-      "count": 3
++      "count": 1
+     }
+   },
+   "open-sse/translator/helpers/schemaCoercion.ts": {
+@@ -1536,11 +1536,6 @@
+       "count": 2
+     }
+   },
+-  "src/shared/utils/requestTelemetry.ts": {
+-    "@typescript-eslint/no-unused-vars": {
+-      "count": 1
+-    }
+-  },
+   "src/shared/utils/structuredLogger.ts": {
+     "@typescript-eslint/no-unused-vars": {
+       "count": 1
+@@ -4936,4 +4931,4 @@
+       "count": 2
+     }
+   }
+-}
++}
+\ No newline at end of file

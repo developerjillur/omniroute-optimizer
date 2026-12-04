@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 619,
-    "patches": 411,
+    "total": 621,
+    "patches": 413,
     "new": 202,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 481,
+    "needsReview": 483,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -111,6 +111,14 @@
       "layer": "patch",
       "class": "nexa-specific",
       "target": ".env.example",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/eslint-suppressions-unused-after-router-reliability.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "config/quality/eslint-suppressions.json",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -3130,6 +3138,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/messages-count-tokens-key-policy.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__mitm-pipe-bounded-collect-13395.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/mitm-pipe-bounded-collect-13395.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

@@ -26,6 +26,7 @@ async function fixture(initial?: Record<string, unknown>) {
   const key = `fixture${Date.now()}${Math.random().toString(36).slice(2)}`;
   Reflect.set(globalThis, key, state);
   const helper = pathToFileURL(path.resolve("src/shared/services/claudeCliConfig.ts")).href;
+  const configReader = pathToFileURL(path.resolve("src/app/api/cli-tools/_lib/jsoncConfig.ts")).href;
   const replacements: Record<string, string> = {
     "next/server": "export const NextResponse={json:(...args)=>Response.json(...args)};",
     "@/lib/api/requireCliToolsAuth": "export const requireCliToolsAuth=async()=>null;",
@@ -38,8 +39,7 @@ async function fixture(initial?: Record<string, unknown>) {
       "export const isValidationFailure=()=>false,validateBody=(_schema,body)=>({data:{env:{...body.env}}});",
     "@/lib/db/apiKeys":
       "export const getApiKeyById=async(id)=>id==='fixture-key-id'?{key:'fixture-resolved-token'}:null;",
-    "../_lib/jsoncConfig":
-      "export const readJsoncConfig=async(filename)=>JSON.parse(await (await import('node:fs/promises')).readFile(filename,'utf8'));",
+    "../_lib/jsoncConfig": `export { readJsoncConfig } from ${JSON.stringify(configReader)};`,
     "@/lib/db/featureFlags": `export const setFeatureFlagOverride=(key,value)=>{globalThis['${key}'].routingFlag=value;};`,
     "@/shared/utils/featureFlags": "export const isFeatureFlagEnabled=()=>false;",
   };
@@ -147,7 +147,9 @@ test("preview does not create a missing settings file", async () => {
 
 test("GET reports native Terminal mode and Fable 5.2 without copying app hooks", async () => {
   const f = await fixture();
-  const data = await (await f.route.GET(new Request("http://localhost/"))).json();
+  const response = await f.route.GET(new Request("http://localhost/"));
+  assert.equal(response.status, 200);
+  const data = await response.json();
   assert.equal(data.routingMode, "native");
   assert.equal(data.hasOmniRoute, false);
   assert.equal(data.settings.env.ANTHROPIC_DEFAULT_FABLE_MODEL, "claude-fable-5-2");

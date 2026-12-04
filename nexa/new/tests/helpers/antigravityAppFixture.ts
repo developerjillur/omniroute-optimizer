@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { mock } from "node:test";
 
 /** Keep release-feed fallback tests independent of the app installed on the test host. */
@@ -10,5 +11,10 @@ export function hideInstalledAntigravityApp(): () => void {
     }
     return original(...args);
   });
-  return () => replacement.mock.restore();
+  // The installed-version reader imports statSync by name from node:fs.
+  syncBuiltinESMExports();
+  return () => {
+    replacement.mock.restore();
+    syncBuiltinESMExports();
+  };
 }

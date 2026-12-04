@@ -1,8 +1,18 @@
 diff --git a/tests/unit/antigravity-version.test.ts b/tests/unit/antigravity-version.test.ts
-index b669300a95d3e6171919a539a843260249562faa..efcea6f1a39d88e9ff72c423fc990b82d5e97d6d 100644
+index b669300a95d3e6171919a539a843260249562faa..853998646a7a311dac0affb647cbcd95caeeb02c 100644
 --- a/tests/unit/antigravity-version.test.ts
 +++ b/tests/unit/antigravity-version.test.ts
-@@ -7,13 +7,17 @@ import {
+@@ -1,5 +1,9 @@
+ import assert from "node:assert/strict";
++import { mkdtempSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
+ import test from "node:test";
++import { hideInstalledAntigravityApp } from "../helpers/antigravityAppFixture.ts";
+
+ import {
+   ANTIGRAVITY_CLI_FALLBACK_VERSION,
+@@ -7,13 +11,17 @@ import {
    ANTIGRAVITY_VERSION_CACHE_TTL_MS,
    clearAntigravityVersionCaches,
    getCachedAntigravityCliVersion,
@@ -14,33 +24,33 @@ index b669300a95d3e6171919a539a843260249562faa..efcea6f1a39d88e9ff72c423fc990b82
    seedAntigravityCliVersionCache,
    seedAntigravityIdeVersionCache,
  } from "../../open-sse/services/antigravityVersion.ts";
- 
+
 +// Feed/cache fixtures must be deterministic on Macs with the official app installed.
 +const getCachedAntigravityIdeVersion = () => readCachedIdeVersion(() => null);
 +const resolveAntigravityIdeVersion = (fetchImpl: typeof fetch) =>
 +  resolveInstalledIdeVersion(fetchImpl, () => null);
  const originalDateNow = Date.now;
- 
+
  test.afterEach(() => {
-@@ -25,7 +29,7 @@ test("IDE and CLI start with independent captured fallback versions", () => {
+@@ -25,7 +33,7 @@ test("IDE and CLI start with independent captured fallback versions", () => {
    assert.equal(getCachedAntigravityIdeVersion(), ANTIGRAVITY_IDE_FALLBACK_VERSION);
    assert.equal(getCachedAntigravityCliVersion(), ANTIGRAVITY_CLI_FALLBACK_VERSION);
    assert.equal(ANTIGRAVITY_IDE_FALLBACK_VERSION, "2.5.5");
 -  assert.equal(ANTIGRAVITY_CLI_FALLBACK_VERSION, "1.3.4");
 +  assert.equal(ANTIGRAVITY_CLI_FALLBACK_VERSION, "1.5.8");
  });
- 
+
  test("IDE resolver reads the official updater feed and caches only the IDE version", async () => {
-@@ -46,7 +50,7 @@ test("IDE resolver reads the official updater feed and caches only the IDE versi
+@@ -46,7 +54,7 @@ test("IDE resolver reads the official updater feed and caches only the IDE versi
      "https://antigravity-auto-updater-974169037036.us-central1.run.app/releases"
    );
    assert.equal(getCachedAntigravityIdeVersion(), "2.6.0");
 -  assert.equal(getCachedAntigravityCliVersion(), "1.3.4");
 +  assert.equal(getCachedAntigravityCliVersion(), ANTIGRAVITY_CLI_FALLBACK_VERSION);
  });
- 
+
  test("IDE resolver selects the newest feed entry and never falls below its version floor", async () => {
-@@ -97,20 +101,20 @@ test("CLI resolver reads the official Google GitHub release and caches only the
+@@ -97,20 +105,20 @@ test("CLI resolver reads the official Google GitHub release and caches only the
    const urls: string[] = [];
    const fetchMock = async (url: string | URL | Request) => {
      urls.push(String(url));
@@ -50,7 +60,7 @@ index b669300a95d3e6171919a539a843260249562faa..efcea6f1a39d88e9ff72c423fc990b82
        headers: { "Content-Type": "application/json" },
      });
    };
- 
+
 -  assert.equal(await resolveAntigravityCliVersion(fetchMock as typeof fetch), "1.4.0");
 -  assert.equal(await resolveAntigravityCliVersion(fetchMock as typeof fetch), "1.4.0");
 +  assert.equal(await resolveAntigravityCliVersion(fetchMock as typeof fetch), "1.6.0");
@@ -64,10 +74,10 @@ index b669300a95d3e6171919a539a843260249562faa..efcea6f1a39d88e9ff72c423fc990b82
 +  assert.equal(getCachedAntigravityCliVersion(), "1.6.0");
    assert.equal(getCachedAntigravityIdeVersion(), "2.5.5");
  });
- 
-@@ -151,9 +155,9 @@ test("each resolver falls back only to its own last known good version", async (
+
+@@ -151,9 +159,9 @@ test("each resolver falls back only to its own last known good version", async (
    );
- 
+
    seedAntigravityIdeVersionCache("2.8.0", 0);
 -  seedAntigravityCliVersionCache("1.4.0", 0);
 +  seedAntigravityCliVersionCache("1.6.0", 0);
@@ -75,20 +85,20 @@ index b669300a95d3e6171919a539a843260249562faa..efcea6f1a39d88e9ff72c423fc990b82
 -  assert.equal(await resolveAntigravityCliVersion(failingFetch as typeof fetch), "1.4.0");
 +  assert.equal(await resolveAntigravityCliVersion(failingFetch as typeof fetch), "1.6.0");
  });
- 
+
  test("concurrent requests coalesce within each product without crossing products", async () => {
-@@ -176,7 +180,7 @@ test("concurrent requests coalesce within each product without crossing products
+@@ -176,7 +184,7 @@ test("concurrent requests coalesce within each product without crossing products
    const cliFetch = async () => {
      cliCalls += 1;
      await cliGate;
 -    return new Response(JSON.stringify({ tag_name: "1.4.0" }), { status: 200 });
 +    return new Response(JSON.stringify({ tag_name: "1.6.0" }), { status: 200 });
    };
- 
+
    const ideOne = resolveAntigravityIdeVersion(ideFetch as typeof fetch);
-@@ -187,7 +191,16 @@ test("concurrent requests coalesce within each product without crossing products
+@@ -187,7 +195,35 @@ test("concurrent requests coalesce within each product without crossing products
    releaseCli?.();
- 
+
    assert.deepEqual(await Promise.all([ideOne, ideTwo]), ["2.9.0", "2.9.0"]);
 -  assert.deepEqual(await Promise.all([cliOne, cliTwo]), ["1.4.0", "1.4.0"]);
 +  assert.deepEqual(await Promise.all([cliOne, cliTwo]), ["1.6.0", "1.6.0"]);
@@ -103,4 +113,23 @@ index b669300a95d3e6171919a539a843260249562faa..efcea6f1a39d88e9ff72c423fc990b82
 +  clearAntigravityVersionCaches();
 +  const newer = async () => new Response(JSON.stringify([{ version: "2.32.2" }]), { status: 200 });
 +  assert.equal(await resolveInstalledIdeVersion(newer as typeof fetch, () => "2.28.2"), "2.32.2");
++});
++
++test("installed-app fixture isolates named filesystem imports and restores them", (t) => {
++  const root = mkdtempSync(join(tmpdir(), "agy-version-"));
++  t.after(() => rmSync(root, { recursive: true, force: true }));
++  const contents = join(root, "Antigravity.app", "Contents");
++  mkdirSync(contents, { recursive: true });
++  const plist = join(contents, "Info.plist");
++  writeFileSync(plist, "<plist/>");
++  assert.ok(statSync(plist).isFile());
++
++  const restore = hideInstalledAntigravityApp();
++  try {
++    assert.throws(() => statSync(plist), { code: "ENOENT" });
++    assert.ok(statSync(contents).isDirectory());
++  } finally {
++    restore();
++  }
++  assert.ok(statSync(plist).isFile());
 +});

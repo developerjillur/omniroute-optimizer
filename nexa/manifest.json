@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 958,
-    "patches": 743,
+    "total": 959,
+    "patches": 744,
     "new": 209,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 820,
+    "needsReview": 821,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -4613,6 +4613,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/_helpers/cliCwdEnvHarness.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests___setup__vitestUiPolyfills.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/_setup/vitestUiPolyfills.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

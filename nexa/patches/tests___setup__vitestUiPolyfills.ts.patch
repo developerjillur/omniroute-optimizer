@@ -1,0 +1,23 @@
+diff --git a/tests/_setup/vitestUiPolyfills.ts b/tests/_setup/vitestUiPolyfills.ts
+index 3aa96c96f40a9d71b35de245d73c169fa6455984..ca85325cf477d1b04a4c9d3d4902fa812185161a 100644
+--- a/tests/_setup/vitestUiPolyfills.ts
++++ b/tests/_setup/vitestUiPolyfills.ts
+@@ -49,10 +49,17 @@ if (typeof globalThis.ResizeObserver === "undefined") {
+ // `vi.mock("next-intl", ...)` still overrides this default for that file (Vitest applies
+ // the most specific / last-registered factory per module id).
+ import type { ReactNode } from "react";
+-import { vi } from "vitest";
++import { afterAll, vi } from "vitest";
+ import { createTranslator } from "use-intl/core";
+ import en from "../../src/i18n/messages/en.json";
+
++if (typeof document !== "undefined") {
++  // Radix FocusScope defers unmount autofocus with setTimeout(0). Let callbacks
++  // from fixture cleanup finish while their jsdom Event constructors are installed.
++  const schedule = globalThis.setTimeout;
++  afterAll(() => new Promise<void>((resolve) => schedule(resolve, 0)));
++}
++
+ type Messages = Record<string, unknown>;
+
+ // Real next-intl's `useTranslations(namespace)` returns a REFERENTIALLY STABLE function

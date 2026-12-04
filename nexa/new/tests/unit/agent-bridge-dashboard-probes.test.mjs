@@ -28,6 +28,7 @@ test("dashboard polls share bounded host probes while counters and explicit refr
   const fingerprint = crypto.createHash("sha1").update("fixture-cert").digest("hex").toUpperCase();
   let trusted = true,
     passwordRequired = true,
+    sudoSpawnError = null,
     processError = false,
     foreignProcess = false;
   function probe(cmd) {
@@ -60,6 +61,9 @@ test("dashboard polls share bounded host probes while counters and explicit refr
   });
   t.mock.method(childProcess, "execFile", (cmd, ...args) => {
     counts.async++;
+    if (cmd === "sudo" && sudoSpawnError) {
+      throw Object.assign(new Error("fixture sudo spawn failure"), { code: sudoSpawnError });
+    }
     const cb = args.at(-1);
     setTimeout(() => {
       let value;
@@ -220,4 +224,10 @@ test("dashboard polls share bounded host probes while counters and explicit refr
   const inaccessible = await get();
   assert.equal(inaccessible.server.certExists, false);
   assert.equal(inaccessible.server.certTrusted, false);
+  if (!isWindows) {
+    sudoSpawnError = "EPERM";
+    assert.equal((await get("?refresh=1")).server.needsSudoPassword, true);
+    sudoSpawnError = "ENOENT";
+    assert.equal((await get("?refresh=1")).server.needsSudoPassword, false);
+  }
 });

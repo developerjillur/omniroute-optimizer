@@ -1,15 +1,13 @@
 diff --git a/src/mitm/dns/dnsConfig.ts b/src/mitm/dns/dnsConfig.ts
-index c2c4fa94df56a7740b32f1ba43a2d19db7d32731..6dc5c172d232b820ec5c679a3e60b3a7c2d1bd4a 100644
+index c2c4fa94df56a7740b32f1ba43a2d19db7d32731..a5f6390ac64882eb319c2500d944d7643b4fffcb 100644
 --- a/src/mitm/dns/dnsConfig.ts
 +++ b/src/mitm/dns/dnsConfig.ts
-@@ -1,4 +1,4 @@
+@@ -1,3 +1,3 @@
 -import { execFileSync } from "child_process";
 +import { execFile, execFileSync } from "child_process";
  import fs from "fs";
  import os from "os";
- import path from "path";
-@@ -100,7 +100,17 @@ export function canRunSudoWithoutPassword(): boolean {
-  * False on Windows, root, missing-sudo containers, or NOPASSWD sudoers.
+@@ -101,5 +101,22 @@ export function canRunSudoWithoutPassword(): boolean {
   */
  export function isSudoPasswordRequired(): boolean {
 -  return !isWin32() && isSudoAvailable() && !canRunSudoWithoutPassword();
@@ -17,27 +15,30 @@ index c2c4fa94df56a7740b32f1ba43a2d19db7d32731..6dc5c172d232b820ec5c679a3e60b3a7
 +}
 +
 +/** Display-only probe. An absent sudo executable needs no prompt. */
-+export function probeSudoPasswordRequired(): Promise<boolean> {
-+  if (isWin32() || isRoot()) return Promise.resolve(false);
-+  return new Promise((resolve) => {
-+    execFile("sudo", ["-n", "true"], { timeout: 2000, windowsHide: true }, (error) => {
-+      resolve(!!error && error.code !== "ENOENT");
++export async function probeSudoPasswordRequired(): Promise<boolean> {
++  if (isWin32() || isRoot()) return false;
++  try {
++    await new Promise<void>((resolve, reject) => {
++      execFile("sudo", ["-n", "true"], { timeout: 2000, windowsHide: true }, (error) => {
++        if (error) reject(error);
++        else resolve();
++      });
 +    });
-+  });
++    return false;
++  } catch (error) {
++    // A sandbox can reject the spawn synchronously, before the exit callback runs.
++    return !(error instanceof Error && "code" in error && error.code === "ENOENT");
++  }
  }
 
- /**
-@@ -114,7 +124,7 @@ function dnsLines(hostname: string): string[] {
- /**
+@@ -115,5 +132,5 @@ function dnsLines(hostname: string): string[] {
   * Read the current hosts file content. Returns empty string on error.
   */
 -function readHostsFile(): string {
 +export function readHostsFile(): string {
    try {
      return fs.readFileSync(hostsFilePath(), "utf8");
-   } catch {
-@@ -136,6 +146,20 @@ function hasHostEntry(hostsContent: string, hostname: string): boolean {
-   });
+@@ -137,4 +154,18 @@ function hasHostEntry(hostsContent: string, hostname: string): boolean {
  }
 
 +function hasLoopbackHostEntry(hostsContent: string, hostname: string): boolean {
@@ -56,9 +57,7 @@ index c2c4fa94df56a7740b32f1ba43a2d19db7d32731..6dc5c172d232b820ec5c679a3e60b3a7
 +
  // ---------------------------------------------------------------------------
  // Public API — parametrized (new)
- // ---------------------------------------------------------------------------
-@@ -225,8 +249,8 @@ export async function removeDNSEntries(
- ): Promise<void> {
+@@ -226,6 +257,6 @@ export async function removeDNSEntries(
    if (process.env.OMNIROUTE_SKIP_DNS_WRITE === "1") return;
    const commands = resolveCommandDependencies(deps);
 -  const hostsContent = readHostsFile();
@@ -67,9 +66,7 @@ index c2c4fa94df56a7740b32f1ba43a2d19db7d32731..6dc5c172d232b820ec5c679a3e60b3a7
 +  const presentHosts = hosts.filter((h) => hasLoopbackHostEntry(hostsContent, h));
 
    if (presentHosts.length === 0) return;
-
-@@ -282,8 +306,7 @@ export function checkDNSEntry(): boolean {
-  * `getMitmStatus()` to answer "are THIS agent's hosts spoofed?" instead of
+@@ -283,6 +314,5 @@ export function checkDNSEntry(): boolean {
   * always checking the Antigravity-only set (#8466).
   */
 -export function checkDNSEntryForAgent(agentId?: string): boolean {
@@ -77,4 +74,3 @@ index c2c4fa94df56a7740b32f1ba43a2d19db7d32731..6dc5c172d232b820ec5c679a3e60b3a7
 +export function checkDNSEntryForAgent(agentId?: string, hostsContent = readHostsFile()): boolean {
    return resolveHostsForAgent(agentId).every((h) => hasHostEntry(hostsContent, h));
  }
-

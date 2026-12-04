@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 766,
-    "patches": 557,
+    "total": 767,
+    "patches": 558,
     "new": 203,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 628,
+    "needsReview": 629,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -3850,6 +3850,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/integration/agent-bridge-cert-flow.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__integration__agent-bridge-routes.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/integration/agent-bridge-routes.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

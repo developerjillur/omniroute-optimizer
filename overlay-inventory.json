@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 971,
-  "totalNexaBytes": 3793416,
+  "trackedNexaFiles": 972,
+  "totalNexaBytes": 3794895,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 202972,
-      "sha256": "777e08a95eabe3bfc1f4cd6210aedcbfe05492691c5ba770dc0f1763cc10166b",
-      "gitBlobSha": "f5b915a4ef482c265b799cd6f506fd480a90eed7"
+      "bytes": 203245,
+      "sha256": "2d5207847f64b4deb2b86d291c7f11ff1e07ea79fdb4d934d768d4723aa1d167",
+      "gitBlobSha": "5e5728cbafc52b2b34a0f43d9ef6ecc50ff68af4"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -1504,9 +1504,9 @@
     {
       "path": "nexa/new/tests/unit/agent-bridge-dashboard-probes.test.mjs",
       "mode": "100644",
-      "bytes": 8632,
-      "sha256": "93fa0c2e9b6c1f4dd20234d76bb454300d727394445c3c54608900a0acde7002",
-      "gitBlobSha": "e169b00b55e90d1ff76a28a900fa68627d28382d"
+      "bytes": 9041,
+      "sha256": "8d0f7d34aee043a620e80274929db80faa2a733f69ddf1770c0422353024efe2",
+      "gitBlobSha": "758ac64a50bc1a58c6a334f83b3706f59824127a"
     },
     {
       "path": "nexa/new/tests/unit/agent-bridge-empty-completion.test.cjs",
@@ -5487,9 +5487,9 @@
     {
       "path": "nexa/patches/src__mitm__dns__dnsConfig.ts.patch",
       "mode": "100644",
-      "bytes": 3398,
-      "sha256": "a8cb5bdaee0fe36095f7fccc90b677c745ca729387efbeff0f6756c8ed6567d9",
-      "gitBlobSha": "c2ca3c9818322983d836fba51e21905ca1edffff"
+      "bytes": 3331,
+      "sha256": "aa243496c71fe00dd0a44e87473cd77c5222cfa0d5fab8e335e0b2f7fca43ae0",
+      "gitBlobSha": "5b7e43d795acc9199c665a6e2e39fd2bba9e1e6d"
     },
     {
       "path": "nexa/patches/src__mitm__dns__provision.ts.patch",
@@ -5742,6 +5742,13 @@
       "bytes": 851,
       "sha256": "d928de92092360997832aff816c55167fcfd94bebd1f9b3bab881d87df9d49da",
       "gitBlobSha": "f7057972c10467478270a78e8b9111ba15434c2a"
+    },
+    {
+      "path": "nexa/patches/tests__integration__agent-bridge-routes.test.ts.patch",
+      "mode": "100644",
+      "bytes": 864,
+      "sha256": "2ac2d7d64202ca84174bac14d966e91b53bc0f0078b4c34d4f2fefb18d83a46f",
+      "gitBlobSha": "fd788a9734878a475121816403176aa2c4187269"
     },
     {
       "path": "nexa/patches/tests__integration__traffic-inspector-internal-ingest.test.ts.patch",

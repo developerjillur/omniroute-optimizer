@@ -1,0 +1,23 @@
+diff --git a/src/shared/reasoning/codexExtendedEffort.ts b/src/shared/reasoning/codexExtendedEffort.ts
+index 8eb79dce07553b731832f4f25b1d925659589eb0..00e12d9d9548fc53518333ec9b00c75120037ba3 100644
+--- a/src/shared/reasoning/codexExtendedEffort.ts
++++ b/src/shared/reasoning/codexExtendedEffort.ts
+@@ -1,6 +1,8 @@
+ import {
+   CODEX_MAX_ALIAS_MODELS,
+   CODEX_ULTRA_ALIAS_MODELS,
++  getCodexAliasEffortCap,
++  splitCodexReasoningSuffix,
+ } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
+
+ // Which Codex models accept the `max` / `ultra` reasoning tiers, read from the
+@@ -42,3 +44,9 @@ export function codexModelFamilySupportsExtendedEffort(
+   }
+   return false;
+ }
++
++/** Only the native executor's recognized base or effort variant inherits its wire cap. */
++export function codexModelCapsAtMaxEffort(model: string): boolean {
++  const { baseModel } = splitCodexReasoningSuffix(normalizeCodexModelId(model));
++  return getCodexAliasEffortCap(baseModel) === "max";
++}

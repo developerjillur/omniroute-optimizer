@@ -1,0 +1,19 @@
+diff --git a/tests/unit/reasoning-routing-codex-extended-effort.test.ts b/tests/unit/reasoning-routing-codex-extended-effort.test.ts
+index 057a1b663d7d180ae4c7f71f3d2afb1901a0fc58..1d009f169df3a8bb9a3a5d1060a5baa31c7a5d2e 100644
+--- a/tests/unit/reasoning-routing-codex-extended-effort.test.ts
++++ b/tests/unit/reasoning-routing-codex-extended-effort.test.ts
+@@ -175,3 +175,14 @@ test("model helpers match whole Codex model ids", () => {
+   assert.equal(codexModelFamilySupportsExtendedEffort("cx/gpt-5.6-luna", "ultra"), false);
+   assert.equal(codexModelFamilySupportsExtendedEffort("", "max"), false);
+ });
++
++test("a pinned Codex cap excludes ultra for Reserve and its recognized variants only", async () => {
++  const targets = [
++    "cx/gpt-reserve",
++    "codex/gpt-reserve-high",
++    "cx/gpt-reserve(max)",
++    "cx/gpt-reserve-experimental",
++    "custom/gpt-reserve",
++  ];
++  assert.deepEqual(await removedFromCombo(targets, "ultra"), targets.slice(0, 3));
++});

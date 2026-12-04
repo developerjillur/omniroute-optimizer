@@ -1,0 +1,41 @@
+diff --git a/tests/unit/gemini-thinking-level-default-thoughts.test.ts b/tests/unit/gemini-thinking-level-default-thoughts.test.ts
+index e9ba095f40d6b543ff2172a3fdc77ab3e4757de2..6f6557e5a15771639a545fea2ff0c85094487d36 100644
+--- a/tests/unit/gemini-thinking-level-default-thoughts.test.ts
++++ b/tests/unit/gemini-thinking-level-default-thoughts.test.ts
+@@ -74,8 +74,35 @@ for (const model of MODELS) {
+         body({ reasoning_effort: "high", ...optOut }),
+         true
+       ) as GeminiReq;
+-      assert.equal(r.generationConfig?.thinkingConfig?.includeThoughts, undefined);
++      const expected = model === "gemini-4-argon-high" ? false : undefined;
++      assert.equal(r.generationConfig?.thinkingConfig?.includeThoughts, expected);
+       assert.equal(r.generationConfig?.thinkingConfig?.thinkingLevel, "high");
+     }
+   });
+ }
++
++test("Argon tiers preserve explicit native levels and summary opt-outs on both transports", () => {
++  const model = "gemini-4-argon-high";
++  const input = body({
++    generationConfig: { thinkingConfig: { thinkingLevel: "low", includeThoughts: false } },
++  });
++  const direct = openaiToGeminiRequest(model, input, true) as GeminiReq;
++  const bridge = openaiToAntigravityRequest(model, input, true) as EnvelopeReq;
++  for (const config of [
++    direct.generationConfig?.thinkingConfig,
++    bridge.request?.generationConfig?.thinkingConfig,
++  ]) {
++    assert.deepEqual(config, { thinkingLevel: "low", includeThoughts: false });
++  }
++});
++
++test("each named Argon tier requests summaries on both Gemini transports", () => {
++  for (const tier of ["low", "medium", "high"]) {
++    const model = `gemini-4-argon-${tier}`;
++    const direct = openaiToGeminiRequest(model, body(), true) as GeminiReq;
++    const bridge = openaiToAntigravityRequest(model, body(), true) as EnvelopeReq;
++    const expected = { thinkingLevel: tier, includeThoughts: true };
++    assert.deepEqual(direct.generationConfig?.thinkingConfig, expected);
++    assert.deepEqual(bridge.request?.generationConfig?.thinkingConfig, expected);
++  }
++});

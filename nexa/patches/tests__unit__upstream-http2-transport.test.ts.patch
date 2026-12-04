@@ -1,0 +1,67 @@
+diff --git a/tests/unit/upstream-http2-transport.test.ts b/tests/unit/upstream-http2-transport.test.ts
+index 61b01c882e9ba2a74d07c8f70555bf2b12fe8058..6a474d7e4ae4b925f1d737cd85044b8562e4ec24 100644
+--- a/tests/unit/upstream-http2-transport.test.ts
++++ b/tests/unit/upstream-http2-transport.test.ts
+@@ -186,15 +186,22 @@ test("HTTP and HTTPS proxies retain authentication and family pinning on initial
+ });
+
+-test("relay pool and fresh-socket retry honor the startup opt-out", async () => {
++test("relay pool and fresh-socket retry honor the startup opt-out", async (t) => {
+   const { default: proxyFetch, runWithProxyContext } =
+     await import("../../open-sse/utils/proxyFetch.ts");
+-  for (const retry of [false, true]) {
+-    let attempts = 0;
+-    const response = await runWithProxyContext(
++  const body = "relay upload";
++  let uploads = 0;
++  const countUpload = () => { uploads++; };
++  upstream.on("request", countUpload);
++  t.after(() => { upstream.off("request", countUpload); });
++
++  for (const failure of ["none", "before upload", "after upload"] as const) {
++    const used: Dispatcher[] = [];
++    const before = uploads;
++    const send = () => runWithProxyContext(
+       { type: "vercel", host: "relay.test", relayAuth: "test-only" },
+       () =>
+         proxyFetch(
+           "https://upstream.test/upload",
+-          { method: "POST" },
++          { method: "POST", body },
+           {
+             undiciFetch: async (
+@@ -203,14 +210,28 @@ test("relay pool and fresh-socket retry honor the startup opt-out", async () =>
+             ) => {
+               dispatchers.add(init.dispatcher);
+-              if (retry && attempts++ === 0)
+-                throw Object.assign(new Error("test reset"), { code: "UND_ERR_SOCKET" });
+-              return fetch(upstreamUrl, { ...init, dispatcher: init.dispatcher });
++              used.push(init.dispatcher);
++              if (failure === "before upload" && used.length === 1) {
++                throw Object.assign(new Error("relay connection refused"), { code: "ECONNREFUSED" });
++              }
++              const response = await fetch(upstreamUrl, { ...init, dispatcher: init.dispatcher });
++              if (failure === "after upload") {
++                await response.arrayBuffer();
++                throw Object.assign(new Error("relay response lost"), { code: "UND_ERR_SOCKET" });
++              }
++              return response;
+             },
+           }
+         )
+     );
+-    assert.equal(response.status, 200);
+-    assert.deepEqual(await response.json(), { protocol: "1.1", bytes: 0 });
+-    if (retry) assert.equal(attempts, 2);
++    if (failure === "after upload") {
++      await assert.rejects(send, { code: "UND_ERR_SOCKET" });
++    } else {
++      const response = await send();
++      assert.equal(response.status, 200);
++      assert.deepEqual(await response.json(), { protocol: "1.1", bytes: Buffer.byteLength(body) });
++    }
++    assert.equal(uploads - before, 1);
++    assert.equal(used.length, failure === "before upload" ? 2 : 1);
++    if (failure === "before upload") assert.notEqual(used[0], used[1]);
+   }
+ });

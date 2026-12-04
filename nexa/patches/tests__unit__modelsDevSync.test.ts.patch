@@ -1,0 +1,91 @@
+diff --git a/tests/unit/modelsDevSync.test.ts b/tests/unit/modelsDevSync.test.ts
+index 481ad94a4513aacee8a239ca1e835b2719989070..9df53c91093e4b9d00a218c4174efb6a236ae48d 100644
+--- a/tests/unit/modelsDevSync.test.ts
++++ b/tests/unit/modelsDevSync.test.ts
+@@ -481,40 +481,62 @@ describe("modelsDevSync — mapProviderId", () => {
+   });
+ });
+
+-describe("modelsDevSync — fetchModelsDev (live API)", () => {
+-  it("fetches data from models.dev API", async () => {
++describe("modelsDevSync — fetchModelsDev", () => {
++  const originalFetch = globalThis.fetch;
++  let requests = 0;
++
++  before(() => {
++    // Keep the size of a real catalog while controlling all supplier data locally.
++    const providers = Object.fromEntries(
++      Array.from({ length: 100 }, (_, provider) => {
++        const id = `fixture-provider-${provider}`;
++        const models = Object.fromEntries(
++          Array.from({ length: 40 }, (_, index) => {
++            const modelId = `${id}-model-${index}`;
++            return [modelId, { id: modelId, name: modelId }];
++          })
++        );
++        return [id, { id, name: id, models }];
++      })
++    );
++    globalThis.fetch = async (input, init) => {
++      assert.equal(String(input), "https://models.dev/api.json");
++      assert.ok(init?.signal instanceof AbortSignal);
++      requests++;
++      return Response.json({ ...MOCK_MODELS_DEV_DATA, ...providers });
++    };
++  });
++  after(() => { globalThis.fetch = originalFetch; });
++
++  it("parses the supplier response without truncating providers or models", async () => {
+     const data = await fetchModelsDev();
+-    assert.ok(typeof data === "object", "data should be an object");
+-
+-    const providerCount = Object.keys(data).length;
+-    assert.ok(providerCount >= 100, `should have 100+ providers, got ${providerCount}`);
+-
+-    let modelCount = 0;
+-    for (const provider of Object.values(data)) {
+-      const p = provider;
+-      if (p.models) {
+-        modelCount += Object.keys(p.models).length;
+-      }
+-    }
+-    assert.ok(modelCount >= 4000, `should have 4000+ models, got ${modelCount}`);
++    assert.equal(Object.keys(data).length, 104);
++    const count = Object.values(data).reduce((sum, provider) => sum + Object.keys(provider.models).length, 0);
++    assert.equal(count, 4005);
++    assert.equal(data["fixture-provider-99"].models["fixture-provider-99-model-39"].name,
++      "fixture-provider-99-model-39");
+   });
+
+-  it("returns cached data on second call", async () => {
++  it("returns cached data on a second call without another request", async () => {
+     const data1 = await fetchModelsDev();
+     const data2 = await fetchModelsDev();
+-    assert.strictEqual(data1, data2, "should return same cached reference");
++    assert.strictEqual(data1, data2);
++    assert.equal(requests, 1);
+   });
+
+-  it("has openai provider with gpt-4o model", async () => {
++  it("normalizes fetched OpenAI prices to the Codex alias without Anthropic models", async () => {
+     const data = await fetchModelsDev();
+-    assert.ok(data.openai, "openai provider should exist");
+-    assert.ok(data.openai.models["gpt-4o"], "gpt-4o model should exist");
++    const pricing = transformModelsDevToPricing(data);
++    assert.equal(pricing.openai["gpt-4o"].input, 2.5);
++    assert.equal(pricing.cx["gpt-4o"].cached, 1.25);
++    assert.equal(pricing.cx["claude-sonnet-4-20250514"], undefined);
+   });
+
+-  it("has anthropic provider with claude models", async () => {
++  it("normalizes fetched Anthropic capabilities to the Claude alias without OpenAI models", async () => {
+     const data = await fetchModelsDev();
+-    assert.ok(data.anthropic, "anthropic provider should exist");
+-    const claudeModels = Object.keys(data.anthropic.models).filter((m) => m.includes("claude"));
+-    assert.ok(claudeModels.length > 0, "should have claude models");
++    const caps = transformModelsDevToCapabilities(data);
++    assert.equal(caps.anthropic["claude-sonnet-4-20250514"].limit_context, 200000);
++    assert.equal(caps.cc["claude-sonnet-4-20250514"].tool_call, true);
++    assert.equal(caps.cc["gpt-4o"], undefined);
+   });
+ });

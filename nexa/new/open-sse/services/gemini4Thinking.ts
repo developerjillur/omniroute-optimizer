@@ -21,8 +21,8 @@ export function gemini4ThinkingConfig(
     body.reasoning_effort;
   const level = typeof effort === "string" ? effort.toLowerCase().trim() : "";
   const hydrogen = /(?:^|\/)gemini-4-hydrogen(?:$|-)/i.test(model);
-  const directArgon =
-    /(?:^|\/)gemini-4-argon(?:$|-)/i.test(model) && !/^(?:agy|antigravity)\//i.test(model);
+  const argon = /(?:^|\/)gemini-4-argon(?:-(low|medium|high))?$/i.exec(model);
+  const directArgon = argon && !/^(?:agy|antigravity)\//i.test(model);
   const requestedBudget = body.reasoning_budget ?? record(body.thinking).budget_tokens;
   const requestedOutput = body.max_tokens ?? body.max_completion_tokens;
   const lowestLevelRequested =
@@ -43,6 +43,8 @@ export function gemini4ThinkingConfig(
       typeof record(body.thinking).budget_tokens === "number")
   ) {
     config.thinkingLevel = budget <= 1024 ? "low" : budget <= 8192 ? "medium" : "high";
+  } else if (argon?.[1] && !level && !lowestLevelRequested) {
+    config.thinkingLevel = argon[1].toLowerCase();
   }
   const include =
     native.includeThoughts ??
@@ -50,6 +52,6 @@ export function gemini4ThinkingConfig(
     body.includeThoughts ??
     body.include_thoughts;
   if (typeof include === "boolean") config.includeThoughts = include;
-  else if (directArgon && config.thinkingLevel && !lowestLevelRequested) config.includeThoughts = true;
+  else if (argon && config.thinkingLevel && !lowestLevelRequested) config.includeThoughts = true;
   return config;
 }

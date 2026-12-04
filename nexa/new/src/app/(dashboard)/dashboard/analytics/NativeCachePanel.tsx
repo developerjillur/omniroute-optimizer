@@ -49,6 +49,7 @@ export default function NativeCachePanel({
         <p className="mb-3 text-xs text-text-muted">Hourly alerts cover the newest 5000 calls.</p>
       ) : null}
       <Table
+        containerClassName="border-0"
         scrollLabel="Native cache accounting"
         persistentScrollbars={false}
         className="w-full min-w-[850px] text-sm"

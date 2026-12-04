@@ -1,0 +1,148 @@
+diff --git a/tests/unit/oauth-providers-config.test.ts b/tests/unit/oauth-providers-config.test.ts
+index 11208b02e69c51e42a853b886deca8141eccaae0..7fc0df8bfe50f9fe4d6f72b47e04d031b47c1357 100644
+--- a/tests/unit/oauth-providers-config.test.ts
++++ b/tests/unit/oauth-providers-config.test.ts
+@@ -57,11 +57,7 @@ const {
+   MINIMAX_CODE_CONFIG,
+ } = oauthModule;
+ const { getAntigravityLoadCodeAssistMetadata } = antigravityHeadersModule;
+-const {
+-  ANTIGRAVITY_IDE_FALLBACK_VERSION,
+-  clearAntigravityVersionCaches,
+-  seedAntigravityIdeVersionCache,
+-} = antigravityVersionModule;
++const { getCachedAntigravityIdeVersion } = antigravityVersionModule;
+
+ const originalFetch = globalThis.fetch;
+
+@@ -613,77 +609,60 @@ test("Cline decodes embedded callback payloads without using the network", async
+   assert.equal(mapped.name, "Cline Bot");
+ });
+
+-test("Antigravity runs mocked browser OAuth exchanges and post-exchange enrichment", async () => {
+-  // Pin the IDE version the User-Agent carries: it reads a module-level cache that other files
+-  // seed or clear under --test-isolation=none, and the fallback moved to 2.5.5 in #16512.
+-  seedAntigravityIdeVersionCache(ANTIGRAVITY_IDE_FALLBACK_VERSION);
+-  const ideVersion = ANTIGRAVITY_IDE_FALLBACK_VERSION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+-  const ideNodeUa = new RegExp(
+-    `^antigravity/${ideVersion} [^ ]+/[^ ]+ google-api-nodejs-client/10\\.3\\.0$`
+-  );
+-  try {
+-    useFetchSequence([
+-      jsonResponse({
+-        access_token: "anti-access",
+-        refresh_token: "anti-refresh",
+-        expires_in: 7200,
+-      }),
+-      jsonResponse({ email: "anti@example.com" }),
+-      (_url, init: any = {}) => {
+-        assert.equal(init.method, "POST");
+-        assert.equal(init.headers.Authorization, "Bearer anti-access");
+-        assert.match(init.headers["User-Agent"], ideNodeUa);
+-        assert.equal(init.headers["X-Goog-Api-Client"], "gl-node/22.21.1");
+-        assert.deepEqual(
+-          JSON.parse(String(init.body)).metadata,
+-          getAntigravityLoadCodeAssistMetadata()
+-        );
+-        assert.equal(JSON.parse(String(init.body)).cloudaicompanionProject, undefined);
+-        return jsonResponse({
+-          cloudaicompanionProject: { id: "anti-project" },
+-          allowedTiers: [{ id: "tier-default", isDefault: true }],
+-        });
+-      },
+-      (_url, init: any = {}) => {
+-        assert.equal(init.method, "POST");
+-        assert.equal(init.headers.Authorization, "Bearer anti-access");
+-        assert.match(init.headers["User-Agent"], ideNodeUa);
+-        assert.equal(init.headers["X-Goog-Api-Client"], "gl-node/22.21.1");
+-        assert.deepEqual(
+-          JSON.parse(String(init.body)).metadata,
+-          getAntigravityLoadCodeAssistMetadata()
+-        );
+-        assert.equal(JSON.parse(String(init.body)).tier_id, "tier-default");
+-        assert.equal(JSON.parse(String(init.body)).cloudaicompanionProject, undefined);
+-        return jsonResponse({
+-          done: true,
+-          response: { cloudaicompanionProject: { id: "anti-project-final" } },
+-        });
+-      },
+-    ]);
+-
+-    const antigravityTokens = await PROVIDERS.antigravity.exchangeToken(
+-      ANTIGRAVITY_CONFIG,
+-      "code-2",
+-      "http://localhost/callback"
+-    );
+-    const antigravityExtra = await PROVIDERS.antigravity.postExchange(antigravityTokens);
+-    const antigravityMapped = PROVIDERS.antigravity.mapTokens(antigravityTokens, antigravityExtra);
+-    // postExchange runs onboarding fire-and-forget now (it must never block the OAuth
+-    // login response); give the background onboard call a tick to consume its mocked
+-    // fetch so the sequence drains deterministically.
+-    await new Promise((r) => setTimeout(r, 50));
+-
+-    assert.equal(antigravityMapped.email, "anti@example.com");
+-    // projectId comes from loadCodeAssist ("anti-project"), NOT the backgrounded
+-    // onboardUser response ("anti-project-final"). Onboarding is fire-and-forget, so it
+-    // no longer updates the returned projectId synchronously — matching the 9router web
+-    // flow, which also returns the loadCodeAssist project id.
+-    assert.equal(antigravityMapped.projectId, "anti-project");
+-    assert.equal(antigravityMapped.providerSpecificData.clientProfile, "ide");
+-  } finally {
+-    clearAntigravityVersionCaches();
++test("Antigravity runs mocked browser OAuth exchanges and post-exchange enrichment", async (t) => {
++  const redirectUri = "http://localhost/callback";
++  const ideUa = `antigravity/${getCachedAntigravityIdeVersion()} darwin/arm64 google-api-nodejs-client/10.3.0`;
++  useFetchSequence([
++    jsonResponse({ access_token: "anti-access", refresh_token: "anti-refresh", expires_in: 7200 }),
++    jsonResponse({ email: "anti@example.com" }),
++    jsonResponse({
++      cloudaicompanionProject: { id: "anti-project" },
++      allowedTiers: [{ id: "tier-default", isDefault: true }],
++    }),
++    jsonResponse({
++      done: true,
++      response: { cloudaicompanionProject: { id: "anti-project-final" } },
++    }),
++  ]);
++  const observedFetch = t.mock.method(globalThis, "fetch");
++  const tokens = await PROVIDERS.antigravity.exchangeToken(ANTIGRAVITY_CONFIG, "code-2", redirectUri);
++  const extra = await PROVIDERS.antigravity.postExchange(tokens);
++  const mapped = PROVIDERS.antigravity.mapTokens(tokens, extra);
++
++  const requests = observedFetch.mock.calls.map(({ arguments: [input, options] }) => ({
++    url: String(input),
++    method: options?.method ?? "GET",
++    headers: new Headers(options?.headers),
++    body: String(options?.body ?? ""),
++  }));
++  assert.deepEqual(requests.map(({ url }) => url), [
++    ANTIGRAVITY_CONFIG.tokenUrl,
++    ANTIGRAVITY_CONFIG.userInfoUrl + "?alt=json",
++    ANTIGRAVITY_CONFIG.loadCodeAssistEndpoints[0],
++    ANTIGRAVITY_CONFIG.onboardUserEndpoints[0],
++  ]);
++  const [token, userInfo, load, onboard] = requests;
++  assert.equal(token.method, "POST");
++  assert.equal(token.headers.get("content-type"), "application/x-www-form-urlencoded");
++  assert.equal(token.headers.get("user-agent"), ideUa);
++  const form = new URLSearchParams(token.body);
++  assert.equal(form.get("grant_type"), "authorization_code");
++  assert.equal(form.get("code"), "code-2");
++  assert.equal(form.get("redirect_uri"), redirectUri);
++  assert.equal(userInfo.method, "GET");
++  assert.equal(userInfo.headers.get("authorization"), "Bearer anti-access");
++  for (const request of [load, onboard]) {
++    assert.equal(request.method, "POST");
++    assert.equal(request.headers.get("authorization"), "Bearer anti-access");
++    assert.equal(request.headers.get("user-agent"), ideUa);
++    assert.equal(request.headers.get("x-goog-api-client"), "gl-node/22.21.1");
+   }
++  const metadata = getAntigravityLoadCodeAssistMetadata();
++  assert.deepEqual(JSON.parse(load.body), { metadata });
++  assert.deepEqual(JSON.parse(onboard.body), { tier_id: "tier-default", metadata });
++  assert.equal(mapped.email, "anti@example.com");
++  assert.equal(mapped.projectId, "anti-project");
++  assert.equal(mapped.providerSpecificData.clientProfile, "ide");
+ });
+
+ test("Qoder enabled mode exchanges tokens and loads profile metadata through mocked endpoints", async () => {

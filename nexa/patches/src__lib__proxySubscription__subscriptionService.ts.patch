@@ -1,0 +1,46 @@
+diff --git a/src/lib/proxySubscription/subscriptionService.ts b/src/lib/proxySubscription/subscriptionService.ts
+index 1d32891e0092c852e100a14634f46c82fe5b8737..a0c44a744bb0c1a0cdc85c7f3b41e3ebb386818e 100644
+--- a/src/lib/proxySubscription/subscriptionService.ts
++++ b/src/lib/proxySubscription/subscriptionService.ts
+@@ -386,18 +386,28 @@ function persistSubscriptionRow(
+ }
+
+ async function refreshAfterUpdate(
+-  id: string,
++  previous: ProxySubscriptionRecord,
+   payload: Partial<ProxySubscriptionPayload>,
+   enabledChanged: boolean
+ ): Promise<ProxySubscriptionRecord | null> {
++  const id = previous.id;
+   const updated = (await getSubscriptionById(id))!;
+   // Re-evaluate binding.
+   if (updated.enabled) {
+     if (payload.mode !== undefined || payload.ruleProviders !== undefined) {
+-      // Routing targets changed: detach from the old scopes first, then
+-      // re-fetch + bind to the new targets. applySubscription is idempotent per
+-      // scope, but a global→rule switch must drop the previous global binding.
+       await unapplySubscription(id);
++      // Keep last-known-good nodes on the new scopes while the same sources refresh.
++      // A replacement feed or local core must supply its own nodes before binding.
++      if (
++        updated.url === previous.url &&
++        updated.localCoreEndpoint === previous.localCoreEndpoint &&
++        updated.coreConfigPath === previous.coreConfigPath &&
++        updated.controlUrl === previous.controlUrl &&
++        updated.mirrorUrls.length === previous.mirrorUrls.length &&
++        updated.mirrorUrls.every((url, i) => url === previous.mirrorUrls[i])
++      ) {
++        await applySubscription(id);
++      }
+       await syncSubscription(id);
+     } else if (
+       enabledChanged ||
+@@ -440,7 +450,7 @@ export async function updateSubscription(
+   if (payload.controlUrl !== undefined) {
+     setAnyControlUrlConfigured(controlUrl ? true : null);
+   }
+-  return refreshAfterUpdate(id, payload, enabledChanged);
++  return refreshAfterUpdate(existing, payload, enabledChanged);
+ }
+
+ export async function setSubscriptionEnabled(

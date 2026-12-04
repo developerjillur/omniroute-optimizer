@@ -1,5 +1,5 @@
 diff --git a/open-sse/translator/request/openai-to-gemini.ts b/open-sse/translator/request/openai-to-gemini.ts
-index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62ef8143c1 100644
+index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..f3b19ea0e90e25c6cbf80519def0a4485c227efd 100644
 --- a/open-sse/translator/request/openai-to-gemini.ts
 +++ b/open-sse/translator/request/openai-to-gemini.ts
 @@ -1,4 +1,5 @@
@@ -8,7 +8,15 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
  import { FORMATS } from "../formats.ts";
  import { ANTIGRAVITY_DEFAULT_SYSTEM } from "../../config/constants.ts";
  import {
-@@ -69,11 +70,6 @@ export {
+@@ -16,6 +17,7 @@ import {
+   capThinkingBudget,
+   getDefaultThinkingBudget,
+ } from "../../../src/lib/modelCapabilities.ts";
++import { gemini4ThinkingConfig } from "../../services/gemini4Thinking.ts";
+ import { getModelSpec } from "../../../src/shared/constants/modelSpecs.ts";
+ import {
+   gemini38ThinkingConfig,
+@@ -69,11 +71,6 @@ export {
    type GeminiPart,
  };
 
@@ -20,7 +28,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
  // Gemini built-in tool names that Antigravity's v1internal endpoint rejects with a
  // 400 when they are mixed with functionDeclarations in the same request. These must
  // be stripped from the Cloud Code envelope's functionDeclarations.
-@@ -97,7 +93,7 @@ type GeminiFunctionCallingConfig = {
+@@ -97,7 +94,7 @@ type GeminiFunctionCallingConfig = {
 
  type GeminiRequest = {
    model: string;
@@ -29,7 +37,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
    [key: string]: unknown;
    generationConfig: GeminiGenerationConfig;
    safetySettings?: unknown;
-@@ -167,7 +163,7 @@ type CloudCodeEnvelope = {
+@@ -167,7 +164,7 @@ type CloudCodeEnvelope = {
    request: {
      session_id?: string;
      sessionId?: string;
@@ -38,7 +46,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
      [key: string]: unknown;
      systemInstruction?: GeminiContent;
      generationConfig: GeminiGenerationConfig;
-@@ -225,7 +221,7 @@ type GeminiBaseOptions = {
+@@ -225,7 +222,7 @@ type GeminiBaseOptions = {
    // callable instead of promoting it to native grounding when other callable
    // functions are declared. Plain Gemini (AI Studio / Gemini CLI) keeps the
    // historical promotion, so it stays off unless the Cloud Code caller sets it.
@@ -47,7 +55,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
  };
 
  // Core: Convert OpenAI request to Gemini format (base for all variants)
-@@ -248,6 +244,8 @@ function openaiToGeminiBase(
+@@ -248,6 +245,8 @@ function openaiToGeminiBase(
    // 3.x migration guidance documents `thinkingBudget` as deprecated — so the
    // level wins and no budget is set. Only the string level is forwarded.
    const explicitThinkingLevel = extractExplicitThinkingLevel(body);
@@ -56,7 +64,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
    const toolNameMap = new Map<string, string>();
    const sanitizeToolName = (name: string) =>
      sanitizeGeminiToolName(name, {
-@@ -334,7 +332,7 @@ function openaiToGeminiBase(
+@@ -334,7 +333,7 @@ function openaiToGeminiBase(
        result.generationConfig.thinkingConfig = explicitThinkingLevel
          ? { includeThoughts: budget !== 0 }
          : isGeminiThinkingLevelModel(model)
@@ -65,7 +73,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
            : buildGeminiThinkingConfig(model, budget, budget !== 0);
      }
      // 2. Claude format: thinking (type: enabled, budget_tokens)
-@@ -358,7 +356,7 @@ function openaiToGeminiBase(
+@@ -358,7 +357,7 @@ function openaiToGeminiBase(
          result.generationConfig.thinkingConfig = explicitThinkingLevel
            ? { includeThoughts: cappedBudget !== 0 }
            : isGeminiThinkingLevelModel(model)
@@ -74,7 +82,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
              : buildGeminiThinkingConfig(model, cappedBudget, cappedBudget !== 0);
        }
      }
-@@ -408,7 +406,7 @@ function openaiToGeminiBase(
+@@ -408,7 +407,7 @@ function openaiToGeminiBase(
        result.generationConfig.thinkingConfig = explicitThinkingLevel
          ? { includeThoughts: true }
          : isGeminiThinkingLevelModel(model)
@@ -83,7 +91,15 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
            : { thinkingBudget: defaultBudget, includeThoughts: true };
      }
    }
-@@ -741,7 +739,7 @@ function openaiToGeminiBase(
+@@ -425,6 +424,7 @@ function openaiToGeminiBase(
+   ) {
+     result.generationConfig.thinkingConfig = {
+       ...result.generationConfig.thinkingConfig,
++      ...gemini4ThinkingConfig(thinkingModel, 0, body),
+       thinkingLevel: explicitThinkingLevel,
+     };
+   }
+@@ -741,7 +741,7 @@ function openaiToGeminiBase(
      return t.type === "function" && (fn?.name === "google_search" || fn?.name === "googleSearch");
    });
 
@@ -92,7 +108,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
    // the Cloud Code caller) returns HTTP 400 when a native googleSearch
    // tool is mixed with functionDeclarations in the same request. Promoting a
    // function-declared google_search to native grounding is therefore only safe
-@@ -752,14 +750,14 @@ function openaiToGeminiBase(
+@@ -752,14 +752,14 @@ function openaiToGeminiBase(
    // functionDeclarations [google_search, weather] → 200; native {googleSearch:{}
    // } + functionDeclarations → 400).
    const hasCallableFunctionTools =
@@ -109,7 +125,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
      geminiTools?.some((t) => (t as { googleSearch?: unknown }).googleSearch !== undefined);
 
    type ToolEntry = NonNullable<GeminiRequest["tools"]>[number];
-@@ -873,7 +871,7 @@ export function openaiToCloudCodeGeminiRequest(
+@@ -873,7 +873,7 @@ export function openaiToCloudCodeGeminiRequest(
        signaturelessToolCallMode: options.signaturelessToolCallMode,
        supportsSignatureBypass: true,
      },
@@ -118,7 +134,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
    );
 
    // Standard Gemini requests retain the historical all-OFF defaults, but Cloud Code
-@@ -885,7 +883,7 @@ export function openaiToCloudCodeGeminiRequest(
+@@ -885,7 +885,7 @@ export function openaiToCloudCodeGeminiRequest(
    return request;
  }
 
@@ -127,7 +143,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
    // Fall back to providerSpecificData.projectId — some connections (and post-refresh
    // credentials) store it there rather than at the top level, which otherwise produced a
    // spurious 422 "Missing Google projectId" on the Antigravity /v1beta path (#2480).
-@@ -893,7 +891,7 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
+@@ -893,7 +893,7 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
      credentials?.providerSpecificData as { projectId?: unknown } | undefined
    )?.projectId;
    let projectId =
@@ -136,7 +152,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
      (typeof providerSpecificProjectId === "string" ? providerSpecificProjectId : "");
 
    if (!projectId) {
-@@ -992,16 +990,8 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
+@@ -992,16 +992,8 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
    return envelope;
  }
 
@@ -154,7 +170,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
    const isClaude = model.toLowerCase().includes("claude");
    // All modern Gemini models (2.5+, 3.x, pro-agent, etc.) use thinking by default
    // and require thought_signature for multi-turn tool calls.
-@@ -1025,7 +1015,15 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
+@@ -1025,7 +1017,15 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
    });
 
    if (isClaude) {
@@ -171,7 +187,7 @@ index e1eeed40ffabc9ee100f764b46b4c797a4e6981f..8e4c94a7d4af74fecd0668fd900cde62
    }
 
    const envelope = wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials);
-@@ -1049,7 +1047,7 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
+@@ -1049,7 +1049,7 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
  register(
    FORMATS.OPENAI,
    FORMATS.GEMINI,

@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 943,
-    "patches": 729,
+    "total": 952,
+    "patches": 738,
     "new": 208,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 805,
+    "needsReview": 814,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -3987,6 +3987,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__lib__proxySubscription__subscriptionService.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/lib/proxySubscription/subscriptionService.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__lib__quota__quotaAnalytics.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -4429,6 +4437,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/shared/constants/pricing/shared-tiers.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__shared__reasoning__codexExtendedEffort.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/shared/reasoning/codexExtendedEffort.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5281,6 +5297,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__gemini-thinking-level-default-thoughts.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/gemini-thinking-level-default-thoughts.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__glm-sse-transform-arity.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -5465,6 +5489,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__modelsDevSync.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/modelsDevSync.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__new-worktree-lock.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -5477,6 +5509,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/nvidia-cli-diagnostics-12849.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__oauth-providers-config.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/oauth-providers-config.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5569,6 +5609,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__proxySubscription.service.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/proxySubscription.service.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__proxyfetch-direct-response-start-flat-retry-budget-13703.test.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -5605,6 +5653,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/quota-telemetry-adaptive-routing.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__reasoning-routing-codex-extended-effort.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/reasoning-routing-codex-extended-effort.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5717,6 +5773,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/tiktoken-counter.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__translator-claude-to-gemini.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/translator-claude-to-gemini.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5853,6 +5917,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/upstream-error-call-log-16558.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__upstream-http2-transport.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/upstream-http2-transport.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

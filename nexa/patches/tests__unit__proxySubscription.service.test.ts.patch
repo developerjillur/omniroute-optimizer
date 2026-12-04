@@ -1,0 +1,104 @@
+diff --git a/tests/unit/proxySubscription.service.test.ts b/tests/unit/proxySubscription.service.test.ts
+index 264790933607086db2a7891829446bc13c734178..dbb0c28255902833440eaa58c598cb777897aea2 100644
+--- a/tests/unit/proxySubscription.service.test.ts
++++ b/tests/unit/proxySubscription.service.test.ts
+@@ -181,7 +181,7 @@ test("deleteSubscription unbinds and removes its proxy rows", async () => {
+   assert.equal(subRow, undefined);
+ });
+
+-test("global→rule switch re-evaluates binding: drops global, binds the selected provider scope", async () => {
++test("global→rule switch re-evaluates binding: drops global, binds the selected provider scope", async (t) => {
+   await reset();
+   const db = core.getDbInstance();
+
+@@ -204,21 +204,16 @@ test("global→rule switch re-evaluates binding: drops global, binds the selecte
+   assert.ok(before, "global mode should resolve the node for any connection");
+   assert.equal(before?.proxy.host, "10.0.0.5");
+
+-  // Switch to RULE mode targeting provider provA. updateSubscription must
+-  // detach the previous global binding (unapplySubscription) and re-bind the
+-  // pool to the selected provider scope. Stub fetch so syncSubscription's
+-  // re-fetch returns a body that keeps node5 around.
+-  const realFetch = globalThis.fetch;
+-  globalThis.fetch = (async () => ({
+-    ok: true,
+-    text: async () =>
+-      "proxies:\n  - name: node5\n    type: http\n    server: 10.0.0.5\n    port: 8080\n",
+-  })) as unknown as typeof fetch;
+-  try {
+-    await sub.updateSubscription("s5", { mode: "rule", ruleProviders: ["provA"] });
+-  } finally {
+-    globalThis.fetch = realFetch;
+-  }
++  const body = "proxies:\n  - name: node5\n    type: http\n    server: 10.0.0.5\n    port: 8080\n";
++  const feed = await startLocalSubscriptionServer(body);
++  t.after(feed.close);
++  const updated = await sub.updateSubscription("s5", {
++    url: feed.url,
++    mode: "rule",
++    ruleProviders: ["provA"],
++  });
++  assert.equal(updated?.status, "ok", updated?.error ?? "the subscription must resync");
++  assert.deepEqual(updated.ruleProviders, ["provA"]);
+
+   // The global binding must be gone.
+   const afterGlobal = await proxies.resolveProxyForConnectionFromRegistry("connAny");
+@@ -233,6 +228,43 @@ test("global→rule switch re-evaluates binding: drops global, binds the selecte
+   assert.equal(afterRule?.proxy.host, "10.0.0.5");
+ });
+
++test("a scope change keeps previously synced nodes when the same feed cannot refresh", async (t) => {
++  await reset();
++  const db = core.getDbInstance();
++  const body = "proxies:\n  - name: cached\n    type: http\n    server: 127.0.0.1\n    port: 8080\n";
++  let feedBody = body;
++  const feed = await startLocalSubscriptionServer(() => feedBody);
++  t.after(feed.close);
++  const subscription = await sub.createSubscription({
++    name: "scope-change-feed", url: feed.url, enabled: true, mode: "global",
++  });
++  assert.equal(subscription.status, "ok", subscription.error ?? "first sync should succeed");
++  db.prepare(
++    "INSERT INTO provider_connections (id, provider, created_at, updated_at) VALUES (?,?,?,?)"
++  ).run("connA", "provA", nowIso(), nowIso());
++  const first = await proxies.resolveProxyForConnectionFromRegistry("connA");
++  assert.ok(first?.proxy.proxyId);
++
++  feedBody = "unrecognized subscription data";
++  const updated = await sub.updateSubscription(subscription.id, {
++    mode: "rule", ruleProviders: ["provA"],
++  });
++  assert.equal(updated?.status, "error", "the feed's failure must stay visible");
++  assert.deepEqual(updated.lastNodes, subscription.lastNodes);
++  assert.equal(await proxies.resolveProxyForConnectionFromRegistry("unselected"), null);
++  const cached = await proxies.resolveProxyForConnectionFromRegistry("connA");
++  assert.ok(cached, "the selected provider must retain the last good node");
++  assert.equal(cached.proxy.proxyId, first.proxy.proxyId);
++
++  const replacement = await startLocalSubscriptionServer("invalid replacement feed");
++  t.after(replacement.close);
++  const replaced = await sub.updateSubscription(subscription.id, {
++    url: replacement.url, mode: "rule", ruleProviders: ["provA"],
++  });
++  assert.equal(replaced?.status, "error");
++  assert.equal(await proxies.resolveProxyForConnectionFromRegistry("connA"), null);
++});
++
+ // ─────────────────── Regression: #10158 local proxy subscription ───────────────────
+ // Promoted from the TDD probe (was RED on release/v3.8.50: createSubscription against a
+ // real local (127.0.0.1) HTTP server failed with "Fetch failed: Subscription URL is not
+@@ -241,12 +273,12 @@ test("global→rule switch re-evaluates binding: drops global, binds the selecte
+ // is proven end-to-end through assertSafeFetchTarget's SSRF guard.
+
+ function startLocalSubscriptionServer(
+-  body: string
++  body: string | (() => string)
+ ): Promise<{ url: string; close: () => Promise<void> }> {
+   return new Promise((resolve) => {
+     const srv = http.createServer((_req, res) => {
+       res.writeHead(200, { "Content-Type": "text/plain" });
+-      res.end(body);
++      res.end(typeof body === "function" ? body() : body);
+     });
+     srv.listen(0, "127.0.0.1", () => {
+       const addr = srv.address();

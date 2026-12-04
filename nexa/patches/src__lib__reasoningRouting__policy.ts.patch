@@ -1,9 +1,21 @@
 diff --git a/src/lib/reasoningRouting/policy.ts b/src/lib/reasoningRouting/policy.ts
-index bd8749306146cf4f7bddd96864ee983952d4179c..2878ea02437fc4f91c80622bb51d5543e35bdf20 100644
+index bd8749306146cf4f7bddd96864ee983952d4179c..2fcff14e07e63fffd56e56fe42959039a9b95f5a 100644
 --- a/src/lib/reasoningRouting/policy.ts
 +++ b/src/lib/reasoningRouting/policy.ts
-@@ -411,7 +411,8 @@ function resolveTargetModel(
-   sourceModel: string,
+@@ -15,4 +15,5 @@ import {
+ import { splitKimiCodingEffortVariant } from "@omniroute/open-sse/utils/kimiCodingEffortVariant.ts";
+ import {
++  codexModelCapsAtMaxEffort,
+   codexModelFamilySupportsExtendedEffort,
+   isCodexExtendedEffortBaseModel,
+@@ -352,4 +353,6 @@ function capabilityFor(
+       return "supported" as const;
+     }
++    // A pinned Codex cap is conclusive even for a model without a static registry row.
++    if (targetEffort === "ultra" && codexModelCapsAtMaxEffort(model)) return "unsupported" as const;
+     if (capabilities.supportsThinking === null) return "unknown" as const;
+     return "unsupported" as const;
+@@ -412,5 +415,6 @@ function resolveTargetModel(
    combo: JsonRecord | null
  ) {
 -  if (combo) return typeof combo.name === "string" ? combo.name : rule.targetComboId;
@@ -11,4 +23,3 @@ index bd8749306146cf4f7bddd96864ee983952d4179c..2878ea02437fc4f91c80622bb51d5543
 +  if (combo && rule.targetComboId) return rule.targetComboId;
    return rule.targetKind === "model" && rule.targetModel ? rule.targetModel : sourceModel;
  }
- 

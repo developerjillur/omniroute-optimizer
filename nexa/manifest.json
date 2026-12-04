@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 895,
-    "patches": 684,
+    "total": 897,
+    "patches": 686,
     "new": 205,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 757,
+    "needsReview": 759,
     "pendingUpstreamPR": 10,
     "mergedUpstreamPR": 3
   },
@@ -1694,6 +1694,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "scripts/dev/sync-ui-kit.sh",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/scripts__i18n__run-doc-wave.sh.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "scripts/i18n/run-doc-wave.sh",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5186,6 +5194,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/nvidia-cli-diagnostics-12849.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__ocr-embedding-cost-tracking.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/ocr-embedding-cost-tracking.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

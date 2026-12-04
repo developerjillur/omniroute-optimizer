@@ -1,0 +1,43 @@
+diff --git a/scripts/i18n/run-doc-wave.sh b/scripts/i18n/run-doc-wave.sh
+index a26a4910f8243a6ba3bbb73f2329dfed6843ab11..0c6a1a9c77dcc5945cf005e90a6d32b1e560cafe 100755
+--- a/scripts/i18n/run-doc-wave.sh
++++ b/scripts/i18n/run-doc-wave.sh
+@@ -37,11 +37,34 @@ cd "$WT" || { echo "worktree not found: $WT" >&2; exit 1; }
+ WT="$PWD"; B=$(git rev-parse --abbrev-ref HEAD)
+
+ # --- 1. Exclusão mútua: uma onda por worktree, e nenhum run-translation alheio nela -----------
+-LOCK="$OUT/locks/$(printf %s "$WT" | sha256sum | cut -c1-16).lock"
+-exec 9>"$LOCK"
+-if ! flock -n 9; then log "ABORT: another wave already holds the lock for $WT ($LOCK)"; exit 2; fi
++lock_id=$(python3 -I -c 'import hashlib, os, sys; print(hashlib.sha256(os.fsencode(sys.argv[1])).hexdigest()[:16])' "$WT") || exit 2
++LOCK="$OUT/locks/$lock_id.lock"
++exec 9>>"$LOCK" || { log "ABORT: cannot open worktree lock ($LOCK)"; exit 2; }
++# The shell keeps fd 9 open after the helper acquires the kernel lock.
++python3 -I - 9<&9 <<'PYLOCK'
++import fcntl
++import sys
++
++try:
++    fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)
++except BlockingIOError:
++    sys.exit(1)
++except OSError as error:
++    print(error, file=sys.stderr)
++    sys.exit(2)
++PYLOCK
++case $? in
++  0) ;;
++  1) log "ABORT: another wave already holds the lock for $WT ($LOCK)"; exit 2 ;;
++  *) log "ABORT: cannot lock worktree ($LOCK)"; exit 2 ;;
++esac
+ for p in $(pgrep -f "scripts/i18n/run-translation.mjs" 2>/dev/null); do
+-  if [ "$(readlink -f "/proc/$p/cwd" 2>/dev/null)" = "$WT" ]; then
++  if [ -d /proc ]; then
++    worker_cwd=$(readlink "/proc/$p/cwd" 2>/dev/null)
++  else
++    worker_cwd=$(lsof -a -p "$p" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
++  fi
++  if [ "$worker_cwd" = "$WT" ]; then
+     log "ABORT: run-translation.mjs pid $p is already running in $WT — two writers corrupt .i18n-state.json"; exit 2
+   fi
+ done

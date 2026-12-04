@@ -1,0 +1,13 @@
+diff --git a/tests/unit/ocr-embedding-cost-tracking.test.ts b/tests/unit/ocr-embedding-cost-tracking.test.ts
+index 6442eca39799b9f86281ba67109b5009e4f5dd7b..22bba2da34597577a42d9c7019e534aeb0b6830e 100644
+--- a/tests/unit/ocr-embedding-cost-tracking.test.ts
++++ b/tests/unit/ocr-embedding-cost-tracking.test.ts
+@@ -128,6 +128,8 @@ test("OCR records provider-reported pages, price, cost, key and connection witho
+     output: 0,
+     cacheRead: null,
+     cacheCreation: null,
++    cacheCreation5m: null,
++    cacheCreation1h: null,
+     reasoning: 0,
+   });
+   const ledger = await settledLedger(key.id);

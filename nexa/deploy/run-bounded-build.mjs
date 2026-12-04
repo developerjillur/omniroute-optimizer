@@ -123,6 +123,7 @@ export async function runBounded(
     limitMiB = Number(env.NEXA_BUILD_RSS_MB || 8192),
     intervalMs = 1000,
     measureBudget = readSystemBudget,
+    readProcesses = (args) => execFileSync("/bin/ps", args, { encoding: "utf8", timeout: 2000 }),
   } = {}
 ) {
   if (!command || !Number.isFinite(limitMiB) || limitMiB <= 0)
@@ -154,39 +155,77 @@ export async function runBounded(
   });
   let peakBytes = 0,
     stopped = false,
-    reason = "",
-    forceKill;
-  const groupActive = () =>
-    ownedGroupActive(
-      execFileSync("/bin/ps", ["-axo", "pgid=,uid=,stat="], { encoding: "utf8", timeout: 2000 }),
-      child.pid,
-      process.getuid()
-    );
-  const signalGroup = (signal) => {
-    if (!groupActive()) return;
+    reason = "";
+  const groupPid = child.pid;
+  const groupActive = () => {
+    // Darwin selects a process group by leader; on Linux detached children lead a new session.
+    const selector = process.platform === "darwin" ? "-g" : "-s";
+    let rows;
     try {
-      process.kill(-child.pid, signal);
-    } catch (e) {
-      if (e.code !== "ESRCH" && !(e.code === "EPERM" && !groupActive())) throw e;
+      rows = readProcesses([selector, String(groupPid), "-o", "pgid=,uid=,stat="]);
+    } catch (error) {
+      if (
+        error.status === 1 &&
+        !String(error.stdout || "").trim() &&
+        !String(error.stderr || "").trim()
+      )
+        return false;
+      // A failed OS probe is unknown; the pinned native child still owns the group ID.
+      if (error.code || error.status !== undefined) return null;
+      throw error;
     }
+    return ownedGroupActive(rows, groupPid, process.getuid());
   };
+  let cleanupError;
   const stop = (why) => {
     if (stopped) return;
     stopped = true;
     reason = why;
+    // The detached leader is our direct, same-UID spawn. Keep this single cancellation
+    // callback synchronous through escalation so libuv cannot reap it between signals.
+    // Even an exited leader holds its PID until reaped, preventing group ID reuse.
+    if (
+      !Number.isSafeInteger(groupPid) ||
+      groupPid <= 1 ||
+      child.exitCode !== null ||
+      child.signalCode !== null
+    )
+      return;
     console.error(`[build-budget] ${why}; stopping only this build process group`);
-    signalGroup("SIGTERM");
-    forceKill = setTimeout(() => signalGroup("SIGKILL"), 2000);
+    const signal = (name) => {
+      try {
+        process.kill(-groupPid, name);
+      } catch (error) {
+        if (error.code === "ESRCH") return;
+        if (error.code === "EPERM" && groupActive() === false) return;
+        throw error;
+      }
+    };
+    try {
+      if (groupActive() === false) return;
+      signal("SIGTERM");
+      const wait = new Int32Array(new SharedArrayBuffer(4));
+      const deadline = Date.now() + 2000;
+      let active = groupActive();
+      while (active !== false && Date.now() < deadline) {
+        // A timed-out ownership query cannot safely shorten the workers' grace period.
+        Atomics.wait(wait, 0, 0, Math.min(deadline - Date.now(), active === null ? 2000 : 50));
+        if (active !== null) active = groupActive();
+      }
+      if (active !== false) signal("SIGKILL");
+    } catch (error) {
+      // An explicit ownership mismatch must never turn into a group signal.
+      // The positive native handle still refers to the direct child we started.
+      cleanupError = error.message;
+      child.kill("SIGKILL");
+    }
   };
   const cancel = () => stop("Build cancelled");
   process.on("SIGINT", cancel);
   process.on("SIGTERM", cancel);
   const timer = setInterval(() => {
     try {
-      const rss = descendantRss(
-        execFileSync("/bin/ps", ["-axo", "pid=,ppid=,rss="], { encoding: "utf8", timeout: 2000 }),
-        child.pid
-      );
+      const rss = descendantRss(readProcesses(["-axo", "pid=,ppid=,rss="]), child.pid);
       peakBytes = Math.max(peakBytes, rss);
       if (rss > limitMiB * 1024 ** 2)
         stop(`RSS budget exceeded (${Math.ceil(rss / 1024 ** 2)} > ${limitMiB} MiB)`);
@@ -201,29 +240,26 @@ export async function runBounded(
     child.once("exit", (code, signal) => resolve({ code: code ?? 1, signal }));
   });
   clearInterval(timer);
-  if (stopped) {
-    clearTimeout(forceKill);
-    // The shell can exit before its worker processes finish handling SIGTERM.
-    // Give those owned workers their grace period before another group signal.
-    if (!(await waitForOwnedGroupExit(groupActive))) {
-      try {
-        signalGroup("SIGKILL");
-      } catch (error) {
-        // On macOS a disappearing process group can briefly report EPERM.
-        if (
-          error.code !== "EPERM" ||
-          !(await waitForOwnedGroupExit(groupActive, { timeoutMs: 500 }))
-        )
-          throw error;
-      }
-      if (!(await waitForOwnedGroupExit(groupActive)))
-        throw Error("Owned build workers did not exit after cancellation");
-    }
-  }
   process.off("SIGINT", cancel);
   process.off("SIGTERM", cancel);
+  let groupExitVerified;
+  if (stopped && !cleanupError && Number.isSafeInteger(groupPid)) {
+    let visible = true;
+    try {
+      const exited = await waitForOwnedGroupExit(() => {
+        const active = groupActive();
+        if (active === null) visible = false;
+        return active === true;
+      });
+      groupExitVerified = visible && exited;
+    } catch (error) {
+      cleanupError = error.message;
+    }
+  }
   const report = {
     ...result,
+    ...(groupExitVerified !== undefined ? { groupExitVerified } : {}),
+    ...(cleanupError ? { cleanupError } : {}),
     code: stopped ? 75 : result.code,
     peakMiB: Math.ceil(peakBytes / 1024 ** 2),
     limitMiB,

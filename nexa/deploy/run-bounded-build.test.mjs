@@ -1,5 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawn, execFileSync } from "node:child_process";
+import { once } from "node:events";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   buildEnvironment,
   descendantRss,
@@ -137,4 +142,82 @@ test("a cancelled parent waits for its worker's SIGTERM cleanup without a group-
   } finally {
     clearTimeout(timer);
   }
+});
+
+test("a failed process snapshot cancels the native group even when its scoped probe also times out", async () => {
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "owned-build-"));
+  const ready = path.join(temporary, "worker.pid");
+  // Both fixtures have a finite lifespan if the regression returns.
+  const worker = `process.on("SIGTERM",()=>{});require("node:fs").writeFileSync(${JSON.stringify(ready)},String(process.pid));setTimeout(()=>{},8000)`;
+  const command = `require("node:child_process").spawn(process.execPath,["-e",${JSON.stringify(worker)}],{stdio:"ignore"})`;
+  const sibling = spawn(process.execPath, ["-e", "setTimeout(()=>{},8000)"], {
+    stdio: "ignore",
+  });
+  const siblingExit = once(sibling, "exit");
+  let scoped = 0;
+  try {
+    const result = await runBounded(process.execPath, ["-e", command], {
+      limitMiB: 512,
+      intervalMs: 40,
+      measureBudget: isolatedBudget,
+      readProcesses(args) {
+        if (!fs.existsSync(ready)) return "";
+        if (args[0] !== "-axo") {
+          assert.ok(args[0] === "-g" || args[0] === "-s");
+          scoped++;
+        }
+        throw Object.assign(new Error("process sample timed out"), {
+          code: "ETIMEDOUT",
+        });
+      },
+    });
+    assert.equal(result.code, 75);
+    assert.match(result.reason, /ETIMEDOUT/);
+    assert.ok(scoped > 0);
+    assert.equal(result.groupExitVerified, false);
+    const pid = Number(fs.readFileSync(ready, "utf8"));
+    const active = () => {
+      try {
+        return !execFileSync("/bin/ps", ["-p", String(pid), "-o", "stat="], {
+          encoding: "utf8",
+        })
+          .trim()
+          .startsWith("Z");
+      } catch (error) {
+        if (error.status === 1) return false;
+        throw error;
+      }
+    };
+    assert.equal(await waitForOwnedGroupExit(active), true);
+    assert.equal(sibling.exitCode, null);
+    assert.equal(sibling.signalCode, null);
+    assert.doesNotThrow(() => process.kill(sibling.pid, 0));
+  } finally {
+    sibling.kill();
+    await siblingExit;
+    if (fs.existsSync(ready)) fs.unlinkSync(ready);
+    fs.rmdirSync(temporary);
+  }
+});
+
+test("a conflicting group UID permits only the original native child handle to be stopped", async (t) => {
+  const groupSignals = t.mock.method(process, "kill", () => {
+    throw new Error("Unexpected group signal");
+  });
+  const result = await runBounded(process.execPath, ["-e", "setTimeout(()=>{},1000)"], {
+    limitMiB: 512,
+    intervalMs: 40,
+    measureBudget: isolatedBudget,
+    readProcesses(args) {
+      if (args[0] === "-axo")
+        throw Object.assign(new Error("sample timeout"), {
+          code: "ETIMEDOUT",
+        });
+      return `${args[1]} ${process.getuid() + 1} S`;
+    },
+  });
+  assert.equal(result.code, 75);
+  assert.equal(result.signal, "SIGKILL");
+  assert.match(result.cleanupError, /ownership changed/);
+  assert.equal(groupSignals.mock.callCount(), 0);
 });

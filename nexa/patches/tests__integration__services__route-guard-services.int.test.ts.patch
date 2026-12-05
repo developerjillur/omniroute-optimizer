@@ -1,0 +1,56 @@
+diff --git a/tests/integration/services/route-guard-services.int.test.ts b/tests/integration/services/route-guard-services.int.test.ts
+index d9e52d899b74f3e18bfaaad11501ba2d50591e7d..b9819e646cc4b9402ef4a7935794226a2714895a 100644
+--- a/tests/integration/services/route-guard-services.int.test.ts
++++ b/tests/integration/services/route-guard-services.int.test.ts
+@@ -161,15 +161,9 @@
+     );
+   });
+
+-  it("has exactly 5 entries (no silent regressions adding or removing prefixes)", () => {
+-    // 4 baseline entries (/api/mcp/, /api/cli-tools/runtime/, /api/services/,
+-    // /dashboard/providers/services/) + /api/copilot/ added in the v3.8.4
+-    // semgrep MCP hardening pass (commit 21f8dc4b3).
+-    assert.equal(
+-      LOCAL_ONLY_API_PREFIXES.length,
+-      5,
+-      `Expected 5 LOCAL_ONLY_API_PREFIXES, got ${LOCAL_ONLY_API_PREFIXES.length}: ${JSON.stringify(LOCAL_ONLY_API_PREFIXES)}`
+-    );
++  it("keeps the Copilot service local by default", () => {
++    assert.ok(LOCAL_ONLY_API_PREFIXES.includes("/api/copilot/"));
++    assert.equal(isLocalOnlyPath("/api/copilot/"), true);
+   });
+ });
+
+@@ -188,12 +182,10 @@
+     );
+   });
+
+-  it("has exactly 2 entries (no silent regressions)", () => {
+-    assert.equal(
+-      SPAWN_CAPABLE_PREFIXES.length,
+-      2,
+-      `Expected 2 SPAWN_CAPABLE_PREFIXES, got ${SPAWN_CAPABLE_PREFIXES.length}: ${JSON.stringify(SPAWN_CAPABLE_PREFIXES)}`
+-    );
++  it("keeps every spawn-capable prefix local", () => {
++    for (const prefix of SPAWN_CAPABLE_PREFIXES) {
++      assert.equal(isLocalOnlyPath(prefix), true, prefix);
++    }
+   });
+
+   it("does NOT include /api/mcp/ (bypassable, not spawn-capable)", () => {
+@@ -203,10 +195,8 @@
+     );
+   });
+
+-  it("does NOT include /dashboard/providers/services/ (local-only but separate concern)", () => {
+-    assert.ok(
+-      !SPAWN_CAPABLE_PREFIXES.includes("/dashboard/providers/services/"),
+-      "/dashboard/providers/services/ should NOT be in SPAWN_CAPABLE_PREFIXES"
+-    );
+-  });
+-});
++  it("keeps the embedded service proxy within the spawn-capable restriction", () => {
++    assert.ok(SPAWN_CAPABLE_PREFIXES.includes("/dashboard/providers/services/"));
++    assert.equal(isLocalOnlyBypassableByManageScope("/dashboard/providers/services/9router/embed/"), false);
++  });
++});

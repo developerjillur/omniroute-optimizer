@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 969,
-    "patches": 754,
+    "total": 970,
+    "patches": 755,
     "new": 209,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 831,
+    "needsReview": 832,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -4733,6 +4733,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/integration/modelsDevSync.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__integration__services__route-guard-services.int.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/integration/services/route-guard-services.int.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

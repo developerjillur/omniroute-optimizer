@@ -18,6 +18,9 @@ if grep -q 'tscErrors=SKIP' "$OUTDIR/tsc-ratchet.log" || ! grep -Eq '^tscErrors=
   exit 1
 fi
 node nexa/deploy/run-bridge-tests.mjs
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-concurrency=1 \
+  tests/integration/services/cliproxy-coexistence.test.ts \
+  tests/integration/services/route-guard-services.int.test.ts
 node --import tsx/esm --test --test-concurrency=1 tests/unit/chatcore-upstream-body.test.ts tests/unit/model-family-fallback-notation.test.ts tests/unit/claude-code-obfuscation.test.ts tests/unit/claude-native-passthrough-tools.test.ts tests/unit/claude-code-tool-casing-identity-echo.test.ts tests/unit/claude-codex-identity-version-sync.test.ts
 node --import tsx/esm --test --test-concurrency=1 tests/unit/traffic-inspector-event-stream.test.ts tests/unit/security/audit-remediation.test.ts tests/unit/security/audit-remediation-guards.test.ts tests/unit/provider-validation-ssrf-guard.test.ts tests/unit/combo-diagnostics-trace.test.ts tests/unit/idempotency-fusion-collision.test.ts
 npm run build:release

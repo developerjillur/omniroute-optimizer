@@ -167,9 +167,8 @@ export function prepareOverlay({
     setIndex(repo, newEntries, env);
     const final = new Map([...patched, ...newEntries]);
     const documents = [...final.keys()].filter((f) =>
-      /^(?:README\.md|AGENTS\.md|llm\.txt|docs\/i18n\/[^/]+\/(?:README\.md|llm\.txt))$/.test(
-        f,
-      ),
+      f === "docs/reference/derived-facts.json" ||
+      /^(?:README\.md|AGENTS\.md|llm\.txt|docs\/i18n\/[^/]+\/(?:README\.md|llm\.txt))$/.test(f),
     );
     const root = path.join(scratch, "docs-root");
     fs.mkdirSync(root);

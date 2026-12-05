@@ -233,6 +233,21 @@ export function syncMigrationDocCounts(root = REPO, migrationCount) {
       .readdirSync(path.join(root, "src/lib/db/migrations"))
       .filter((name) => name.endsWith(".sql")).length;
   const changed = [];
+  const snapshot = "docs/reference/derived-facts.json";
+  if (checkPath(root, snapshot)) {
+    const file = path.join(root, snapshot);
+    const before = fs.readFileSync(file, "utf8");
+    const facts = JSON.parse(before);
+    if (!Number.isSafeInteger(facts.migrations))
+      throw Error(`Missing migration count in ${snapshot}`);
+    if (facts.migrations !== count) {
+      const after = before.replace(/("migrations"\s*:\s*)\d+/, (_, prefix) => prefix + count);
+      if (JSON.parse(after).migrations !== count)
+        throw Error(`Could not update migration count in ${snapshot}`);
+      fs.writeFileSync(file, after);
+      changed.push(snapshot);
+    }
+  }
   const documents = ["README.md", "AGENTS.md", "llm.txt"];
   const locales = path.join(root, "docs/i18n");
   if (fs.existsSync(locales)) {

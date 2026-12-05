@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1190,
-  "totalNexaBytes": 4583167,
+  "trackedNexaFiles": 1191,
+  "totalNexaBytes": 4588708,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 259784,
-      "sha256": "3898eb9a3b6645254eba3722e74da2c032d28cef6a399453a8937856efdf8324",
-      "gitBlobSha": "25840c633ab6ac86529996be2e0f592e6270ed0f"
+      "bytes": 260027,
+      "sha256": "e2cc39cebce0fca2f1c089553a5d0d14cdf414423fc051c9eb42c770e1957028",
+      "gitBlobSha": "6b814f2ed94c696fa7c6f365f2c4c11fc3689cae"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -1035,9 +1035,9 @@
     {
       "path": "nexa/new/open-sse/services/nativeClaudeThread.ts",
       "mode": "100644",
-      "bytes": 8420,
-      "sha256": "ffca8d7bfd469caa629e5b79a2344eae67960bb146469a7513868ae56af807da",
-      "gitBlobSha": "3020f1f0ff5e1ee1b78f853d60b2282721fd4489"
+      "bytes": 9038,
+      "sha256": "955cda638fc32c628a83d8d1c20bfe33c041648941e94e9d4c610f57c590a47c",
+      "gitBlobSha": "5461692e803f86aeb5ac4a8248f97000581e4d83"
     },
     {
       "path": "nexa/new/open-sse/services/usage/antigravityCacheIdentity.ts",
@@ -1343,9 +1343,9 @@
     {
       "path": "nexa/new/src/mitm/_internal/anthropicBuffered.cjs",
       "mode": "100644",
-      "bytes": 8447,
-      "sha256": "8aaf0510f88f89fd9b10a35e3f49c09d60544c729ab000c01164ab27fca5ff07",
-      "gitBlobSha": "8df85a0ff910625769aa2101cdea7734b4197c11"
+      "bytes": 8846,
+      "sha256": "33e88bc061f42e6fac5f832add09e372a802ade288dfca0ea7f4273372ea70d2",
+      "gitBlobSha": "eb9ae5bf05022db17349becbb0ccf3cfab39f752"
     },
     {
       "path": "nexa/new/src/mitm/_internal/claudeModels.cjs",
@@ -1388,6 +1388,13 @@
       "bytes": 6522,
       "sha256": "3aec3000259ef8abe97a0601e4096025284f1441d2f7693766c7cdd55ffff534",
       "gitBlobSha": "7eb3b57799e6c65347a948eb0d1d890b4f206a81"
+    },
+    {
+      "path": "nexa/new/src/mitm/_internal/nativeThreadError.cjs",
+      "mode": "100644",
+      "bytes": 939,
+      "sha256": "eaece4c9823b7d06bc63299e519ac17959f62bec6cd608ece9bcc5b5791b5496",
+      "gitBlobSha": "8c1b51e50a4ed18fb4de93af8851315389e86d4c"
     },
     {
       "path": "nexa/new/src/mitm/_internal/nativeToolModels.cjs",
@@ -1602,9 +1609,9 @@
     {
       "path": "nexa/new/tests/unit/agent-bridge-native-buffered.test.ts",
       "mode": "100644",
-      "bytes": 12548,
-      "sha256": "ec195862151bfda42f04d38cc3d5a194da60e9100980ac3f34a33725791769fc",
-      "gitBlobSha": "a32be81e68a5d07ec473afa97314b05e2ad23c9e"
+      "bytes": 13387,
+      "sha256": "2eb922b75fce8eea4a03e6716f0a48312770e3960201e512dfaa17ee7477b772",
+      "gitBlobSha": "f510857b1622e04bec87be4c10c7c2661810fb1f"
     },
     {
       "path": "nexa/new/tests/unit/agent-bridge-native-cache-continuity.test.ts",
@@ -2085,9 +2092,9 @@
     {
       "path": "nexa/new/tests/unit/native-claude-thread-protocol.test.ts",
       "mode": "100644",
-      "bytes": 8637,
-      "sha256": "aacda85915baa13362b8beb0b7df3e7a080f78f27fec60c9eda72d54c7e3d560",
-      "gitBlobSha": "74bca1c5caa7107913f2639d23c07a289f4b1742"
+      "bytes": 10211,
+      "sha256": "fc76bd8796c7cfe6b7e7c6739d86549b1b2bb3ad5da1be3b53786a0a38566ebe",
+      "gitBlobSha": "1776b1e7ffff079619bb525e3ba2bd1368db7f95"
     },
     {
       "path": "nexa/new/tests/unit/native-claude-thread-routing.test.ts",
@@ -3100,9 +3107,9 @@
     {
       "path": "nexa/patches/open-sse__handlers__chatCore__nonStreamingResponse.ts.patch",
       "mode": "100644",
-      "bytes": 4499,
-      "sha256": "478efc241bd8e0495dc81e3e552335adf3f0110e67b0074683733ac00ba5438f",
-      "gitBlobSha": "13caddebd06ae0f7d510d05d1fda2fba18f7709b"
+      "bytes": 5185,
+      "sha256": "f9c618c9494b0bdb630c1ccb6c82519798b293cdd2e08edb2adf9c23c287f7ef",
+      "gitBlobSha": "24d0edfa0650b448966b0da7933dbe096cbdf08b"
     },
     {
       "path": "nexa/patches/open-sse__handlers__chatCore__nonStreamingResponseParse.ts.patch",
@@ -6334,9 +6341,9 @@
     {
       "path": "nexa/patches/src__mitm__server.cjs.patch",
       "mode": "100644",
-      "bytes": 36073,
-      "sha256": "59b012da62fb5789f76c850db5ecdffbd9857cbe9cf420fcb1c21ed3e0afd8bf",
-      "gitBlobSha": "5d5d4aa5acbd02f8c4e564d2bb83487aac9b7c37"
+      "bytes": 36316,
+      "sha256": "22b08b11bbf80e41bd84cc3b2ed519caa90d66ee1b7cd36794fac343f5ab9195",
+      "gitBlobSha": "e01c644dfcd4bc80cd6c4435ffda98766c6e31a8"
     },
     {
       "path": "nexa/patches/src__mitm__stopDnsTeardown.ts.patch",

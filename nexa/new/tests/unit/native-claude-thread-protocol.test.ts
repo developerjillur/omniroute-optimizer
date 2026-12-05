@@ -225,3 +225,26 @@ test("a large buffered turn records only its complete top-level message ID when 
     assert.deepEqual(ids, expected);
   }
 });
+
+test("only native continuation recovery reaches buffered clients, without provider-private fields", async () => {
+  const { nativeThreadRecoveryResponse } = await import("../../open-sse/services/nativeClaudeThread.ts");
+  const request = { thread: { type: "continue", previous_message_id: "msg_fixture" } };
+  const message = "Continue from the Thread's most recent response id.";
+  const publicError = {
+    type: "invalid_request_error", message, details: { error_code: "thread_already_continued" },
+  };
+  const upstream = {
+    type: "error", request_id: "req_fixture", private_blob: "private fixture",
+    error: { ...publicError, details: { ...publicError.details, diagnostic: "private fixture" } },
+  };
+  const response = nativeThreadRecoveryResponse("claude", "claude", request, 400, upstream);
+  assert.ok(response);
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { type: "error", request_id: "req_fixture", error: publicError });
+  assert.equal(nativeThreadRecoveryResponse("antigravity", "claude", request, 400, upstream), null);
+  assert.equal(nativeThreadRecoveryResponse("claude", "openai", request, 400, upstream), null);
+  assert.equal(nativeThreadRecoveryResponse("claude", "claude", {}, 400, upstream), null);
+  assert.equal(nativeThreadRecoveryResponse("claude", "claude", request, 502, upstream), null);
+  const unsafe = { ...upstream, error: { ...publicError, message: "Authorization: Bearer fixture-private-token" } };
+  assert.equal(nativeThreadRecoveryResponse("claude", "claude", request, 400, unsafe), null);
+});

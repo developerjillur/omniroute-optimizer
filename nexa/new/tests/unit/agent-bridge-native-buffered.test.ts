@@ -365,3 +365,20 @@ test("native buffered fallback preserves Artifact tools and opaque thinking with
   assert.equal(truncated.headers["x-should-retry"], "false");
   assert.equal(JSON.parse(truncated.body).error.code, "agent_bridge_incomplete_response");
 });
+
+test("buffered thinking retains the public recovery code from an in-band native thread error", async () => {
+  const error = {
+    type: "invalid_request_error", message: "Continue from the latest response id.",
+    details: { error_code: "thread_already_continued" },
+  };
+  const event = {
+    type: "error", request_id: "req_fixture", private_blob: "private fixture",
+    error: { ...error, details: { ...error.details, private_blob: "private fixture" } },
+  };
+  await assert.rejects(bufferAnthropicMessage(sseResponse([event])), (received: unknown) => {
+    assert.ok(received instanceof Error && "nativeThreadError" in received && "statusCode" in received);
+    assert.equal(received.statusCode, 400);
+    assert.deepEqual(received.nativeThreadError, { type: "error", request_id: "req_fixture", error });
+    return true;
+  });
+});

@@ -1,4 +1,16 @@
+import { nativeThreadErrorBody } from "../../src/mitm/_internal/nativeThreadError.cjs";
+import { buildPassthroughErrorResponse } from "../utils/upstreamErrorPassthrough.ts";
+
 type Body = Record<string, unknown>;
+
+export function nativeThreadRecoveryResponse(
+  provider: string, sourceFormat: string, request: unknown, status: number, upstreamBody: unknown
+): Response | null {
+  if (provider !== "claude" || sourceFormat !== "claude" ||
+      (status !== 400 && status !== 404) || !isNativeClaudeThreadContinuation(request)) return null;
+  const body = nativeThreadErrorBody(upstreamBody);
+  return body && buildPassthroughErrorResponse(status, body);
+}
 
 export function isNativeClaudeThreadReplayError(status: number, error: unknown): boolean {
   return (

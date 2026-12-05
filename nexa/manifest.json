@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 985,
+    "total": 986,
     "patches": 766,
-    "new": 213,
+    "new": 214,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 847,
+    "needsReview": 848,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -6696,6 +6696,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "src/mitm/_internal/claudeTerminalProfile.cjs",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/src/mitm/_internal/nativeThreadError.cjs",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "src/mitm/_internal/nativeThreadError.cjs",
       "conflictRisk": "none",
       "upstreamPR": null
     },

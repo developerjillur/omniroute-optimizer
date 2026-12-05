@@ -1,5 +1,5 @@
 diff --git a/src/mitm/server.cjs b/src/mitm/server.cjs
-index e27ce3b54ccfb978e404eda516dbd1bd813e0333..14690fd4f11575085e4604e6eac32efbaf20cf68 100644
+index e27ce3b54ccfb978e404eda516dbd1bd813e0333..92620ce63fa2a96458219955bbbedc3eaf9fc52f 100644
 --- a/src/mitm/server.cjs
 +++ b/src/mitm/server.cjs
 @@ -1,10 +1,37 @@
@@ -520,7 +520,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..14690fd4f11575085e4604e6eac32efb
        res.off("close", onDownstreamClose);
        if (reader) {
          try {
-@@ -636,18 +864,46 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
+@@ -636,18 +864,51 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
    } catch (error) {
      // Log the raw message locally (server console only) but never expose it
      // in the response body. Hard Rule #12 — sanitize before sending.
@@ -563,6 +563,11 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..14690fd4f11575085e4604e6eac32efb
 +        "Content-Type": "application/json",
 +        ...((checkpoint && transportFailure) || error?.retryable === false ? { "x-should-retry": "false" } : {}),
 +      });
++    if (transportFailure && error.nativeThreadError) {
++      const { error: detail, ...envelope } = error.nativeThreadError;
++      res.end(JSON.stringify({ ...envelope, error: { ...detail, message: captureError } }));
++      return;
++    }
 +    const failure = checkpoint && transportFailure
 +      ? claudeRecovery.interruptBody(checkpoint, captureError)
 +      : { ...(transportFailure ? { type: "error" } : {}), error: { message: captureError, type: transportFailure ? "api_error" : "mitm_error" } };
@@ -576,7 +581,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..14690fd4f11575085e4604e6eac32efb
      // D4 — make the intercepted (decrypted) request visible in the Traffic
      // Inspector. Fire-and-forget; failures here never affect the client.
      captureToInspector({
-@@ -679,32 +935,53 @@ async function startMitmServer() {
+@@ -679,32 +940,53 @@ async function startMitmServer() {
    const sslOptions =
      CERT_MODE === "root-ca" ? await loadRootCaSslOptions() : loadLegacySslOptions();
 
@@ -636,7 +641,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..14690fd4f11575085e4604e6eac32efb
      }
 
      const agentId = TARGET_HOST_AGENT.get(host) || "antigravity";
-@@ -723,33 +1000,65 @@ async function startMitmServer() {
+@@ -723,33 +1005,65 @@ async function startMitmServer() {
      // chat-matched requests it gets updated to the actual status code by the
      // post-intercept capture inside intercept().
      const startedAt = Date.now();
@@ -714,7 +719,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..14690fd4f11575085e4604e6eac32efb
      }
 
      stats.interceptedRequests++;
-@@ -763,7 +1072,29 @@ async function startMitmServer() {
+@@ -763,7 +1077,29 @@ async function startMitmServer() {
            ? ` (reasoningEffort=${mappedOverride.reasoningEffort})`
            : "")
      );
@@ -745,7 +750,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..14690fd4f11575085e4604e6eac32efb
    });
 
    // =========================================================================
-@@ -900,40 +1231,56 @@ async function startMitmServer() {
+@@ -900,40 +1236,56 @@ async function startMitmServer() {
 
    // Bound full-request / header / keep-alive lifetimes so a slow or hung client
    // cannot pin a connection indefinitely (Gap 10).
@@ -809,7 +814,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..14690fd4f11575085e4604e6eac32efb
        stats.activeConnections = Math.max(0, stats.activeConnections - 1);
        writeStats();
      });
-@@ -950,12 +1297,28 @@ async function startMitmServer() {
+@@ -950,12 +1302,28 @@ async function startMitmServer() {
      process.exit(1);
    });
 

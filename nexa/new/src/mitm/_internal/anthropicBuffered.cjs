@@ -1,4 +1,5 @@
 "use strict";
+const { nativeThreadErrorBody } = require("./nativeThreadError.cjs");
 const { readFrames } = require("./sseFrames.cjs");
 const { isModelProgress } = require("./claudeProgress.cjs");
 
@@ -73,6 +74,13 @@ async function bufferAnthropicMessage(response, { maxBytes = 32 * 1024 * 1024, w
     if (watch && isModelProgress(event)) watch.progress();
     if (event.type === "error") {
       const error = event.error || {};
+      const recovery = nativeThreadErrorBody(event);
+      if (recovery) {
+        const status = recovery.error.details.error_code === "thread_not_found" ? 404 : 400;
+        throw Object.assign(failure(recovery.error.message, "agent_bridge_upstream_error", status), {
+          nativeThreadError: recovery,
+        });
+      }
       const status =
         error.type === "invalid_request_error"
           ? 400

@@ -1,0 +1,38 @@
+diff --git a/src/lib/usage/usageHistory.ts b/src/lib/usage/usageHistory.ts
+index b29ab4318944cd75b336a65fbfcd575fc6830d8e..34c277482d01823be3197dcd21bd4ef3510978a3 100644
+--- a/src/lib/usage/usageHistory.ts
++++ b/src/lib/usage/usageHistory.ts
+@@ -8,6 +8,7 @@ import type { PendingUsageTokens } from "./storedUsageEvidence";
+  * @module lib/usage/usageHistory
+  */
+
++import { currentStreamPreviewId } from "@/shared/utils/requestId";
+ import { getDbInstance } from "../db/core";
+ import type { UsageEntry } from "./usageEntry";
+ export type { UsageEntry } from "./usageEntry";
+@@ -570,6 +571,7 @@ export function trackPendingRequest(
+       // simply overwrites the id-keyed view of the first's still-live entry,
+       // no worse than today's per-attempt id (which loses tracking entirely
+       // once any attempt finalizes) and self-corrects on the next attempt.
++      const streamId = currentStreamPreviewId(normalizedMetadata.correlationId);
+       const reusableId = normalizedMetadata.correlationId
+         ? pendingIdByCorrelation.get(normalizedMetadata.correlationId)?.id
+         : undefined;
+@@ -585,7 +587,7 @@ export function trackPendingRequest(
+         // from the map while its bucket still listed it. Keep the timestamp for
+         // ordering/readability, and add a monotonic counter + full random bytes.
+         id:
+-          reusableId ??
++          streamId ?? reusableId ??
+           `${now}-${(globalThis.crypto.randomUUID() as string).replace(/-/g, "").slice(0, 12)}-${(++pendingIdSequence).toString(
+             36
+           )}`,
+@@ -600,7 +602,7 @@ export function trackPendingRequest(
+       pendingById.set(newDetail.id, newDetail);
+       pendingState.totalPendingDetailBytes += pendingDetailBytes(newDetail);
+       enforcePendingByteCeiling();
+-      if (normalizedMetadata.correlationId && pendingById.get(newDetail.id) === newDetail) {
++      if (!streamId && normalizedMetadata.correlationId && pendingById.get(newDetail.id) === newDetail) {
+         pendingIdByCorrelation.delete(normalizedMetadata.correlationId);
+         pendingIdByCorrelation.set(normalizedMetadata.correlationId, {
+           id: newDetail.id,

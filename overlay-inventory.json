@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1196,
-  "totalNexaBytes": 4600276,
+  "trackedNexaFiles": 1201,
+  "totalNexaBytes": 4611855,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 261413,
-      "sha256": "e7eb1cf3f9945d9459e203bd0f49962b28d64ef3c1463de27dabcfc5af42c585",
-      "gitBlobSha": "bbb99c59ac09d4f1faa8666823adaf26ea9a3338"
+      "bytes": 262698,
+      "sha256": "e54023ea3db8a7c24c2e132f0b87692cfea4c362f12e12b413b15d23be3ce8cd",
+      "gitBlobSha": "2ae0efe861815d67288090e2e70e94be5da99495"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -4955,9 +4955,9 @@
     {
       "path": "nexa/patches/src__app__api__v1__chat__completions__route.ts.patch",
       "mode": "100644",
-      "bytes": 3056,
-      "sha256": "5302ec2acadbbebbf5be647281604072c51ed17287d11934dac79b17af4f67aa",
-      "gitBlobSha": "b94a348b201539246b718ae3f4079ba216147fe7"
+      "bytes": 4547,
+      "sha256": "2862582820f249086e0593c5b13231e13b6a88a8721de5b529ba0580d267e322",
+      "gitBlobSha": "703da7c9fbdb1b2dd6d88fd108b1c64593a1e32d"
     },
     {
       "path": "nexa/patches/src__app__api__v1__classify__route.ts.patch",
@@ -4986,6 +4986,13 @@
       "bytes": 10232,
       "sha256": "c53159b68b6af05b7c6e816cf670cc2cbadd0a62486330747d5aa4ba91aa8a28",
       "gitBlobSha": "5745cefa72810b8199d98d2ec3dcbb02becdc4c0"
+    },
+    {
+      "path": "nexa/patches/src__app__api__v1__messages__route.ts.patch",
+      "mode": "100644",
+      "bytes": 1730,
+      "sha256": "c04cc48bce4a04a0323cbc48cd803d8a3f76ab2708e7ad6bc6056373abc9ee68",
+      "gitBlobSha": "53841de7a4c7567e2a6e483ace8c93545036bbec"
     },
     {
       "path": "nexa/patches/src__app__api__v1__models__catalog.ts.patch",
@@ -5049,6 +5056,13 @@
       "bytes": 4860,
       "sha256": "33519c6c9a1e4a91f32c0bb139d8743dc680e5c2758703273779025f86fd3add",
       "gitBlobSha": "cbbd72856bd7a8125a9186857380793318257c5b"
+    },
+    {
+      "path": "nexa/patches/src__app__api__v1__responses__route.ts.patch",
+      "mode": "100644",
+      "bytes": 1875,
+      "sha256": "783cfc12165ace80f14665f327a32706f40cf883fea1736c51b3fad8ed346485",
+      "gitBlobSha": "b652d438719bb9d266cdb453959010da41a2c9da"
     },
     {
       "path": "nexa/patches/src__app__api__v1__segment__route.ts.patch",
@@ -6269,6 +6283,13 @@
       "gitBlobSha": "d1caa1ad105484bac14ba6d8728ed5cd88d3eb28"
     },
     {
+      "path": "nexa/patches/src__lib__usage__usageHistory.ts--stream-preview.patch",
+      "mode": "100644",
+      "bytes": 2161,
+      "sha256": "76e381512fc4b6109757326628cb4dcc24d2eb98a22b0a4a7d76ac49dbbaa5a4",
+      "gitBlobSha": "c3e1333cd48eaf18c78144e28eeed7ed25b29868"
+    },
+    {
       "path": "nexa/patches/src__lib__usage__usageHistory.ts.patch",
       "mode": "100644",
       "bytes": 4977,
@@ -6491,6 +6512,13 @@
       "bytes": 5113,
       "sha256": "91d8482298e0abd6314907b0e6152979a2531a70791d59bd9849e6aaf818fc0b",
       "gitBlobSha": "ffcae5239a5ea5d41893a58af73b1950cdb604f2"
+    },
+    {
+      "path": "nexa/patches/src__shared__utils__requestId.ts.patch",
+      "mode": "100644",
+      "bytes": 1312,
+      "sha256": "f852646df18bd7925373fa5ee47620fc40379eec1bd4b52ec5adfcce5277f2dd",
+      "gitBlobSha": "e96124bc8b914e8e899da8bee9c945d239552354"
     },
     {
       "path": "nexa/patches/src__shared__utils__requestTelemetry.ts.patch",
@@ -7527,6 +7555,13 @@
       "bytes": 826,
       "sha256": "9e447e6792f0714db1d3c015f5069b23553cff5c2b71e5909cfb01452cb4abbb",
       "gitBlobSha": "aa5912991be123e135c8a2601a393b193227dae7"
+    },
+    {
+      "path": "nexa/patches/tests__unit__pending-request-caller-identity.test.ts.patch",
+      "mode": "100644",
+      "bytes": 1725,
+      "sha256": "8b39c53028d7329c1b29176864ae0e6398e350c9e6686a714dd101ebea8fe5ab",
+      "gitBlobSha": "0b8003a3e957e9387229b952db0d0a27e8c0203e"
     },
     {
       "path": "nexa/patches/tests__unit__perf-waterfall-elimination.test.ts.patch",

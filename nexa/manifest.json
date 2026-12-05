@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 991,
-    "patches": 769,
+    "total": 996,
+    "patches": 774,
     "new": 216,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 853,
+    "needsReview": 858,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -2901,6 +2901,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__app__api__v1__messages__route.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/api/v1/messages/route.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__app__api__v1__models__catalog.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -2972,6 +2980,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/app/api/v1/responses/input_tokens/route.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__app__api__v1__responses__route.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/app/api/v1/responses/route.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4371,6 +4387,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__lib__usage__usageHistory.ts--stream-preview.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/lib/usage/usageHistory.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__lib__usage__usageHistory__duplicateEntry.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -4605,6 +4629,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/shared/utils/inputSanitizer.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__shared__utils__requestId.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/shared/utils/requestId.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5773,6 +5805,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/pack-artifact-policy.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__pending-request-caller-identity.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/pending-request-caller-identity.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

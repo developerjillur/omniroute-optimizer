@@ -1,0 +1,35 @@
+diff --git a/src/app/api/v1/responses/route.ts b/src/app/api/v1/responses/route.ts
+index f95a93e6137c04330bd0e180a2addf782c087bde..4de34fe5fb99aff7d8cb0fe00affb9fdee8d983a 100644
+--- a/src/app/api/v1/responses/route.ts
++++ b/src/app/api/v1/responses/route.ts
+@@ -6,7 +6,7 @@ import { CORS_HEADERS } from "@/shared/utils/cors";
+ import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
+ import { resolveResponsesApiModel } from "@/app/api/internal/codex-responses-ws/modelResolution";
+ import { getModelInfo, getComboForModel } from "@/sse/services/model";
+-import { generateRequestId } from "@/shared/utils/requestId";
++import { generateRequestId, startTrackedStream } from "@/shared/utils/requestId";
+ import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+ import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
+ import {
+@@ -239,8 +239,11 @@ async function postHandler(request: any) {
+       const { signal: streamSignal, deadlineController } = createStreamDeadlineSignal(
+         request.signal
+       );
++      const stream = startTrackedStream(correlationId, () =>
++        handleChat(resolved, null, resolvedBody, correlationId, streamSignal)
++      );
+       const handlerResponse = releaseChatAdmissionAfterHandler(
+-        handleChat(resolved, null, resolvedBody, correlationId, streamSignal),
++        stream.response,
+         admission.lease,
+         { signal: streamSignal }
+       );
+@@ -254,7 +257,7 @@ async function postHandler(request: any) {
+           intervalMs: SSE_HEARTBEAT_INTERVAL_MS,
+         },
+         errorFrame: OPENAI_RESPONSES_ERROR_FRAME,
+-        extraHeaders: { "X-Correlation-Id": correlationId },
++        extraHeaders: { "X-Correlation-Id": correlationId, "X-OmniRoute-Request-Id": stream.id },
+         correlationId,
+         deadlineController,
+       });

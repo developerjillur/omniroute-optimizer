@@ -1,0 +1,28 @@
+diff --git a/src/shared/utils/requestId.ts b/src/shared/utils/requestId.ts
+index 260ca9502daabc0953844d595dcbfd5bfe927777..cf8b304112fe94eb83d3192957a2ebb226c90766 100644
+--- a/src/shared/utils/requestId.ts
++++ b/src/shared/utils/requestId.ts
+@@ -26,6 +26,23 @@ function getRequestIdStore(): AsyncLocalStorage<string> {
+   return getProcessStore("requestId.store", () => new AsyncLocalStorage<string>());
+ }
+
++type StreamPreview = { correlationId: string; id: string };
++
++function streamPreviewStore() {
++  return getProcessStore("stream.preview", () => new AsyncLocalStorage<StreamPreview>());
++}
++
++/** Allocate the public log ID before the first heartbeat commits the HTTP headers. */
++export function startTrackedStream<T>(correlationId: string, start: () => T) {
++  const id = randomUUID();
++  return { id, response: streamPreviewStore().run({ correlationId, id }, start) };
++}
++
++export function currentStreamPreviewId(correlationId: string | null | undefined) {
++  const preview = streamPreviewStore().getStore();
++  return preview && preview.correlationId === correlationId ? preview.id : undefined;
++}
++
+ function getHeaderValue(request: RequestLike, name: string): string | null {
+   const value = request?.headers?.get?.(name);
+   return typeof value === "string" && value.length > 0 ? value : null;

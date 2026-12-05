@@ -1,0 +1,30 @@
+diff --git a/src/app/api/v1/messages/route.ts b/src/app/api/v1/messages/route.ts
+index 940014c1aa5a1f7117a787b06899d30cc82ddee8..18967ebd7c851bcc7227ae7d7369dae9df16a59f 100644
+--- a/src/app/api/v1/messages/route.ts
++++ b/src/app/api/v1/messages/route.ts
+@@ -1,5 +1,5 @@
+ import { handleChat } from "@/sse/handlers/chat";
+-import { generateRequestId } from "@/shared/utils/requestId";
++import { generateRequestId, startTrackedStream } from "@/shared/utils/requestId";
+ import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
+ import { initTranslators } from "@omniroute/open-sse/translator/index.ts";
+ import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
+@@ -202,13 +202,16 @@ async function postHandler(request: any, context: any, preParsedBody: any = null
+     const correlationId =
+       resolveIncomingCorrelationId(request.headers.get("x-correlation-id")) ?? generateRequestId();
+     const { signal: streamSignal, deadlineController } = createStreamDeadlineSignal(request.signal);
++    const stream = startTrackedStream(correlationId, () =>
++      handleChat(request, null, body, correlationId, streamSignal)
++    );
+     return applyHeaders(
+-      await withEarlyStreamKeepalive(handleChat(request, null, body, correlationId, streamSignal), {
++      await withEarlyStreamKeepalive(stream.response, {
+         signal: streamSignal,
+         thresholdMs: resolveKeepaliveThreshold(body?.model),
+         keepaliveFrame: ANTHROPIC_PING_FRAME,
+         correlationId,
+-        extraHeaders: { "X-Correlation-Id": correlationId },
++        extraHeaders: { "X-Correlation-Id": correlationId, "X-OmniRoute-Request-Id": stream.id },
+         deadlineController,
+       })
+     );

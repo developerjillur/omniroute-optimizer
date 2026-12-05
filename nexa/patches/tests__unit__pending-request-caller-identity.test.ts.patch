@@ -1,0 +1,28 @@
+diff --git a/tests/unit/pending-request-caller-identity.test.ts b/tests/unit/pending-request-caller-identity.test.ts
+index f292cf648d1a9fcb3fd806fc23d5008a6cc095a8..e723ca8ce6912aea0a798bf286e24b0343b9e90e 100644
+--- a/tests/unit/pending-request-caller-identity.test.ts
++++ b/tests/unit/pending-request-caller-identity.test.ts
+@@ -166,3 +166,23 @@ test("stream finalization: empty legacy id completes the newest request", () =>
+   assert.equal(getCompletedDetails().get(second.id)?.status, RESPONSE.status);
+   assert.equal(getPendingRequests().byModel[MODEL_KEY], 1);
+ });
++
++test("concurrent streams with one correlation header retain separate public log IDs through retries", async () => {
++  const { startTrackedStream } = await import("../../src/shared/utils/requestId.ts");
++  const correlationId = "reused-client-correlation";
++  const startTurn = (connection: string) =>
++    startTrackedStream(correlationId, async () => {
++      await new Promise<void>((resolve) => setImmediate(resolve));
++      const first = trackPendingRequest(MODEL, PROVIDER, connection, true, { correlationId });
++      assert.ok(first);
++      trackPendingRequest(MODEL, PROVIDER, connection, false, undefined, first);
++      return trackPendingRequest(MODEL, PROVIDER, connection, true, { correlationId });
++    });
++  const left = startTurn("stream-left");
++  const right = startTurn("stream-right");
++  assert.notEqual(left.id, right.id);
++  assert.notEqual(left.id, correlationId);
++  assert.deepEqual(await Promise.all([left.response, right.response]), [left.id, right.id]);
++  assert.equal(getPendingById().get(left.id)?.connectionId, "stream-left");
++  assert.equal(getPendingById().get(right.id)?.connectionId, "stream-right");
++});

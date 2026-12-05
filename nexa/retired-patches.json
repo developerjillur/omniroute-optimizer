@@ -85,6 +85,13 @@
       "patchSha256": "88007e8d0211bde5850e149932c8aef18578e4f7acbd58e8dc56633edb534b61",
       "upstreamBlob": "e16edff4fd0fa59c64d90037a6ef9f726fa8e249",
       "reason": "v3.8.54 owns bounded DNS validation of every answer and optional connect-time pinning in resolveCheckedHost. The previous Nexa precheck became redundant and duplicated assertResolvedAddressAllowed. Retained DNS-guard and security regressions remain required."
+    },
+    {
+      "patch": "src__app__api__settings__proxy__cloudflare-deploy__route.ts.patch",
+      "target": "src/app/api/settings/proxy/cloudflare-deploy/route.ts",
+      "patchSha256": "1dfdc2ec7fd0a2dc8ace00bcab3ca0a216579dbf01567b7a3e2c74077b5ae917",
+      "upstreamBlob": "e4eef2081adb54c6eda9fc5c2e30a58ed0793e87",
+      "reason": "The multipart upload builder returns Buffer<ArrayBuffer>. Fetch accepts that body directly and preserves the multipart representation verified by the upload tests."
     }
   ]
 }

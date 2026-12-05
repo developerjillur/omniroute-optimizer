@@ -7,7 +7,7 @@ const files = [];
 for (const [directory, pattern] of [
   [
     "tests/unit",
-    /^(mitm-|agent-bridge-|db-agent-bridge|claude-fallback-quota-|claude-quota-alert-).*\.test\.(ts|mjs)$/,
+    /^(?:(?:mitm-|agent-bridge-|db-agent-bridge|claude-fallback-quota-|claude-quota-alert-).*|bridge-stats-publication|claude-stream-fallback)\.test\.(?:ts|mjs|cjs)$/,
   ],
   ["tests/integration", /^agent-bridge-.*\.test\.ts$/],
 ]) {

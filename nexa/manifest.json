@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 989,
-    "patches": 767,
+    "total": 991,
+    "patches": 769,
     "new": 216,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 851,
+    "needsReview": 853,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -1497,6 +1497,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/utils/cacheWriteUsage.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__utils__directResponseStartTimeout.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/utils/directResponseStartTimeout.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5485,6 +5493,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/db/no-migration-collisions.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__direct-response-start-timeout-settled-guard-12861.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/direct-response-start-timeout-settled-guard-12861.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

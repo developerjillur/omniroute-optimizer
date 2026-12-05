@@ -19,9 +19,9 @@ function scheduleNetworkDeadline(delayMs, expire, unref = false) {
       return;
     }
     timer = setTimeout(expire, POLL_WINDOW_MS);
-    if (unref) timer.unref();
+    if (unref) timer.unref?.();
   }, delayMs);
-  if (unref) timer.unref();
+  if (unref) timer.unref?.();
   return () => clearTimeout(timer);
 }
 

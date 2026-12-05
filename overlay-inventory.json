@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1194,
-  "totalNexaBytes": 4596695,
+  "trackedNexaFiles": 1196,
+  "totalNexaBytes": 4600276,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 260823,
-      "sha256": "3b5ec7e95874f41455060da17e4dbb6ced18525e31cf08bf95de0f76b51abb9b",
-      "gitBlobSha": "dbb59600d184ab89b5cb101c22fe2e044d866319"
+      "bytes": 261413,
+      "sha256": "e7eb1cf3f9945d9459e203bd0f49962b28d64ef3c1463de27dabcfc5af42c585",
+      "gitBlobSha": "bbb99c59ac09d4f1faa8666823adaf26ea9a3338"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -1406,9 +1406,9 @@
     {
       "path": "nexa/new/src/mitm/_internal/networkDeadline.cjs",
       "mode": "100644",
-      "bytes": 860,
-      "sha256": "799a22686da0824ac3616997441fd8ab49433a2473fc62b9e7360d1ce39509cb",
-      "gitBlobSha": "5988baf41c02d0dc3b605e5b632a0cab536acaa8"
+      "bytes": 864,
+      "sha256": "0a620629be36fe38568904809a5545ae198eb909741204653c90c820f97fc110",
+      "gitBlobSha": "102495255c273c57a62e957be1a07ac1cff4c3ae"
     },
     {
       "path": "nexa/new/src/mitm/_internal/routerFetch.cjs",
@@ -3747,6 +3747,13 @@
       "bytes": 1004,
       "sha256": "93bc9366fcf285e3eedc49ea0f4018c41212559a8e78ba3a4c0c5c448788b6c0",
       "gitBlobSha": "c109748b2de4dcfa22705d419a2ca120c7580bb6"
+    },
+    {
+      "path": "nexa/patches/open-sse__utils__directResponseStartTimeout.ts.patch",
+      "mode": "100644",
+      "bytes": 1306,
+      "sha256": "f0d1152cb909b22effe098f263c3e7a746b34b902bf5e6ca899af126180f1b8c",
+      "gitBlobSha": "9c2046f563b9e20a3aa57a91c3206011b6aaf639"
     },
     {
       "path": "nexa/patches/open-sse__utils__earlyStreamKeepalive.ts.patch",
@@ -7268,6 +7275,13 @@
       "bytes": 994,
       "sha256": "fbf80c4c25de216e09da4e50233c4f17a5210d9fdb388933ab3244d7e2675d6a",
       "gitBlobSha": "939795337ab2f284bf53d5ef89778f3435fd2288"
+    },
+    {
+      "path": "nexa/patches/tests__unit__direct-response-start-timeout-settled-guard-12861.test.ts.patch",
+      "mode": "100644",
+      "bytes": 1681,
+      "sha256": "49e79cb5c7fb61f2288217ddefe52e072125956289d13ac3495aa4d076e44c7d",
+      "gitBlobSha": "3256462bde25ef1df2006934f914b2300902767c"
     },
     {
       "path": "nexa/patches/tests__unit__executor-antigravity.test.ts.patch",

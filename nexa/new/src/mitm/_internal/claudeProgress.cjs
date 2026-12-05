@@ -1,5 +1,7 @@
 "use strict";
 
+const { scheduleNetworkDeadline } = require("./networkDeadline.cjs");
+
 // Limit the wait for model work, independently of transport heartbeat traffic.
 const configured = Number(process.env.MITM_CLAUDE_PROGRESS_TIMEOUT_MS);
 const operatorTimeout =
@@ -32,7 +34,7 @@ function firstOutputBudgetMs(body) {
 }
 
 function watchProgress(controller, firstBudget = timeoutMs, startupBudget = timeoutMs) {
-  let timer;
+  let cancelTimer;
   let error;
   let phase = "waiting for router response headers";
   let windowMs = timeoutMs;
@@ -44,9 +46,9 @@ function watchProgress(controller, firstBudget = timeoutMs, startupBudget = time
   let forwardStartupPings = false;
 
   function resume() {
-    if (error || timer || controller.signal.aborted) return;
+    if (error || cancelTimer || controller.signal.aborted) return;
     startedAt = performance.now();
-    timer = setTimeout(() => {
+    cancelTimer = scheduleNetworkDeadline(remaining, () => {
       error = Object.assign(
         new Error(
           `Agent Bridge received no model progress for ${windowMs / 1000}s while ${phase}.` +
@@ -56,13 +58,12 @@ function watchProgress(controller, firstBudget = timeoutMs, startupBudget = time
         { code: "agent_bridge_no_progress", statusCode: 504, retryable: false }
       );
       controller.abort(error);
-    }, remaining);
-    timer.unref();
+    }, true);
   }
   function pause() {
-    if (!timer) return;
-    clearTimeout(timer);
-    timer = undefined;
+    if (!cancelTimer) return;
+    cancelTimer();
+    cancelTimer = undefined;
     remaining = Math.max(0, remaining - (performance.now() - startedAt));
   }
   function progress() {

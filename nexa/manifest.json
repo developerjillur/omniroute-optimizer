@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 987,
+    "total": 989,
     "patches": 767,
-    "new": 214,
+    "new": 216,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 849,
+    "needsReview": 851,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -6724,6 +6724,14 @@
       "upstreamPR": null
     },
     {
+      "file": "new/src/mitm/_internal/networkDeadline.cjs",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "src/mitm/_internal/networkDeadline.cjs",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
       "file": "new/src/mitm/_internal/routerFetch.cjs",
       "layer": "new",
       "class": "nexa-specific",
@@ -6999,6 +7007,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "tests/unit/agent-bridge-no-progress.test.cjs",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/agent-bridge-pressure-deadline.test.cjs",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/agent-bridge-pressure-deadline.test.cjs",
       "conflictRisk": "none",
       "upstreamPR": null
     },

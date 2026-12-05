@@ -1,5 +1,5 @@
 diff --git a/open-sse/utils/proxyFetchDirectTransport.ts b/open-sse/utils/proxyFetchDirectTransport.ts
-index 86c82f7e267271b4ce30a090360675b9ca089cfd..c1a53087be694d15b200e6405615fd3679463afd 100644
+index 86c82f7e267271b4ce30a090360675b9ca089cfd..bbb3097c4e61623d6d040340a9ae5aac580f2911 100644
 --- a/open-sse/utils/proxyFetchDirectTransport.ts
 +++ b/open-sse/utils/proxyFetchDirectTransport.ts
 @@ -1,3 +1,4 @@
@@ -70,7 +70,7 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..c1a53087be694d15b200e6405615fd36
  }
 
  async function sendDirectWithRetry(
-@@ -140,7 +154,11 @@ async function sendDirectWithRetry(
+@@ -140,7 +154,18 @@ async function sendDirectWithRetry(
    const max = nonReplayable || dedicatedCodexImageRequest ? 1 : 2;
    const raw = deps.undiciFetch ?? (undiciFetch as unknown as FetchWithDispatcher);
    const timeoutFor = directHeadersTimeoutResolver(directOptions, target);
@@ -79,11 +79,18 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..c1a53087be694d15b200e6405615fd36
 +  // Only the ordinary direct Undici path negotiates this preference. Guarded,
 +  // dedicated, proxied and explicitly selected transports keep their own dispatcher.
 +  const origin = !connectGuard && !dedicatedCodexImageRequest ? targetPart(target, "origin") : "";
-+  const preferHttp1 = prefersDirectHttp1(origin);
++  // Native Messages generations cannot safely be replayed after a protocol reset.
++  // Start this endpoint on HTTP/1.1 unless the operator explicitly enabled HTTP/2.
++  const preferHttp1 = prefersDirectHttp1(origin) || (
++    origin === "https://api.anthropic.com" &&
++    (options.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase() === "POST" &&
++    new URL(target).pathname === "/v1/messages" &&
++    !/^(?:1|true|yes|on)$/i.test(process.env.OMNIROUTE_UPSTREAM_HTTP2_ENABLED?.trim() ?? "")
++  );
    let lastError: unknown;
    for (let attempt = 0; attempt < max; attempt++) {
      try {
-@@ -153,7 +171,8 @@ async function sendDirectWithRetry(
+@@ -153,7 +178,8 @@ async function sendDirectWithRetry(
              dedicatedCodexImageRequest,
              imageTimeout,
              hostname,
@@ -93,7 +100,7 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..c1a53087be694d15b200e6405615fd36
            ),
          },
          withPayloadTraffic(raw, null, deps.recordTraffic),
-@@ -169,13 +188,17 @@ async function sendDirectWithRetry(
+@@ -169,13 +195,17 @@ async function sendDirectWithRetry(
        // Validation tags errors, so inspect the original connection code first.
        const canResend =
          !dedicatedCodexImageRequest && canResendAfterTransportError(input, options, error);
@@ -112,7 +119,7 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..c1a53087be694d15b200e6405615fd36
        // Guarded requests must never fall back to an unguarded proxy or native lookup.
        if (connectGuard) throw error;
        return exhaustedDirect(input, options, deps, native, raw, target, source, tlsFallback, error);
-@@ -199,11 +222,13 @@ function directAttemptDispatcher(
+@@ -199,11 +229,13 @@ function directAttemptDispatcher(
    connectGuard: ConnectGuardMode | undefined,
    dedicatedCodexImageRequest: boolean,
    imageTimeout: number,
@@ -128,7 +135,7 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..c1a53087be694d15b200e6405615fd36
    return attempt === 0 ? getDefaultDispatcher(hostname) : getRetryDispatcher(hostname);
  }
 
-@@ -251,7 +276,11 @@ async function tryAutomaticProxy(
+@@ -251,7 +283,11 @@ async function tryAutomaticProxy(
        proxy,
        deps.recordTraffic
      )(input, { ...options, dispatcher: createProxyDispatcher(proxy) });
@@ -141,7 +148,7 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..c1a53087be694d15b200e6405615fd36
      return null;
    }
  }
-@@ -284,7 +313,8 @@ async function exhaustedDirect(
+@@ -284,7 +320,8 @@ async function exhaustedDirect(
      console.warn(`[ProxyFetch] native fetch fallback ALSO failed: ${detail}`);
      if (nativeError instanceof Error)
        (nativeError as Error & { proxyFetchDetail?: string }).proxyFetchDetail = detail;

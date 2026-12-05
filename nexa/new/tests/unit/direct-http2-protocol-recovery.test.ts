@@ -9,7 +9,7 @@ import { fetch as undiciFetch, type Dispatcher } from "undici";
 import { proxyFetch, type ProxyFetchDeps } from "../../open-sse/utils/proxyFetch.ts";
 import { clearDispatcherCache } from "../../open-sse/utils/proxyDispatcher.ts";
 
-test("an HTTP/2 protocol reset changes only later direct requests to the same HTTPS origin", async (t) => {
+async function protocolFixture(t: test.TestContext, rejectPath: string, forceH2: boolean) {
   const originalRoots = tls.getCACertificates("default");
   const keys = await selfsigned.generate([{ name: "commonName", value: "localhost" }], {
     keySize: 2048,
@@ -18,7 +18,8 @@ test("an HTTP/2 protocol reset changes only later direct requests to the same HT
   });
   tls.setDefaultCACertificates([...originalRoots, keys.cert]);
   const flag = process.env.OMNIROUTE_UPSTREAM_HTTP2_ENABLED;
-  process.env.OMNIROUTE_UPSTREAM_HTTP2_ENABLED = "true";
+  if (forceH2) process.env.OMNIROUTE_UPSTREAM_HTTP2_ENABLED = "true";
+  else delete process.env.OMNIROUTE_UPSTREAM_HTTP2_ENABLED;
   clearDispatcherCache();
   const server = http2.createSecureServer({ key: keys.private, cert: keys.cert, allowHTTP1: true });
   const sockets = new Set<Socket>();
@@ -34,7 +35,7 @@ test("an HTTP/2 protocol reset changes only later direct requests to the same HT
     });
     req.on("end", () => {
       requests.push([req.httpVersion, req.url || "", body]);
-      if (req.httpVersionMajor === 2 && req.url === "/reject" && "stream" in req) {
+      if (req.httpVersionMajor === 2 && req.url === rejectPath && "stream" in req) {
         req.stream.once("error", () => {});
         req.stream.close(http2.constants.NGHTTP2_PROTOCOL_ERROR);
         return;
@@ -74,6 +75,11 @@ test("an HTTP/2 protocol reset changes only later direct requests to the same HT
     nativeFetch: async () => assert.fail("must never replay a generation through native fetch"),
   };
   const run = (url: string, body: string) => proxyFetch(url, { method: "POST", body }, deps);
+  return { run, requests };
+}
+
+test("an HTTP/2 protocol reset changes only later direct requests to the same HTTPS origin", async (t) => {
+  const { run, requests } = await protocolFixture(t, "/reject", true);
   const origin = "https://http2-recovery.test";
   await assert.rejects(run(origin + "/reject", "first-generation"), (err: Error) => {
     const cause = err.cause as NodeJS.ErrnoException;
@@ -93,6 +99,24 @@ test("an HTTP/2 protocol reset changes only later direct requests to the same HT
     ["1.1", "/next", "new-generation"],
     ["2.0", "/other", "separate-origin"],
   ]);
+});
+
+
+test("direct native generation negotiates HTTP/1.1 by default while independent endpoints retain HTTP/2", async (t) => {
+  const { run, requests } = await protocolFixture(t, "/v1/messages", false);
+  const native = "https://api.anthropic.com";
+  assert.equal((await run(native + "/v1/messages?beta=true", "first")).headers.get("x-test-protocol"), "1.1");
+  assert.equal((await run(native + "/v1/messages/count_tokens", "tokens")).headers.get("x-test-protocol"), "2.0");
+  assert.equal((await run("https://other.test/other", "other")).headers.get("x-test-protocol"), "2.0");
+  assert.deepEqual(requests, [
+    ["1.1", "/v1/messages", "first"],
+    ["2.0", "/v1/messages/count_tokens", "tokens"],
+    ["2.0", "/other", "other"],
+  ]);
+  process.env.OMNIROUTE_UPSTREAM_HTTP2_ENABLED = "true";
+  await assert.rejects(run(native + "/v1/messages", "opt-in"));
+  assert.equal(requests.length, 4);
+  assert.deepEqual(requests[3], ["2.0", "/v1/messages", "opt-in"]);
 });
 
 test("protocol preference expires, bounds retained origins, and ignores unrelated failures", async () => {

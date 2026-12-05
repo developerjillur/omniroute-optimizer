@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1192,
-  "totalNexaBytes": 4590432,
+  "trackedNexaFiles": 1194,
+  "totalNexaBytes": 4596695,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 260321,
-      "sha256": "046de330023f48cf984062df9cfef1ca64f74d4c0fb3a2955b412a438577af62",
-      "gitBlobSha": "de0d3c2f9f1aea725477141d46d39f9e9f74fb6c"
+      "bytes": 260823,
+      "sha256": "3b5ec7e95874f41455060da17e4dbb6ced18525e31cf08bf95de0f76b51abb9b",
+      "gitBlobSha": "dbb59600d184ab89b5cb101c22fe2e044d866319"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -1364,9 +1364,9 @@
     {
       "path": "nexa/new/src/mitm/_internal/claudeProgress.cjs",
       "mode": "100644",
-      "bytes": 4817,
-      "sha256": "2f86e6d778c74899a554ec247a529945e05c3784afdf966190b17f908a5a396d",
-      "gitBlobSha": "6a519b9235ea4a18316297cef0a53d9f50f1a266"
+      "bytes": 4912,
+      "sha256": "f51f46ae4d47c6d18f5fab0ed909327fc0c5e2264f082c3596430c49c60cf930",
+      "gitBlobSha": "bd0008893150935fefdacb47a9d5a9fd30fb0678"
     },
     {
       "path": "nexa/new/src/mitm/_internal/claudeRecovery.cjs",
@@ -1402,6 +1402,13 @@
       "bytes": 845,
       "sha256": "912e4c52d523d3a8b153e855a20f99bd87069a29585f14db3a485f0387132d46",
       "gitBlobSha": "06a58b4c3c6a8f492b58f5d0cd293930fab4e7ec"
+    },
+    {
+      "path": "nexa/new/src/mitm/_internal/networkDeadline.cjs",
+      "mode": "100644",
+      "bytes": 860,
+      "sha256": "799a22686da0824ac3616997441fd8ab49433a2473fc62b9e7360d1ce39509cb",
+      "gitBlobSha": "5988baf41c02d0dc3b605e5b632a0cab536acaa8"
     },
     {
       "path": "nexa/new/src/mitm/_internal/routerFetch.cjs",
@@ -1633,6 +1640,13 @@
       "bytes": 10509,
       "sha256": "53bc39f809ab3d37f3a7102740f884f9ee5ef171095e2a7237d788905ccbaba4",
       "gitBlobSha": "92b63c4c21e7f0232e8f2968a8280252ce3f9ec6"
+    },
+    {
+      "path": "nexa/new/tests/unit/agent-bridge-pressure-deadline.test.cjs",
+      "mode": "100644",
+      "bytes": 1872,
+      "sha256": "262746ddc6657f2260d813c8067b5f497dd10b36e6fd29045649017d958c7698",
+      "gitBlobSha": "7f15af4a408200dd099e128a60bdd68845168461"
     },
     {
       "path": "nexa/new/tests/unit/agent-bridge-production-ready.test.ts",
@@ -1966,9 +1980,9 @@
     {
       "path": "nexa/new/tests/unit/direct-http2-protocol-recovery.test.ts",
       "mode": "100644",
-      "bytes": 7995,
-      "sha256": "5c5602c2df20a01c3eb9798197e8e71ba232d9c4a4a5f553ea5efcc61948b43d",
-      "gitBlobSha": "f8713177c853e6779f07e5514fda0cf837c609e6"
+      "bytes": 9227,
+      "sha256": "88e167d8bfaa0900d2ba2e65b64d0ef2863118b0573c964ef94ce08198f4b9fc",
+      "gitBlobSha": "d8c09e7619bda675556478f9c527d1e9cb19e172"
     },
     {
       "path": "nexa/new/tests/unit/direct-route-credential-shape.test.ts",
@@ -2778,9 +2792,9 @@
     {
       "path": "nexa/patches/open-sse__executors__base.ts.patch",
       "mode": "100644",
-      "bytes": 20918,
-      "sha256": "92bb03f97dcb81386e36c2080b25ecdf826764d7c61978d151d165ba38479680",
-      "gitBlobSha": "aa6599a719d5727b518eb80bcd08d927f03e4506"
+      "bytes": 22145,
+      "sha256": "bc524316a227b71f89bb8e74b80bed9c1d645815d0f91b93eaad5aca1e324ab1",
+      "gitBlobSha": "87b8dc3a8eeac48d0d36d02fda828e24660578a7"
     },
     {
       "path": "nexa/patches/open-sse__executors__base__reasoningEffort.ts.patch",
@@ -3807,9 +3821,9 @@
     {
       "path": "nexa/patches/open-sse__utils__proxyFetchDirectTransport.ts.patch",
       "mode": "100644",
-      "bytes": 7057,
-      "sha256": "5aba45c9d2f0647ad5d8d758ba6170b364a6fcb196ac2dbbbc753753175e2377",
-      "gitBlobSha": "29930cf968e01ec0c2b187535c911d7e4a2deda0"
+      "bytes": 7532,
+      "sha256": "a28e84463e2b5db75c5ec7506365c8df90f7ccae48caf34add369918ad36f2d2",
+      "gitBlobSha": "f371302c105188faa9f242985c491db71eb5ed98"
     },
     {
       "path": "nexa/patches/open-sse__utils__proxyFetchTlsTransport.ts.patch",

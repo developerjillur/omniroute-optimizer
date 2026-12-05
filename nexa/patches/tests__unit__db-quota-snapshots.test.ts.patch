@@ -1,0 +1,30 @@
+diff --git a/tests/unit/db-quota-snapshots.test.ts b/tests/unit/db-quota-snapshots.test.ts
+index 8e862d706646b80ee204f04722daae57192a0551..e701563895918f6a8e59290c0a666874f70e159a 100644
+--- a/tests/unit/db-quota-snapshots.test.ts
++++ b/tests/unit/db-quota-snapshots.test.ts
+@@ -177,3 +177,25 @@ test("quotaSnapshots aggregation returns one row per bucket with the tightest wi
+   assert.equal(byConnection[0].provider, "claude:conn-1");
+   assert.equal(byConnection[0].remainingPct, 10);
+ });
++
++test("latest quota windows retain cold windows and select ties before applying retirement", () => {
++  const db = coreDb.getDbInstance();
++  const insert = db.prepare(
++    `INSERT INTO quota_snapshots (provider, connection_id, window_key, created_at, raw_data)
++     VALUES ('local', ?, ?, ?, ?)`
++  );
++  const cold = insert.run("a", "cold", "2024-01-01", null);
++  insert.run("a", "retired", "2025-01-01", null);
++  insert.run("a", "retired", "2025-01-02", quotaSnapshotsDb.RETIRED_QUOTA_WINDOW_RAW_DATA);
++  insert.run("a", "hot", "2025-01-05", null);
++  const latest = insert.run("a", "hot", "2025-01-05", null);
++  insert.run("a", "hot", "2025-01-03", null);
++  insert.run("b", "hot", "2026-01-01", null);
++
++  const rows = quotaSnapshotsDb.getLatestQuotaSnapshotsForConnection("a");
++  assert.deepEqual(rows.map((row) => row.id), [
++    Number(cold.lastInsertRowid),
++    Number(latest.lastInsertRowid),
++  ]);
++  assert.deepEqual(quotaSnapshotsDb.getLatestQuotaSnapshotsForConnection("missing"), []);
++});

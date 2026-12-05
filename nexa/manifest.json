@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 996,
-    "patches": 774,
-    "new": 216,
+    "total": 998,
+    "patches": 775,
+    "new": 217,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 858,
+    "needsReview": 860,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -5489,6 +5489,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__db-quota-snapshots.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/db-quota-snapshots.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__db-tier-config.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -6624,6 +6632,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "src/lib/db/migrations/198_usage_history_cache_ttl.sql",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/src/lib/db/migrations/20261205100816_quota_snapshot_latest_window.sql",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "src/lib/db/migrations/20261205100816_quota_snapshot_latest_window.sql",
       "conflictRisk": "none",
       "upstreamPR": null
     },

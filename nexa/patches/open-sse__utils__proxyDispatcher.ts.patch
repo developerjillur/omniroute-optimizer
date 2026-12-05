@@ -1,0 +1,26 @@
+diff --git a/open-sse/utils/proxyDispatcher.ts b/open-sse/utils/proxyDispatcher.ts
+index 69defcc7124059bf35c929a7baad1d5f485d849d..40fb8c47b1b9597aeedc8ae8e4c71aa878751498 100644
+--- a/open-sse/utils/proxyDispatcher.ts
++++ b/open-sse/utils/proxyDispatcher.ts
+@@ -198,8 +198,10 @@ function getDefaultDispatcherOptions(env: Record<string, string | undefined> = p
+   };
+ }
+
+-function createRoundRobinDirectDispatcher(connectionLimit: number, hostname?: string): Dispatcher {
+-  const baseOptions = getDispatcherOptions(hostname);
++export function createRoundRobinDirectDispatcher(
++  connectionLimit: number,
++  baseOptions = getDispatcherOptions()
++): Dispatcher {
+   const perAgentOptions = {
+     ...baseOptions,
+     connections: 1,
+@@ -215,7 +217,7 @@ export function getDefaultDispatcher(hostname?: string): Dispatcher {
+     if (!dispatcher) {
+       dispatcher = createRoundRobinDirectDispatcher(
+         getDefaultDispatcherConnectionLimit(),
+-        hostname
++        getDispatcherOptions(hostname)
+       );
+       setLocalDefaultCachedDispatcher(dispatcher);
+     }

@@ -6,9 +6,16 @@ const operatorTimeout =
   Number.isSafeInteger(configured) && configured >= 1000 && configured <= 1_290_000;
 const timeoutMs = operatorTimeout ? configured : 120_000;
 
+function startupBudgetMs(requestBytes) {
+  // Use the router's large and very-large payload tiers on the already-read wire bytes.
+  // The router still has to answer within the ordinary window.
+  if (operatorTimeout || requestBytes <= 250_000) return timeoutMs;
+  return timeoutMs + (requestBytes > 750_000 ? 45_000 : 20_000);
+}
+
 // Deliberate, high-effort routes may emit a valid start well before their first
-// output. Only that envelope can unlock this one-time allowance. A silent router
-// and streams sending only pings retain the short default.
+// output. Only that envelope unlocks the longer model-effort allowance.
+// Heartbeats never reset either timer.
 function firstOutputBudgetMs(body) {
   if (operatorTimeout) return timeoutMs;
   const suffix = /[-_](xhigh|high|max)$/i.exec(String(body?.model || ""));
@@ -24,7 +31,7 @@ function firstOutputBudgetMs(body) {
   return effort === "high" ? 180_000 : timeoutMs;
 }
 
-function watchProgress(controller, firstBudget = timeoutMs) {
+function watchProgress(controller, firstBudget = timeoutMs, startupBudget = timeoutMs) {
   let timer;
   let error;
   let phase = "waiting for router response headers";
@@ -32,6 +39,9 @@ function watchProgress(controller, firstBudget = timeoutMs) {
   let remaining = windowMs;
   let waitingForStart = true;
   let startedAt;
+  const requestStartedAt = performance.now();
+  let headersAfterMs;
+  let forwardStartupPings = false;
 
   function resume() {
     if (error || timer || controller.signal.aborted) return;
@@ -39,7 +49,9 @@ function watchProgress(controller, firstBudget = timeoutMs) {
     timer = setTimeout(() => {
       error = Object.assign(
         new Error(
-          `Agent Bridge received no model progress for ${windowMs / 1000}s while ${phase}. Check the last completed step before retrying.`
+          `Agent Bridge received no model progress for ${windowMs / 1000}s while ${phase}.` +
+          (headersAfterMs === undefined ? "" : ` Router headers arrived after ${headersAfterMs}ms.`) +
+          " Check the last completed step before retrying."
         ),
         { code: "agent_bridge_no_progress", statusCode: 504, retryable: false }
       );
@@ -56,9 +68,17 @@ function watchProgress(controller, firstBudget = timeoutMs) {
   function progress() {
     pause();
     waitingForStart = false;
+    forwardStartupPings = false;
     windowMs = timeoutMs;
     remaining = windowMs;
     phase = "waiting for the next model output";
+    resume();
+  }
+  function extendTo(budget) {
+    if (budget <= windowMs) return;
+    pause();
+    remaining += budget - windowMs;
+    windowMs = budget;
     resume();
   }
   resume();
@@ -78,15 +98,22 @@ function watchProgress(controller, firstBudget = timeoutMs) {
       )
         return;
       waitingForStart = false;
-      if (firstBudget <= timeoutMs) return;
-      pause();
-      remaining += firstBudget - timeoutMs;
-      windowMs = firstBudget;
-      phase = "waiting for the first output of the accepted high-effort request";
-      resume();
+      if (firstBudget > timeoutMs) {
+        phase = "waiting for the first output of the accepted high-effort request";
+        extendTo(firstBudget);
+      }
     },
-    headersReceived() {
+    headersReceived(ok) {
+      if (headersAfterMs !== undefined) return;
+      headersAfterMs = Math.round(performance.now() - requestStartedAt);
       phase = "waiting for the first model output";
+      if (ok && waitingForStart && startupBudget > timeoutMs) {
+        forwardStartupPings = true;
+        extendTo(startupBudget);
+      }
+    },
+    get forwardStartupPings() {
+      return forwardStartupPings;
     },
     get error() {
       return error;
@@ -114,4 +141,4 @@ function isModelProgress(event) {
   );
 }
 
-module.exports = { timeoutMs, firstOutputBudgetMs, watchProgress, isModelProgress };
+module.exports = { timeoutMs, startupBudgetMs, firstOutputBudgetMs, watchProgress, isModelProgress };

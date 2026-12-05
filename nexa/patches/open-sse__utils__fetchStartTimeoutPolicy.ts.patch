@@ -1,0 +1,45 @@
+diff --git a/open-sse/utils/fetchStartTimeoutPolicy.ts b/open-sse/utils/fetchStartTimeoutPolicy.ts
+index 8566004e032352288e05166ec8708621ed03f197..2c54415aa12994277d06f9b4eae35b5987dd803e 100644
+--- a/open-sse/utils/fetchStartTimeoutPolicy.ts
++++ b/open-sse/utils/fetchStartTimeoutPolicy.ts
+@@ -20,6 +20,7 @@ export type FetchStartTimeoutPolicyInput = {
+   /** Only streaming requests are capped — non-streaming keeps the flat default. */
+   stream?: boolean | null;
+   capMs?: number;
++  clientHeaders?: Record<string, string> | null;
+   env?: Record<string, string | undefined>;
+ };
+
+@@ -38,9 +39,9 @@ export const DEFAULT_FETCH_START_TIMEOUT_CAP_MS = 110_000;
+ const FETCH_START_TIMEOUT_CAP_ENV = "OMNIROUTE_FETCH_START_TIMEOUT_CAP_MS";
+ let invalidFetchStartTimeoutCapWarned = false;
+
+-function resolveConfiguredFetchStartTimeoutCapMs(env: Record<string, string | undefined>): number {
++function resolveConfiguredFetchStartTimeoutCapMs(env: Record<string, string | undefined>, defaultCapMs: number): number {
+   const raw = env[FETCH_START_TIMEOUT_CAP_ENV];
+-  if (raw == null || raw.trim() === "") return DEFAULT_FETCH_START_TIMEOUT_CAP_MS;
++  if (raw == null || raw.trim() === "") return defaultCapMs;
+
+   const parsed = Number(raw);
+   if (Number.isFinite(parsed) && parsed >= 0) return Math.floor(parsed);
+@@ -62,8 +63,19 @@ export function resolveFetchStartTimeout(
+     return { timeoutMs: baseTimeoutMs, baseTimeoutMs, capped: false };
+   }
+
++  const headers = input.clientHeaders;
++  const bytes = Number(headers?.["content-length"]);
++  let defaultCapMs = DEFAULT_FETCH_START_TIMEOUT_CAP_MS;
++  if (
++    headers?.["x-omniroute-source"] === "agent-bridge" &&
++    headers["x-omniroute-agent"] === "claude-code" &&
++    Number.isSafeInteger(bytes) && bytes > 250_000
++  ) {
++    // Mirror the Bridge startup tiers and leave 10s to return a terminal response.
++    defaultCapMs += bytes > 750_000 ? 45_000 : 20_000;
++  }
+   const configuredCapMs =
+-    input.capMs ?? resolveConfiguredFetchStartTimeoutCapMs(input.env ?? process.env);
++    input.capMs ?? resolveConfiguredFetchStartTimeoutCapMs(input.env ?? process.env, defaultCapMs);
+   const capMs = Math.max(0, Math.floor(configuredCapMs));
+   if (capMs <= 0 || baseTimeoutMs <= capMs) {
+     return { timeoutMs: baseTimeoutMs, baseTimeoutMs, capped: false };

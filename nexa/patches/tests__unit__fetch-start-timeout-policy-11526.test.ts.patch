@@ -1,0 +1,21 @@
+diff --git a/tests/unit/fetch-start-timeout-policy-11526.test.ts b/tests/unit/fetch-start-timeout-policy-11526.test.ts
+index 46001269f2a00d35054be138ac1e0a9acbc38388..ba2dcb53fe021bb085518a00c0ed71bad92f4087 100644
+--- a/tests/unit/fetch-start-timeout-policy-11526.test.ts
++++ b/tests/unit/fetch-start-timeout-policy-11526.test.ts
+@@ -120,3 +120,16 @@ test("#15504 an invalid environment cap warns and keeps the safe default", () =>
+     console.warn = previousWarn;
+   }
+ });
++
++test("large Claude Code Bridge streams have an upstream deadline below the Bridge first-output limit", () => {
++  const headers = { "x-omniroute-source": "agent-bridge", "x-omniroute-agent": "claude-code", "content-length": "3080137" };
++  const input = { baseTimeoutMs: 600_000, stream: true, clientHeaders: headers, env: {} };
++  assert.equal(resolveFetchStartTimeout(input).timeoutMs, 155_000);
++  for (const [size, deadline] of [[250_000, 110_000], [250_001, 130_000], [750_000, 130_000], [750_001, 155_000]]) {
++    assert.equal(resolveFetchStartTimeout({ ...input, clientHeaders: { ...headers, "content-length": String(size) } }).timeoutMs, deadline);
++  }
++  assert.equal(resolveFetchStartTimeout({ ...input, clientHeaders: { ...headers, "x-omniroute-agent": "codex" } }).timeoutMs, 110_000);
++  assert.equal(resolveFetchStartTimeout({ ...input, capMs: 90_000 }).timeoutMs, 90_000);
++  assert.equal(resolveFetchStartTimeout({ ...input, env: { OMNIROUTE_FETCH_START_TIMEOUT_CAP_MS: "60000" } }).timeoutMs, 60_000);
++  assert.equal(resolveFetchStartTimeout({ ...input, baseTimeoutMs: 5000 }).timeoutMs, 5000);
++});

@@ -189,6 +189,7 @@ async function* protectStream(
   translated = Boolean(checkpoint)
 ) {
   let forwarded = false;
+  let sentStartupPing = false;
   let sawReply = false;
   let stopReason;
   let detail = "The routed model connection was interrupted.";
@@ -222,8 +223,13 @@ async function* protectStream(
         watch &&
         !forwarded &&
         (kind === "ping" || event?.type === "ping" || (!kind && !event && /^[:\r\n]/.test(header)))
-      )
+      ) {
+        if (watch.forwardStartupPings) {
+          sentStartupPing = true;
+          yield frame;
+        }
         continue;
+      }
       if (translated) {
         if (!sawReply) sawReply = Boolean(carriesReply(event));
         if (event?.type === "message_delta" && event.delta?.stop_reason)
@@ -259,14 +265,14 @@ async function* protectStream(
       yield frame;
       if (event?.type === "message_stop" || event?.type === "error") return;
     }
-    if (!translated) return;
+    if (!translated && (!sentStartupPing || forwarded)) return;
   } catch (error) {
     if (watch?.error) throw watch.error;
-    if (!translated) throw error;
+    if (!translated && (!sentStartupPing || forwarded)) throw error;
     // Keep the transport exception private; only disclose the confirmed step.
   }
-  onFailure(detail, forwarded);
-  if (!forwarded && !checkpoint) throw incomplete(detail);
+  onFailure(detail, forwarded || sentStartupPing);
+  if (!forwarded && !sentStartupPing && !checkpoint) throw incomplete(detail);
   const failure = checkpoint
     ? interruptBody(checkpoint, detail)
     : {

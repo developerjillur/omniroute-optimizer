@@ -1,0 +1,62 @@
+diff --git a/open-sse/utils/proxyFetchDirectTransport.ts b/open-sse/utils/proxyFetchDirectTransport.ts
+index 86c82f7e267271b4ce30a090360675b9ca089cfd..4759183cbe79bcbe4dcbebb7b2a8adf7b53db0d5 100644
+--- a/open-sse/utils/proxyFetchDirectTransport.ts
++++ b/open-sse/utils/proxyFetchDirectTransport.ts
+@@ -13,4 +13,9 @@ import {
+   isLocalEgressHostname,
+ } from "./proxyDispatcher.ts";
++import {
++  getDirectHttp1Dispatcher,
++  prefersDirectHttp1,
++  rememberDirectHttp2Failure,
++} from "./directHttp2Compatibility.ts";
+ import { maybeReapDispatcherPool } from "./proxyDispatcherReap.ts";
+ import { describeFallbackFailure } from "./proxyFetchRedaction.ts";
+@@ -37,5 +42,5 @@ import { isTlsSendEligible, tryTlsSend } from "./proxyFetchTlsTransport.ts";
+ import type { ProxyFetchDeps, ProxyTransportRuntime } from "./proxyFetchTransport.ts";
+
+-function targetPart(target: string, key: "hostname" | "host"): string {
++function targetPart(target: string, key: "hostname" | "host" | "origin"): string {
+   try {
+     return new URL(target)[key];
+@@ -141,5 +146,9 @@ async function sendDirectWithRetry(
+   const raw = deps.undiciFetch ?? (undiciFetch as unknown as FetchWithDispatcher);
+   const timeoutFor = directHeadersTimeoutResolver(directOptions, target);
+-  const hostname = targetPart(target, "hostname") || undefined;
++  const hostname = targetPart(target, "hostname");
++  // Only the ordinary direct Undici path negotiates this preference. Guarded,
++  // dedicated, proxied and explicitly selected transports keep their own dispatcher.
++  const origin = !connectGuard && !dedicatedCodexImageRequest ? targetPart(target, "origin") : "";
++  const preferHttp1 = prefersDirectHttp1(origin);
+   let lastError: unknown;
+   for (let attempt = 0; attempt < max; attempt++) {
+@@ -154,5 +163,6 @@ async function sendDirectWithRetry(
+             imageTimeout,
+             hostname,
+-            attempt
++            attempt,
++            preferHttp1
+           ),
+         },
+@@ -171,4 +181,7 @@ async function sendDirectWithRetry(
+         !dedicatedCodexImageRequest && canResendAfterTransportError(input, options, error);
+       validateDirectFailure(error, directOptions.signal);
++      // Only a fetch rejected before headers reaches here. The failed request
++      // keeps its normal replay policy; the preference applies to later calls.
++      if (!preferHttp1 && origin) rememberDirectHttp2Failure(origin, error);
+       if (retryDirectFailure(error, attempt, max, replayTimeout, timeoutFor, target, canResend)) {
+         await directRetryBackoff(error);
+@@ -200,9 +213,11 @@ function directAttemptDispatcher(
+   dedicatedCodexImageRequest: boolean,
+   imageTimeout: number,
+-  hostname: string | undefined,
+-  attempt: number
++  hostname: string,
++  attempt: number,
++  preferHttp1: boolean
+ ) {
+   if (connectGuard) return getGuardedDispatcher(connectGuard);
+   if (dedicatedCodexImageRequest) return getDedicatedCodexImageDispatcher(imageTimeout);
++  if (preferHttp1) return getDirectHttp1Dispatcher(hostname, attempt > 0);
+   return attempt === 0 ? getDefaultDispatcher(hostname) : getRetryDispatcher(hostname);
+ }

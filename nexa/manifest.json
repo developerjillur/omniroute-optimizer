@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 970,
-    "patches": 755,
-    "new": 209,
+    "total": 977,
+    "patches": 760,
+    "new": 211,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 832,
+    "needsReview": 839,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -1493,6 +1493,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/open-sse__utils__fetchStartTimeoutPolicy.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/utils/fetchStartTimeoutPolicy.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/open-sse__utils__jsonSize.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -1529,6 +1537,30 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/utils/providerRequestLogging.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__utils__proxyDispatcher.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/utils/proxyDispatcher.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__utils__proxyDispatcherCache.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/utils/proxyDispatcherCache.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__utils__proxyFetchDirectTransport.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/utils/proxyFetchDirectTransport.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5417,6 +5449,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__fetch-start-timeout-policy-11526.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/fetch-start-timeout-policy-11526.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__gemini-38-thinking-level-output.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -6253,6 +6293,14 @@
       "layer": "new",
       "class": "nexa-specific",
       "target": "open-sse/utils/anthropicUsage.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/open-sse/utils/directHttp2Compatibility.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "open-sse/utils/directHttp2Compatibility.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },
@@ -7255,6 +7303,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "tests/unit/deployment-policy.test.mjs",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/direct-http2-protocol-recovery.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/direct-http2-protocol-recovery.test.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

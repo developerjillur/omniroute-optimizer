@@ -104,9 +104,83 @@ test("a configured operator deadline takes precedence over the model tier", () =
     process.env.MITM_CLAUDE_PROGRESS_TIMEOUT_MS = "2500";
     delete require.cache[file];
     assert.equal(require(file).firstOutputBudgetMs(xHigh), 2500);
+    assert.equal(require(file).startupBudgetMs(3_080_137), 2500);
   } finally {
     require.cache[file] = oldModule;
     if (previous === undefined) delete process.env.MITM_CLAUDE_PROGRESS_TIMEOUT_MS;
     else process.env.MITM_CLAUDE_PROGRESS_TIMEOUT_MS = previous;
   }
+});
+
+test("large Bridge turns have one bounded first-output allowance after successful router headers", t => {
+  const { startupBudgetMs } = require("../../src/mitm/_internal/claudeProgress.cjs");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let clock = 0;
+  t.mock.method(performance, "now", () => clock);
+  const tick = ms => { clock += ms; t.mock.timers.tick(ms); };
+  assert.equal(startupBudgetMs(250_000), 120_000);
+  assert.equal(startupBudgetMs(250_001), 140_000);
+  assert.equal(startupBudgetMs(750_000), 140_000);
+  assert.equal(startupBudgetMs(750_001), 165_000);
+  assert.equal(startupBudgetMs(1024 * 1024), 165_000);
+  const watch = watchProgress(new AbortController(), 180_000, startupBudgetMs(3_080_137));
+  tick(45_000);
+  watch.headersReceived(true);
+  assert.equal(watch.forwardStartupPings, true);
+  tick(80_000);
+  assert.equal(watch.error, undefined);
+  watch.headersReceived(true);
+  watch.messageStarted(start);
+  tick(54_999);
+  assert.equal(watch.error, undefined);
+  tick(1);
+  assert.match(watch.error.message, /180s/);
+});
+
+test("a large turn with no router headers keeps its normal first watchdog", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const watch = watchProgress(new AbortController(), 180_000, 165_000);
+  t.mock.timers.tick(120_000);
+  assert.equal(watch.error.statusCode, 504);
+  assert.match(watch.error.message, /router response headers/);
+});
+
+test("only large accepted streams relay startup pings and ping-only EOF fails explicitly", async () => {
+  const ping = 'event: ping\ndata: {"type":"ping"}\n\n';
+  const source = new Response(ping).body.getReader();
+  const seen = [];
+  const failures = [];
+  for await (const frame of protectStream(source, null, (...args) => failures.push(args),
+    { forwardStartupPings: true, progress() { assert.fail("ping counted as model output"); } }, false)) {
+    seen.push(frame.toString());
+  }
+  assert.equal(seen[0], ping);
+  assert.equal(seen.length, 2);
+  assert.match(seen[1], /agent_bridge_incomplete_response/);
+  assert.equal(failures.length, 1);
+  assert.equal(failures[0][1], true);
+});
+
+test("router pings never renew a large turn's absolute startup deadline", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const watch = watchProgress(new AbortController(), 300_000, 165_000);
+  watch.headersReceived(true);
+  for (let n=0; n<5; n++) {
+    watch.messageStarted({type:"ping"});
+    watch.headersReceived(true);
+    t.mock.timers.tick(32_000);
+    assert.equal(watch.error, undefined);
+  }
+  t.mock.timers.tick(5_000);
+  assert.equal(watch.error.statusCode, 504);
+  assert.match(watch.error.message, /165s/);
+});
+
+test("an unsuccessful router response receives no long-body grace or startup pings", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const watch = watchProgress(new AbortController(), 180_000, 165_000);
+  watch.headersReceived(false);
+  assert.equal(watch.forwardStartupPings, false);
+  t.mock.timers.tick(120_000);
+  assert.equal(watch.error.statusCode, 504);
 });

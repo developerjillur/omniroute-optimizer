@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 986,
-    "patches": 766,
+    "total": 987,
+    "patches": 767,
     "new": 214,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 848,
+    "needsReview": 849,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -5005,6 +5005,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/build/gate-process.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__build__schemathesis-nightly-isolation.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/build/schemathesis-nightly-isolation.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

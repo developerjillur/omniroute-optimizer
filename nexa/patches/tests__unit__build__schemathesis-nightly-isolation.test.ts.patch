@@ -1,0 +1,23 @@
+diff --git a/tests/unit/build/schemathesis-nightly-isolation.test.ts b/tests/unit/build/schemathesis-nightly-isolation.test.ts
+index d9d776aa87c8e36c8126ee88642a2e349e0268cd..c1ca7d3ca44d235fc1a9e4bad1f11606e31462c8 100644
+--- a/tests/unit/build/schemathesis-nightly-isolation.test.ts
++++ b/tests/unit/build/schemathesis-nightly-isolation.test.ts
+@@ -131,7 +131,17 @@ test("unhealthy server exhausts readiness with a blocking failure", async (t) =>
+   const listener = await listen(t);
+   await new Promise<void>((resolve) => listener.server.close(() => resolve()));
+-  const result = f.run(start, { PORT: listener.port, PROBE_MODE: "unhealthy" });
++  // Run all readiness attempts in the workflow shell. Forking two mock programs
++  // per poll makes the test depend on process startup time on busy CI runners.
++  const probes = path.join(f.dir, "failed-probes");
++  const run = [
++    'curl() { printf "x" >> "$FIXTURE/failed-probes"; return 1; }',
++    'sleep() { :; }',
++    start.run!,
++  ].join("\n");
++  const result = f.run({ ...start, run }, { PORT: listener.port, PROBE_MODE: "unhealthy" });
+   assert.equal(result.error, undefined);
+   assert.notEqual(result.status, 0, "readiness exhaustion must not allow fuzzing");
++  assert.equal(fs.readFileSync(probes, "utf8"), "x".repeat(30));
++  assert.match(result.stdout, /did not become healthy after 30 attempts/);
+   assert.notEqual(start["continue-on-error"], true);
+ });

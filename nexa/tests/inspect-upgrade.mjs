@@ -11,14 +11,29 @@ const safe = (value) => {
   return value;
 };
 
+// Output may include new directories below a linked workspace.
+function resolveOutput(output) {
+  let parent = path.resolve(output);
+  const missing = [];
+  while (!fs.lstatSync(parent, { throwIfNoEntry: false })) {
+    missing.push(path.basename(parent));
+    parent = path.dirname(parent);
+  }
+  return path.join(fs.realpathSync(parent), ...missing.reverse());
+}
+
 /** Inspect a release port in a separate index; never modify application source or retire a patch. */
 export function inspectUpgrade({ root, overlay, from, to, output }) {
   for (const ref of [from, to]) assert.match(ref, /^[a-f0-9]{40}$/);
   root = fs.realpathSync(root);
   overlay = fs.realpathSync(overlay);
-  output = path.resolve(output);
+  output = resolveOutput(output);
   assert.ok(!fs.existsSync(output), "Preserve earlier upgrade evidence; use a new output path");
-  assert.ok(!output.startsWith(root + path.sep), "Evidence must be outside the application");
+  const relative = path.relative(root, output);
+  assert.ok(
+    relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative),
+    "Evidence must be outside the application"
+  );
   const git = (args, options = {}) =>
     execFileSync("git", args, { cwd: root, maxBuffer: 24 * 1024 * 1024, ...options });
   assert.equal(git(["rev-parse", "--show-toplevel"]).toString().trim(), root);
@@ -26,7 +41,8 @@ export function inspectUpgrade({ root, overlay, from, to, output }) {
   const sourceIndex = git(["rev-parse", "--git-path", "index"]).toString().trim();
   const indexPath = path.resolve(root, sourceIndex);
   const originalIndex = fs.existsSync(indexPath) ? digest(fs.readFileSync(indexPath)) : null;
-  fs.mkdirSync(output, { recursive: true });
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  fs.mkdirSync(output);
   const env = { ...process.env, GIT_INDEX_FILE: path.join(output, "analysis.index") };
   const isolatedGit = (args, input) => git(args, { env, ...(input ? { input } : {}) });
   const blob = (ref, target) => {

@@ -96,3 +96,17 @@ test("inspection rejects evidence inside the application and refuses to overwrit
   inspectUpgrade(options);
   assert.throws(() => inspectUpgrade(options), /earlier upgrade evidence/);
 });
+
+test("a linked workspace can save nested evidence outside the application", () => {
+  const options = fixture();
+  const workspace = path.dirname(options.root);
+  const link = path.join(workspace, "workspace-link");
+  fs.symlinkSync(workspace, link, "dir");
+  const inside = path.join(link, path.basename(options.root), "reports", "upgrade");
+  assert.throws(() => inspectUpgrade({ ...options, output: inside }), /outside the application/);
+  assert.equal(fs.existsSync(path.dirname(inside)), false);
+  const output = path.join(link, "reports", "upgrade");
+  inspectUpgrade({ ...options, output });
+  assert.ok(fs.statSync(path.join(workspace, "reports", "upgrade", "inspection.json")).isFile());
+  assert.throws(() => inspectUpgrade({ ...options, output }), /earlier upgrade evidence/);
+});

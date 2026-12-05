@@ -1,0 +1,103 @@
+diff --git a/tests/integration/integration-wiring.test.ts b/tests/integration/integration-wiring.test.ts
+index f66ce8dce7a97a07cc5bb9b1a46de532075a4163..fcb5e3219b7f132eddca403dbe8d44a1718f3733 100644
+--- a/tests/integration/integration-wiring.test.ts
++++ b/tests/integration/integration-wiring.test.ts
+@@ -5,8 +5,10 @@
+  * OmniRoute architecture (TypeScript + App Router route.ts files).
+  */
+
+ import { describe, it } from "node:test";
++import { SIDEBAR_SECTIONS } from "../../src/shared/constants/sidebarVisibility/sections.ts";
++import { buildLogExportUrl } from "../../src/shared/utils/logExport.ts";
+ import assert from "node:assert/strict";
+ import { readFileSync, existsSync, readdirSync } from "node:fs";
+ import { join, dirname } from "node:path";
+ import { fileURLToPath } from "node:url";
+@@ -220,9 +222,9 @@ describe("API Routes — dashboard and tool consumers", () => {
+     assertRouteMethods("src/app/api/model-combo-mappings/route.ts", ["GET", "POST"]);
+     assertRouteMethods("src/app/api/model-combo-mappings/[id]/route.ts", ["GET", "PUT", "DELETE"]);
+   });
+
+-  it.skip("keeps log APIs wired through the consolidated logs dashboard", () => {
++  it("connects the log viewers to the request, proxy and console APIs", () => {
+     const logsPage = readProjectFile("src/app/(dashboard)/dashboard/logs/page.tsx");
+     const requestLogger = readProjectFile("src/shared/components/RequestLoggerV2.tsx");
+     const proxyLogger = readProjectFile("src/shared/components/ProxyLogger.tsx");
+     const consoleLogger = readProjectFile("src/shared/components/ConsoleLogViewer.tsx");
+@@ -230,14 +232,20 @@ describe("API Routes — dashboard and tool consumers", () => {
+     assert.ok(logsPage, "logs page should exist");
+     assert.ok(requestLogger, "RequestLoggerV2 should exist");
+     assert.ok(proxyLogger, "ProxyLogger should exist");
+     assert.ok(consoleLogger, "ConsoleLogViewer should exist");
+-    assert.match(logsPage, /RequestLoggerV2/);
+-    assert.match(logsPage, /EmailPrivacyToggle/);
+-    assert.match(logsPage, /ProxyLogger/);
+-    assert.match(logsPage, /ConsoleLogViewer/);
+-    // AuditLogTab removed: audit moved to its own /dashboard/audit page (#2859).
+-    assert.match(logsPage, /\/api\/logs\/export/);
++    const appearance = readProjectFile("src/app/(dashboard)/dashboard/settings/components/AppearanceTab.tsx");
++    const privacy = readProjectFile("src/app/(dashboard)/dashboard/settings/components/AccountEmailVisibilitySetting.tsx");
++    assert.ok(appearance, "Appearance settings should mount the email visibility control");
++    assert.ok(privacy, "Email visibility control should use the shared preference");
++    assert.match(appearance, /<AccountEmailVisibilitySetting\b/);
++    assert.match(privacy, /useEmailPrivacyStore\(/);
++    assert.match(privacy, /onChange=\{setEmailsVisible\}/);
++    assert.match(logsPage, /fetch\(buildLogExportUrl\(hours, logType\)\)/);
++    const exportUrl = new URL(buildLogExportUrl(24, "request-logs"), "http://localhost");
++    assert.equal(exportUrl.pathname, "/api/logs/export");
++    assert.equal(exportUrl.searchParams.get("hours"), "24");
++    assert.equal(exportUrl.searchParams.get("type"), "request-logs");
+     assert.match(requestLogger, /\/api\/usage\/call-logs/);
+     assert.match(requestLogger, /\/api\/logs\/\$\{/);
+     assert.doesNotMatch(requestLogger, /\/api\/logs\/active/);
+     assert.match(requestLogger, /\/api\/logs\/detail/);
+@@ -392,9 +400,9 @@ describe("Dashboard Wiring — T05 payload rules", () => {
+     "src/app/(dashboard)/dashboard/settings/components/PayloadRulesTab.tsx"
+   );
+   const openapiSrc = readProjectFile("docs/openapi.yaml");
+
+-  it.skip("settings page should surface payload rules inside advanced settings", () => {
++  it("settings page should surface payload rules inside advanced settings", () => {
+     assert.ok(settingsPageSrc, "settings page source should exist");
+     assert.match(
+       settingsPageSrc,
+       /import PayloadRulesTab from "\.\.\/components\/PayloadRulesTab"/
+@@ -477,21 +485,29 @@ describe("DashboardLayout Integration", () => {
+       "DashboardLayout renders the kit shell"
+     );
+   });
+
+-  it.skip("should include Breadcrumbs in page wrapper", () => {
+-    assert.match(src, /Breadcrumbs/);
++  it("should include Breadcrumbs in page wrapper", () => {
++    assert.match(src, /<Breadcrumbs\b/);
+   });
+ });
+
+ describe("Page Integration — logs page wiring", () => {
+-  const src = readProjectFile("src/app/(dashboard)/dashboard/logs/page.tsx");
+-
+-  it.skip("should wire segmented log tabs", () => {
+-    assert.ok(src, "src/app/(dashboard)/dashboard/logs/page.tsx should exist");
+-    assert.match(src, /SegmentedControl/);
+-    assert.match(src, /RequestLoggerV2/);
+-    assert.match(src, /ProxyLogger/);
++  it("links the monitoring sidebar to the request, proxy and console log pages", () => {
++    const monitoring = SIDEBAR_SECTIONS.find((section) => section.id === "monitoring");
++    const logs = monitoring?.children.find((child) => child.id === "logs" && "items" in child);
++    assert.ok(logs && "items" in logs);
++    const paths = new Map(logs.items.map((item) => [item.id, item.href]));
++    for (const [id, href, component] of [
++      ["logs", "/dashboard/logs", /<RequestLoggerV2\b/],
++      ["logs-proxy", "/dashboard/logs/proxy", /<ProxyLogger\b/],
++      ["logs-console", "/dashboard/logs/console", /<ConsoleLogViewer\b/],
++    ] as const) {
++      assert.equal(paths.get(id), href);
++      const page = readProjectFile(`src/app/(dashboard)${href}/page.tsx`);
++      assert.ok(page, `Expected a log page at ${href}`);
++      assert.match(page, component);
++    }
+   });
+ });
+
+ describe("Page Integration — settings page wiring", () => {

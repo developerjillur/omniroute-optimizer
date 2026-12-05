@@ -1,0 +1,32 @@
+diff --git a/open-sse/services/transientBackendRetry.ts b/open-sse/services/transientBackendRetry.ts
+index 89b637c8354e92478875a5a13e5da2cebc3ccb74..db94aaadb165baa0034235d66eb6a141b22c3a54 100644
+--- a/open-sse/services/transientBackendRetry.ts
++++ b/open-sse/services/transientBackendRetry.ts
+@@ -11,6 +11,9 @@
+  * the worst-case wall-clock for 3 attempts is ~7s.
+  */
+
++import { isNoReplayResponse } from "../utils/noReplayResponse.ts";
++import { isAmbiguousDelivery } from "../utils/ambiguousDelivery.ts";
++
+ export const TRANSIENT_BACKEND_STATUS_CODES: ReadonlySet<number> = new Set([
+   502,
+   503,
+@@ -94,7 +97,7 @@ export async function runWithTransientBackendRetry<T extends ResponseLike>(
+     try {
+       const result = await action();
+       lastResult = result;
+-      if (result.ok) return result;
++      if (result.ok || isNoReplayResponse(result)) return result;
+       if (!isResponseStatusRetryable(result.status)) return result;
+       // Exhausted: return the last result rather than throwing
+       if (attempt >= maxAttempts) return result;
+@@ -103,7 +106,7 @@ export async function runWithTransientBackendRetry<T extends ResponseLike>(
+       await sleep(delayMs, signal);
+       prev = delayMs;
+     } catch (error) {
+-      if (signal?.aborted) {
++      if (signal?.aborted || isAmbiguousDelivery(error)) {
+         throw error;
+       }
+       if (attempt >= maxAttempts) throw error;

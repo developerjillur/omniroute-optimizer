@@ -1,5 +1,5 @@
 diff --git a/src/sse/handlers/chat.ts b/src/sse/handlers/chat.ts
-index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e2285dc603a6 100644
+index 27fea6110b98019d909fb56f6b12472716824146..692dc0f20312ba16356c70fe0f8f1c310d8bdf90 100644
 --- a/src/sse/handlers/chat.ts
 +++ b/src/sse/handlers/chat.ts
 @@ -1,5 +1,15 @@
@@ -62,7 +62,27 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
          comboPreselectedCredentials.set(getComboCredentialCacheKey(modelString, target), creds);
        }
        return true;
-@@ -1740,6 +1755,38 @@ async function handleSingleModelChat(
+@@ -1368,6 +1383,7 @@ async function handleChatImplementation(
+       !response.ok &&
+       [502, 503].includes(response.status) &&
+       !isMarkedLocalProcessPressureResponse(response) &&
++      !isNoReplayResponse(response) &&
+       typeof (settings as any)?.globalFallbackModel === "string" &&
+       (settings as any).globalFallbackModel.trim()
+     ) {
+@@ -1402,8 +1418,9 @@ async function handleChatImplementation(
+             ),
+           { signal: signal ?? undefined, source: "global-fallback" }
+         );
+-        if (fallbackResponse.ok) {
+-          log.info("GLOBAL_FALLBACK", `Global fallback ${fallbackModel} succeeded`);
++        if (fallbackResponse.ok || isNoReplayResponse(fallbackResponse)) {
++          if (fallbackResponse.ok)
++            log.info("GLOBAL_FALLBACK", `Global fallback ${fallbackModel} succeeded`);
+           recordTelemetry(telemetry);
+           return withModalityBridgeHeader(
+             withConversationId(withSessionHeader(fallbackResponse, sessionId), conversationId),
+@@ -1740,6 +1757,38 @@ async function handleSingleModelChat(
    });
    const modelPolicyRejection = await resolvedModelGate([`${provider}/${model}`]);
    if (modelPolicyRejection) return modelPolicyRejection;
@@ -101,7 +121,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
    const forceLiveComboTest = runtimeOptions.forceLiveComboTest === true;
    // #14780: a probe must not leave a conversation on a signed-in account. Decided here,
    // once the target's provider is final, so every probe path and combo target is covered.
-@@ -1768,6 +1815,39 @@ async function handleSingleModelChat(
+@@ -1768,6 +1817,39 @@ async function handleSingleModelChat(
      );
    }
 
@@ -141,7 +161,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
    const bypassReason = forceLiveComboTest
      ? "combo live test"
      : hasForcedConnection
-@@ -1853,8 +1933,8 @@ async function handleSingleModelChat(
+@@ -1853,8 +1935,8 @@ async function handleSingleModelChat(
 
    // 3. Credential retry loop
    let requestRetryAttempt = 0;
@@ -152,7 +172,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
    let requestRetryLastCooldownMs = 0;
    // Bug #3758: per-request counter bounding the early-close (STREAM_EARLY_EOF)
    // re-attempt to exactly one for the whole request. Declared outside both retry
-@@ -1882,9 +1962,6 @@ async function handleSingleModelChat(
+@@ -1882,9 +1964,6 @@ async function handleSingleModelChat(
    let pendingFallback: { reason: string; previousConnectionId: string } | null = null;
    let pendingStreamRetryConnectionId: string | null = null;
    // An intention to rotate is not yet a completed account switch.
@@ -162,7 +182,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
    const routingTelemetry = () => ({
      accountFallbacks,
      accountFallbackReasons,
-@@ -1898,6 +1975,13 @@ async function handleSingleModelChat(
+@@ -1898,6 +1977,13 @@ async function handleSingleModelChat(
    const occupancySessionKey =
      runtimeOptions.sessionAffinityKey ?? runtimeOptions.sessionId ?? `request:${randomUUID()}`;
    let initialPreselectedCredentials = runtimeOptions.preselectedCredentials;
@@ -176,7 +196,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
    // ANTIGRAVITY_ACCOUNT_LEASE_ENABLED (#10011 re-land): off ⇒ every `agy.*` branch is inert
    // and selection/dispatch behave exactly as before. `attempted` survives a loop restart.
    const agy = agyLease.startAntigravityLeaseRequest(provider, runtimeOptions.correlationId);
-@@ -1916,8 +2000,8 @@ async function handleSingleModelChat(
+@@ -1916,8 +2002,8 @@ async function handleSingleModelChat(
 
    requestAttemptLoop: while (true) {
      const excludedConnectionIds = new Set<string>(agy.on ? agy.attempted : []);
@@ -187,7 +207,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
      let lastCooldownMs = requestRetryLastCooldownMs;
      let preselectedCredentials = initialPreselectedCredentials;
      initialPreselectedCredentials = null;
-@@ -2007,6 +2091,23 @@ async function handleSingleModelChat(
+@@ -2007,6 +2093,23 @@ async function handleSingleModelChat(
        const museUnavailable = museOwner && muse.museOwnerUnavailable(museOwner, credentials);
        if (museUnavailable) return museUnavailable;
 
@@ -211,7 +231,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
        if (credentials && "leaseUnavailable" in credentials && credentials.leaseUnavailable) {
          excludedConnectionIds.add(agyLease.trackAntigravityLeaseBusy(agy, credentials));
          if (!hasForcedConnection) continue;
-@@ -2217,7 +2318,7 @@ async function handleSingleModelChat(
+@@ -2217,7 +2320,7 @@ async function handleSingleModelChat(
          agyLease.release(leaseId);
          return effectivePolicyRejection;
        }
@@ -220,7 +240,17 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
        const handoffSessionId = scopeHandoffSessionId(runtimeOptions.sessionId, apiKeyInfo?.id);
        if (
          comboStrategy === "context-relay" &&
-@@ -2437,7 +2538,7 @@ async function handleSingleModelChat(
+@@ -2403,7 +2506,8 @@ async function handleSingleModelChat(
+           )
+         );
+       else agyLease.release(leaseId);
+-      const staleCodexFailure = !result.success && !isCodexResponseCurrent(result.response);
++      const staleCodexFailure =
++        !result.success && !isNoReplayResponse(result.response) && !isCodexResponseCurrent(result.response);
+       if (
+         staleCodexFailure &&
+         isPassiveCodex(provider) &&
+@@ -2437,7 +2541,7 @@ async function handleSingleModelChat(
        const rotationAttributionOn = isRotationAttributionEnabled();
        void safeLogEvents({
          result,
@@ -229,7 +259,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
          proxyLatency,
          provider,
          model,
-@@ -2481,6 +2582,19 @@ async function handleSingleModelChat(
+@@ -2481,6 +2585,19 @@ async function handleSingleModelChat(
          releaseOAuthSession();
          return successResponse;
        }
@@ -249,7 +279,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
        // Custom JSON API node: the business call may already have taken effect. Surface
        // its failure as-is — no account cooldown, no replay on this or another connection.
        if (isNoReplayResponse(result.response)) {
-@@ -2547,6 +2661,18 @@ async function handleSingleModelChat(
+@@ -2547,6 +2664,18 @@ async function handleSingleModelChat(
          return muse.museFailureResponse(museOwner, result);
        }
 
@@ -268,7 +298,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
        // A hard-lease rejection must not mutate account state or retry.
        if (
          runtimeOptions.managedLease &&
-@@ -2671,7 +2797,7 @@ async function handleSingleModelChat(
+@@ -2671,7 +2800,7 @@ async function handleSingleModelChat(
          ) {
            // Retry spent and nothing emitted yet: one hop to a sibling (routing only, no mark).
            log.warn("STREAM", `${provider}/${model} early-EOF retry exhausted — trying one sibling`);
@@ -277,7 +307,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
            earlyEofOriginal = withRoutingTelemetry(result.response, credentials.connectionId);
            excludedConnectionIds.add(credentials.connectionId);
            continue;
-@@ -2717,7 +2843,7 @@ async function handleSingleModelChat(
+@@ -2717,7 +2846,7 @@ async function handleSingleModelChat(
                // best-effort: selection also excludes this connection for the current retry.
              }
            }
@@ -286,7 +316,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
            excludedConnectionIds.add(credentials.connectionId);
            lastError = classificationError;
            lastStatus = result.status;
-@@ -2767,7 +2893,7 @@ async function handleSingleModelChat(
+@@ -2767,7 +2896,7 @@ async function handleSingleModelChat(
                // best-effort: selection also excludes this connection for the current retry.
              }
            }
@@ -295,7 +325,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
            excludedConnectionIds.add(credentials.connectionId);
            lastError = result.error;
            lastStatus = result.status;
-@@ -2790,7 +2916,7 @@ async function handleSingleModelChat(
+@@ -2790,7 +2919,7 @@ async function handleSingleModelChat(
            "AUTH",
            `Account ${accountId}... at local concurrency cap, trying fallback account`
          );
@@ -304,7 +334,7 @@ index 27fea6110b98019d909fb56f6b12472716824146..c3ddbd6258f092d49a8e6ff9dd76e228
          excludedConnectionIds.add(credentials.connectionId);
          lastError = result.error;
          lastStatus = result.status;
-@@ -3066,12 +3192,12 @@ async function handleSingleModelChat(
+@@ -3066,12 +3195,12 @@ async function handleSingleModelChat(
              // best-effort: selection also excludes this connection for the current retry.
            }
          }

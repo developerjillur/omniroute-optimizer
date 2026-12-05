@@ -1,0 +1,72 @@
+diff --git a/open-sse/handlers/chatCore/streamingResponse.ts b/open-sse/handlers/chatCore/streamingResponse.ts
+index c5b71e36492c5e37b423b24631d8a9a42d6c0644..b0c99d296a1fb9863bf3764c6cf987854e60b4c6 100644
+--- a/open-sse/handlers/chatCore/streamingResponse.ts
++++ b/open-sse/handlers/chatCore/streamingResponse.ts
+@@ -2,6 +2,12 @@ import type {
+   HttpAttemptSelection,
+   HttpAttemptRejectionSlot,
+ } from "../../utils/providerHttpAttempts.ts";
++import {
++  AMBIGUOUS_DELIVERY_CODE,
++  AMBIGUOUS_DELIVERY_MESSAGE,
++  isAmbiguousDelivery,
++  markAmbiguousDeliveryResponse,
++} from "../../utils/ambiguousDelivery.ts";
+ import { projectFailureUsageErrorCode } from "./failureUsage.ts";
+ import { isHedgeCancelledReasonError } from "../../services/combo/comboAbortReasons.ts";
+ import { isPassiveCodex, recordRejectedToken } from "../../services/tokenRefresh/passiveCodex.ts";
+@@ -517,6 +523,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
+     // distinguishable from ordinary provider 5xx responses.
+     const isProxyUnreachableFailure =
+       !isRequestAborted && errorMetadata.errorCode === "proxy_unreachable";
++    const ambiguous = isAmbiguousDelivery(error);
+     const errorCode = errorMetadata.code;
+     const localRateLimitFailure = localLimiterErrors.getClientSafeLocalRateLimitError(error);
+     const failureStatus = isRequestAborted
+@@ -530,7 +537,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
+             : errorMetadata.status
+               ? errorMetadata.status
+               : HTTP_STATUS.BAD_GATEWAY;
+-    const failureMessage = isRequestAborted
++    const failureMessage = ambiguous
++      ? AMBIGUOUS_DELIVERY_MESSAGE
++      : isRequestAborted
+       ? "Request aborted"
+       : (() => {
+           try {
+@@ -546,8 +555,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
+           }
+         })();
+     const safeFailureMessage = sanitizeErrorMessage(failureMessage) || "Upstream provider error";
+-    const upstreamErrorCode =
+-      localRateLimitFailure?.code ?? (isProxyUnreachableFailure ? "proxy_unreachable" : errorCode);
++    const upstreamErrorCode = ambiguous
++      ? AMBIGUOUS_DELIVERY_CODE
++      : localRateLimitFailure?.code ?? (isProxyUnreachableFailure ? "proxy_unreachable" : errorCode);
+     // Tag our own deadline timeouts (fetch-start TimeoutError / body BodyTimeoutError,
+     // both surfaced as a 504) as "upstream_timeout" so the cooldown layer can tell a
+     // slow-but-not-failed request apart from a real provider 5xx. (Antigravity already
+@@ -614,13 +624,14 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
+     });
+     persistFailureUsage(failureStatus, persistentErrorCode);
+     console.log(`${COLORS.red}[ERROR] ${safeFailureMessage}${COLORS.reset}`);
+-    if (stream && upstreamErrorCode) {
++    if (stream && upstreamErrorCode && !ambiguous) {
+       const result = createStreamingErrorResult(
+         failureStatus,
+         failureMessage,
+         upstreamErrorCode,
+         upstreamErrorType
+       );
++      markAmbiguousDeliveryResponse(result.response, error);
+       localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+       return {
+         response: {
+@@ -648,6 +659,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
+       upstreamErrorCode,
+       upstreamErrorType
+     );
++    markAmbiguousDeliveryResponse(result.response, error);
+     localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+     return {
+       response: result,

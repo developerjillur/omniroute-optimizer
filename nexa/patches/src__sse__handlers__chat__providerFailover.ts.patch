@@ -1,0 +1,21 @@
+diff --git a/src/sse/handlers/chat/providerFailover.ts b/src/sse/handlers/chat/providerFailover.ts
+index 6b71fbf104355d5adcc1dc838696516f74b8bad7..19bfb1c95e4e944e073ccf237ea56cd26adabd2f 100644
+--- a/src/sse/handlers/chat/providerFailover.ts
++++ b/src/sse/handlers/chat/providerFailover.ts
+@@ -21,6 +21,7 @@
+  *   target the key does not admit is skipped before any upstream call.
+  */
+
++import { isNoReplayResponse } from "@omniroute/open-sse/utils/noReplayResponse.ts";
+ import {
+   DEFAULT_FAILOVER_POLICY,
+   shouldFailover,
+@@ -162,7 +163,7 @@ export async function dispatchWithProviderFailover(opts: {
+     );
+     if (response.ok || index === attempts.length - 1 || opts.signal?.aborted) return response;
+     // A session-ownership fail-close refuses this body on purpose: never replay it.
+-    if (isProviderBoundResponse(response)) return response;
++    if (isProviderBoundResponse(response) || isNoReplayResponse(response)) return response;
+     const failure = await failureOf(response, attempts[index]);
+     if (!shouldFailover(failure, policy)) return response;
+     log.warn(

@@ -1,0 +1,12 @@
+diff --git a/open-sse/utils/publicErrorIdentifiers.ts b/open-sse/utils/publicErrorIdentifiers.ts
+index ecc610a31678f66aede58d1e7e02cababdb42f9e..28cb8ba8c6921a6b98e6da72ad966b9cc7695f39 100644
+--- a/open-sse/utils/publicErrorIdentifiers.ts
++++ b/open-sse/utils/publicErrorIdentifiers.ts
+@@ -319,6 +319,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
+   "upgrade_required",
+   "upstream_access_denied",
+   "upstream_auth_error",
++  "upstream_delivery_unconfirmed",
+   "upstream_empty_response",
+   "upstream_error",
+   "upstream_protocol_error",

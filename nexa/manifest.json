@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 977,
-    "patches": 760,
-    "new": 211,
+    "total": 985,
+    "patches": 766,
+    "new": 213,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 839,
+    "needsReview": 847,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -898,6 +898,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/open-sse__handlers__chatCore__streamingResponse.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/handlers/chatCore/streamingResponse.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/open-sse__handlers__chatCore__streamingTail.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -1237,6 +1245,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/open-sse__services__transientBackendRetry.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/services/transientBackendRetry.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/open-sse__services__usage__antigravity.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -1565,10 +1581,34 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/open-sse__utils__proxyFetchTlsTransport.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/utils/proxyFetchTlsTransport.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__utils__proxyFetchTransport.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/utils/proxyFetchTransport.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/open-sse__utils__proxyFetchTransportSupport.ts.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/utils/proxyFetchTransportSupport.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__utils__publicErrorIdentifiers.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/utils/publicErrorIdentifiers.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -4625,6 +4665,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__sse__handlers__chat__providerFailover.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/sse/handlers/chat/providerFailover.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__sse__handlers__quotaParkedSkipUsage.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -6273,6 +6321,14 @@
       "upstreamPR": null
     },
     {
+      "file": "new/open-sse/utils/ambiguousDelivery.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "open-sse/utils/ambiguousDelivery.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
       "file": "new/open-sse/utils/anthropicStreamProgress.ts",
       "layer": "new",
       "class": "needs-review",
@@ -7807,6 +7863,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "tests/unit/ui/quota-usage-log-card.test.tsx",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/upstream-ambiguous-delivery.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/upstream-ambiguous-delivery.test.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

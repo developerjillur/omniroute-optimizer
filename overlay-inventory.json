@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1182,
-  "totalNexaBytes": 4548103,
+  "trackedNexaFiles": 1190,
+  "totalNexaBytes": 4583167,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 257701,
-      "sha256": "efebba194bdaa1120150e53a1079c70988fef183474b61f18b01c89cead1e971",
-      "gitBlobSha": "8cd35d210208dc75b810d2fef2a2357945359476"
+      "bytes": 259784,
+      "sha256": "3898eb9a3b6645254eba3722e74da2c032d28cef6a399453a8937856efdf8324",
+      "gitBlobSha": "25840c633ab6ac86529996be2e0f592e6270ed0f"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -1059,6 +1059,13 @@
       "bytes": 2840,
       "sha256": "2253ca2fe80c74d6522310c91e3adfd974a1212403af8d426b07efce46edd681",
       "gitBlobSha": "3181ac9b8795ee4a64386fdb5f3662902360acf3"
+    },
+    {
+      "path": "nexa/new/open-sse/utils/ambiguousDelivery.ts",
+      "mode": "100644",
+      "bytes": 1386,
+      "sha256": "43928491e31a2e34aa8beddcb54a867f46c9fd9f6965e4d4f478b5673b060dd7",
+      "gitBlobSha": "ccf8aff03a9acbf6872b45becd470ba5f6740aa5"
     },
     {
       "path": "nexa/new/open-sse/utils/anthropicStreamProgress.ts",
@@ -2391,6 +2398,13 @@
       "gitBlobSha": "434972392b8b31f226f58d30e3f394c03094d5bb"
     },
     {
+      "path": "nexa/new/tests/unit/upstream-ambiguous-delivery.test.ts",
+      "mode": "100644",
+      "bytes": 9533,
+      "sha256": "cc7ed3d5658ce8a568da8bb7bde1db58c2a3ff953f55dd3a7fdaa27e80dd2753",
+      "gitBlobSha": "fb826b03c1498846ee04f6af622df0cfc931cf70"
+    },
+    {
       "path": "nexa/new/tests/unit/usage-estimation-token-equivalence.test.mjs",
       "mode": "100644",
       "bytes": 1177,
@@ -2757,9 +2771,9 @@
     {
       "path": "nexa/patches/open-sse__executors__base.ts.patch",
       "mode": "100644",
-      "bytes": 20387,
-      "sha256": "9a271fc6bfe17e34faed33921ffaa1cc0fb0cf7f2a83a0b3741573ac7f759d44",
-      "gitBlobSha": "9c51ab0e09b174ee5a6583bb4cdb280c54975948"
+      "bytes": 20918,
+      "sha256": "92bb03f97dcb81386e36c2080b25ecdf826764d7c61978d151d165ba38479680",
+      "gitBlobSha": "aa6599a719d5727b518eb80bcd08d927f03e4506"
     },
     {
       "path": "nexa/patches/open-sse__executors__base__reasoningEffort.ts.patch",
@@ -3079,9 +3093,9 @@
     {
       "path": "nexa/patches/open-sse__handlers__chatCore__nonStreamingProviderLeg.ts.patch",
       "mode": "100644",
-      "bytes": 5652,
-      "sha256": "1a0fe63ab35b81cf0ef0173eec860d5b87b875db93929ae08a90d61d2dabf94c",
-      "gitBlobSha": "de27adece7d8180f0dc5fa0716b29a0e16c20367"
+      "bytes": 8198,
+      "sha256": "e2c30e2c93030fced95c6acd94a559341aa55f5f3a07f2b43544562b3418107e",
+      "gitBlobSha": "7e25e171cf0e9b26b9cf74ee7efdb7fb09c2b19f"
     },
     {
       "path": "nexa/patches/open-sse__handlers__chatCore__nonStreamingResponse.ts.patch",
@@ -3180,6 +3194,13 @@
       "bytes": 714,
       "sha256": "00ebec0cddd62d77c7205c993de52f69c62cb9f6f5a892aae25a8d0c31a615fe",
       "gitBlobSha": "04298d74e719c1c7b7ff4c3f0afaf635a738695c"
+    },
+    {
+      "path": "nexa/patches/open-sse__handlers__chatCore__streamingResponse.ts.patch",
+      "mode": "100644",
+      "bytes": 3565,
+      "sha256": "1d02518c1e167633c5255cd0886e1873e295e5d244c3acab3154e7ba87b0609c",
+      "gitBlobSha": "e879e7b36c641da819652961632446ae4267fa08"
     },
     {
       "path": "nexa/patches/open-sse__handlers__chatCore__streamingTail.ts.patch",
@@ -3483,6 +3504,13 @@
       "gitBlobSha": "3f4d42b43e6e0c2277d2d103581ec39b4004f2a5"
     },
     {
+      "path": "nexa/patches/open-sse__services__transientBackendRetry.ts.patch",
+      "mode": "100644",
+      "bytes": 1413,
+      "sha256": "1e98870fdd25c50782f84a9f2b362f6d396bfb4dc9cd0bc1dd632423fe218a33",
+      "gitBlobSha": "9d646f90862b2d23462d331af3eeb021eef95669"
+    },
+    {
       "path": "nexa/patches/open-sse__services__usage__antigravity.ts.patch",
       "mode": "100644",
       "bytes": 7342,
@@ -3772,16 +3800,37 @@
     {
       "path": "nexa/patches/open-sse__utils__proxyFetchDirectTransport.ts.patch",
       "mode": "100644",
-      "bytes": 3123,
-      "sha256": "99d500d4ee2a147155bf687173770a3283c83ca76a7f4ebf7eef335797c7e203",
-      "gitBlobSha": "b3bef304949f796d2dce0cc57b129e60b2a9ab71"
+      "bytes": 7057,
+      "sha256": "5aba45c9d2f0647ad5d8d758ba6170b364a6fcb196ac2dbbbc753753175e2377",
+      "gitBlobSha": "29930cf968e01ec0c2b187535c911d7e4a2deda0"
+    },
+    {
+      "path": "nexa/patches/open-sse__utils__proxyFetchTlsTransport.ts.patch",
+      "mode": "100644",
+      "bytes": 1692,
+      "sha256": "4e4a2e169590b09c601d3ff052f19aeeee251393dbd5be74bfcaa68bee260c0b",
+      "gitBlobSha": "cd42e4fb66cf0550c2c1d8b5dbb18fdb202e936b"
+    },
+    {
+      "path": "nexa/patches/open-sse__utils__proxyFetchTransport.ts.patch",
+      "mode": "100644",
+      "bytes": 3142,
+      "sha256": "6a20ebf7ead540eeb053d5647205cf9a95aed5fd1e1e049f9063996ec194e947",
+      "gitBlobSha": "c2adee3de00020ab0905c6de952cee5ae01afd8c"
     },
     {
       "path": "nexa/patches/open-sse__utils__proxyFetchTransportSupport.ts.patch",
       "mode": "100644",
-      "bytes": 2613,
-      "sha256": "7fe6e43383397cee06e8e852d65467d514ce8da8bc86b2c0a563460b8debc9ac",
-      "gitBlobSha": "9624e9a192a8e2d11900dd490602f88b943a96d2"
+      "bytes": 4745,
+      "sha256": "738a3b3b4732141cf1c0fc6e0e50cd8ec0eef1e2ba933abb33ceacdae3055a49",
+      "gitBlobSha": "ba33d751216c80ea74037fea1398b328f74a0141"
+    },
+    {
+      "path": "nexa/patches/open-sse__utils__publicErrorIdentifiers.ts.patch",
+      "mode": "100644",
+      "bytes": 550,
+      "sha256": "8444968628214d4aeaf81321aef2bb96b4d0894c40bf0c8b69ce2a962698eaef",
+      "gitBlobSha": "73d8c12cca172eef2a9ac8206d429b731b14e9e7"
     },
     {
       "path": "nexa/patches/open-sse__utils__reasoningControl.ts.patch",
@@ -6460,9 +6509,9 @@
     {
       "path": "nexa/patches/src__sse__handlers__chat.ts.patch",
       "mode": "100644",
-      "bytes": 15717,
-      "sha256": "357f75e6b478606efa07b3ca3554f6eee270dafe7f1c2e503c598960265a75ff",
-      "gitBlobSha": "5856b9c0f2f053ab97979b5ad73f60584a94087f"
+      "bytes": 17181,
+      "sha256": "dedaede418c70aa5b42c254c3904344e9e151794dd3fad8b6cb128cdde10e1e0",
+      "gitBlobSha": "5826bea5a28ad34fe4e1798534352f3965432175"
     },
     {
       "path": "nexa/patches/src__sse__handlers__chatHelpers.ts.patch",
@@ -6470,6 +6519,13 @@
       "bytes": 2219,
       "sha256": "76f222ec3051d09d90a98b49145bf31868fb9a61f1fb0ca222580b7d909dce06",
       "gitBlobSha": "5dd0509d405ace8932b41a4b6e7569fe824f6ad8"
+    },
+    {
+      "path": "nexa/patches/src__sse__handlers__chat__providerFailover.ts.patch",
+      "mode": "100644",
+      "bytes": 1093,
+      "sha256": "bfbb32ae0fc4b255e598046b5722a1560bb7440d32ee7d45641a7bc2ee083644",
+      "gitBlobSha": "4ef05c5ea96f98364544ccf15ed32065509267b6"
     },
     {
       "path": "nexa/patches/src__sse__handlers__quotaParkedSkipUsage.ts.patch",

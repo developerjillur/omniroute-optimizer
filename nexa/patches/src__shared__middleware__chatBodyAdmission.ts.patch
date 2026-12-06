@@ -1,0 +1,24 @@
+diff --git a/src/shared/middleware/chatBodyAdmission.ts b/src/shared/middleware/chatBodyAdmission.ts
+index 1bc7325725cfb3c07edaccb71aa40852ceeb1fc2..2f8f7c714d6b768b01fd26f47f54fe3a9e41e70f 100644
+--- a/src/shared/middleware/chatBodyAdmission.ts
++++ b/src/shared/middleware/chatBodyAdmission.ts
+@@ -1021,8 +1021,17 @@ function parseContentLength(header: string | null): number | null {
+
+ function rebuildRequest(request: Request, body: Uint8Array): Request {
+   const headers = new Headers(request.headers);
+-  // The inbound value may be absent or dishonest. Let the runtime derive the correct value.
+-  headers.delete("content-length");
++  if (
++    headers.get("x-omniroute-source") === "agent-bridge" &&
++    headers.get("x-omniroute-agent") === "claude-code"
++  ) {
++    // The in-process executor times prefill by decoded request size. A new Request
++    // does not synthesize Content-Length until a network send, which never occurs here.
++    headers.delete("transfer-encoding");
++    headers.set("content-length", String(body.byteLength));
++  } else {
++    headers.delete("content-length");
++  }
+   // The body is already decoded (decodeAdmittedBody), so the encoding must not ride along.
+   headers.delete("content-encoding");
+   return new Request(request.url, {

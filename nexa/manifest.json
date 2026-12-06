@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 998,
-    "patches": 775,
-    "new": 217,
+    "total": 1000,
+    "patches": 776,
+    "new": 218,
     "tooling": 6,
     "upstreamCandidates": 29,
     "nexaSpecific": 109,
-    "needsReview": 860,
+    "needsReview": 862,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -4577,6 +4577,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__shared__middleware__chatBodyAdmission.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/shared/middleware/chatBodyAdmission.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__shared__reasoning__codexExtendedEffort.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -6931,6 +6939,14 @@
       "layer": "new",
       "class": "needs-review",
       "target": "tests/helpers/cacheTtlFixture.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/agent-bridge-admitted-start-timeout.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/agent-bridge-admitted-start-timeout.test.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

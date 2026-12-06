@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1204,
-  "totalNexaBytes": 4626335,
+  "trackedNexaFiles": 1206,
+  "totalNexaBytes": 4631582,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -930,9 +930,9 @@
     {
       "path": "nexa/manifest.json",
       "mode": "100644",
-      "bytes": 263234,
-      "sha256": "3ba834a6c3e24eac4789c4b6c36e88e89398a8e6cb97e5e4aee82149952eaf5a",
-      "gitBlobSha": "f17fa4b80e6bc4fe52ceb644994a1022a71773cb"
+      "bytes": 263774,
+      "sha256": "8f9daac0e82aa814aa5461bfe0c03d263269a5e8e79299265591563f6aa06b26",
+      "gitBlobSha": "7c85aa72b2d4fe93af22dbf576a7c606b298e5c5"
     },
     {
       "path": "nexa/new/bin/cli/utils/dependencyFixes.json",
@@ -1528,6 +1528,13 @@
       "bytes": 268,
       "sha256": "cdce66e60af1eaf353b155b88bedb31712535f357be383b2c53d37acc9398d05",
       "gitBlobSha": "04f60ed033adb337aeec39476ff1e544e30c9d5f"
+    },
+    {
+      "path": "nexa/new/tests/unit/agent-bridge-admitted-start-timeout.test.ts",
+      "mode": "100644",
+      "bytes": 3433,
+      "sha256": "5b7b42d30ec3b86a4aa732448a02e03f1292751f73715c247bee1764d107f840",
+      "gitBlobSha": "33209e28e4ea0c09e118d4ce472c47bfd987ca09"
     },
     {
       "path": "nexa/new/tests/unit/agent-bridge-buffer-fragmentation.test.cjs",
@@ -6470,6 +6477,13 @@
       "bytes": 1392,
       "sha256": "2226ea96591550d49056e61795ff4bb88c63a8aa99f74ab562099c4b5ee1d0ac",
       "gitBlobSha": "c480fad3df314e3baa5207eeb88962cc609fd315"
+    },
+    {
+      "path": "nexa/patches/src__shared__middleware__chatBodyAdmission.ts.patch",
+      "mode": "100644",
+      "bytes": 1274,
+      "sha256": "20510c8150da8dbbf09d531e1abe6860f4dde714c0e4f4e91f49f75b28517c05",
+      "gitBlobSha": "66da9493bf54671b7608643b68c76a78b6b17951"
     },
     {
       "path": "nexa/patches/src__shared__network__safeOutboundFetch.ts.patch",

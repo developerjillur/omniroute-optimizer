@@ -184,3 +184,61 @@ test("an unsuccessful router response receives no long-body grace or startup pin
   t.mock.timers.tick(120_000);
   assert.equal(watch.error.statusCode, 504);
 });
+
+test("native large turns get the complete prefill window after slow router acceptance", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const tick = ms => { now += ms; t.mock.timers.tick(ms); };
+  const controller = new AbortController();
+  const watch = watchProgress(controller, 180_000, 165_000, 120_000);
+  tick(79_286);
+  watch.headersReceived(true);
+  tick(85_714);
+  assert.equal(controller.signal.aborted, false);
+  watch.headersReceived(true);
+  watch.messageStarted({ type: "ping" });
+  tick(79_285);
+  assert.equal(controller.signal.aborted, false);
+  tick(1);
+  assert.equal(watch.error?.statusCode, 504);
+  assert.match(watch.error.message, /165s/);
+  assert.match(watch.error.message, /79286ms/);
+});
+
+test("a late native header cannot grant more than one router deadline", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const watch = watchProgress(new AbortController(), 180_000, 165_000, 120_000);
+  // An overloaded event loop can deliver a ready socket before its overdue timer.
+  now = 128_000;
+  watch.headersReceived(true);
+  now += 156_999;
+  t.mock.timers.tick(156_999);
+  assert.equal(watch.error, undefined);
+  now++;
+  t.mock.timers.tick(1);
+  assert.equal(watch.error?.statusCode, 504);
+});
+
+test("after slow router acceptance a native tool result restores the normal stall timer", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const tick = ms => { now += ms; t.mock.timers.tick(ms); };
+  const watch = watchProgress(new AbortController(), 180_000, 165_000, 120_000);
+  tick(70_000);
+  watch.headersReceived(true);
+  tick(150_000);
+  watch.messageStarted(start);
+  tick(29_999);
+  assert.equal(watch.error, undefined);
+  watch.progress();
+  watch.messageStarted(start);
+  watch.headersReceived(true);
+  tick(119_999);
+  assert.equal(watch.error, undefined);
+  tick(1);
+  assert.match(watch.error.message, /120s while waiting for the next model output/);
+});

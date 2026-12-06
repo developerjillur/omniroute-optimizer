@@ -33,7 +33,7 @@ function firstOutputBudgetMs(body) {
   return effort === "high" ? 180_000 : timeoutMs;
 }
 
-function watchProgress(controller, firstBudget = timeoutMs, startupBudget = timeoutMs) {
+function watchProgress(controller, firstBudget = timeoutMs, startupBudget = timeoutMs, routerQueueBudget = 0) {
   let cancelTimer;
   let error;
   let phase = "waiting for router response headers";
@@ -75,10 +75,14 @@ function watchProgress(controller, firstBudget = timeoutMs, startupBudget = time
     phase = "waiting for the next model output";
     resume();
   }
-  function extendTo(budget) {
+  function extendTo(budget, creditRouterQueue = false) {
     if (budget <= windowMs) return;
     pause();
-    remaining += budget - windowMs;
+    // A slow local dispatch on a large native turn must not spend its prefill window.
+    // A late header can gain at most the original router deadline, even after an event-loop stall.
+    remaining = creditRouterQueue
+      ? Math.max(0, Math.min(budget, routerQueueBudget + budget - headersAfterMs))
+      : remaining + budget - windowMs;
     windowMs = budget;
     resume();
   }
@@ -110,7 +114,7 @@ function watchProgress(controller, firstBudget = timeoutMs, startupBudget = time
       phase = "waiting for the first model output";
       if (ok && waitingForStart && startupBudget > timeoutMs) {
         forwardStartupPings = true;
-        extendTo(startupBudget);
+        extendTo(startupBudget, routerQueueBudget > 0);
       }
     },
     get forwardStartupPings() {

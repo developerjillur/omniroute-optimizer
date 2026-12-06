@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1213,
-  "totalNexaBytes": 4672336,
+  "trackedNexaFiles": 1215,
+  "totalNexaBytes": 4710654,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -118,9 +118,9 @@
     {
       "path": "nexa/deploy/README.md",
       "mode": "100644",
-      "bytes": 17855,
-      "sha256": "5693f0fb79d5953bfafd202b7e33171d2212b39fa0fd272153afb6129c0a108b",
-      "gitBlobSha": "f375399a107125136ddff90ba5329f779e90d9da"
+      "bytes": 18178,
+      "sha256": "6b1c596a9f33135493fbc6eebcffc97120f196c985173be2bd42629846311a49",
+      "gitBlobSha": "3fa64918a61fc3a31778fbc3c5af79d8faad7537"
     },
     {
       "path": "nexa/deploy/api-key-telemetry.py",
@@ -405,9 +405,9 @@
     {
       "path": "nexa/deploy/omni-daemon-priority.sh",
       "mode": "100755",
-      "bytes": 5474,
-      "sha256": "3854b533cab12bfb10908f81b9c6eb80e14aaf875d5334e5cebe4ac49a8fcda3",
-      "gitBlobSha": "abed7667cf00268cf231bc86920ca39fb40d1687"
+      "bytes": 7143,
+      "sha256": "9c4c67d06e38bf5a86368260ea4a36c3cb5f8593f53553c338036a07e288a177",
+      "gitBlobSha": "9375a94c79c5ede14accaadaaed2c1eeab19de5f"
     },
     {
       "path": "nexa/deploy/omni-db-compact.cjs",
@@ -419,9 +419,9 @@
     {
       "path": "nexa/deploy/omni-db-compact.sh",
       "mode": "100755",
-      "bytes": 2776,
-      "sha256": "99cab74a6c21adc9d190c553c683679e593b36364bbab61cb1b01c8a6e660d04",
-      "gitBlobSha": "76e75032121487b03244a8ba975eea3581b683b4"
+      "bytes": 5030,
+      "sha256": "efe8381e5d8b117a801e7ee6f2cf80914b8836016d4259772d5f95ae67952d0b",
+      "gitBlobSha": "81099d74e2cc7ae1513b7d0de7ae9b5ee3f59fc0"
     },
     {
       "path": "nexa/deploy/omni-db-compact.test.mjs",
@@ -433,9 +433,9 @@
     {
       "path": "nexa/deploy/omni-load-ab-test.sh",
       "mode": "100755",
-      "bytes": 1600,
-      "sha256": "2294bee339cf1f354cd66d89ef336a67b00d50a133842ad63479ae8416732fca",
-      "gitBlobSha": "56a288ca9b45c0f14c0250d30ee7dee16af400a1"
+      "bytes": 1675,
+      "sha256": "8da98f4c4d865c57cf0b45676add118831c9e92e074acdd808bc024f5abe404e",
+      "gitBlobSha": "c4b3fa58f85becc6eb6d0b34bc9023e9a796240f"
     },
     {
       "path": "nexa/deploy/omni-updater.sh",
@@ -559,9 +559,9 @@
     {
       "path": "nexa/deploy/service-priority.test.mjs",
       "mode": "100644",
-      "bytes": 3832,
-      "sha256": "f0a1b8565e18aad19267a207cc704e6ce3dafafef35ad2ed4868d4ffc5a2dffe",
-      "gitBlobSha": "52803459cf57cf7d7bf6c8be9895ff7fb5b9f5f5"
+      "bytes": 9681,
+      "sha256": "5f9a3d77abfdfa6eb0f5d6144ae192d7b9d8817b0685b2b3ef04bf17993d2e75",
+      "gitBlobSha": "5b9f598565219ef249f33933495d07f374dfd86c"
     },
     {
       "path": "nexa/deploy/smoke-api-key.mjs",
@@ -863,6 +863,13 @@
       "bytes": 15915,
       "sha256": "2c7b4efec0c9478cc96c062891d2b708caf63a65ace7a9c6db954c95faf0c9cb",
       "gitBlobSha": "f3178418fcfeff2b12cd6e96e2656753664a6fc2"
+    },
+    {
+      "path": "nexa/docs/OVERLAY-CONSOLIDATION-2026-12-06.md",
+      "mode": "100644",
+      "bytes": 25481,
+      "sha256": "c81ba5a2b7bf2841a55946dfb64cc9772849fa85c1c10cd22b22f64a4359eefa",
+      "gitBlobSha": "efca65bdbafac2bad22c97bbe0037616ca01f103"
     },
     {
       "path": "nexa/docs/RELEASE-3.8.52-2026-11-06.md",
@@ -8479,6 +8486,13 @@
       "bytes": 6876,
       "sha256": "a060160204ecb66a690928d28c27d3e93bf0856a9357a2caa8807f2dad780965",
       "gitBlobSha": "b9f39fe3a39f3e6509cff93493acc1cb67968c8a"
+    },
+    {
+      "path": "nexa/tests/write-overlay-inventory.mjs",
+      "mode": "100644",
+      "bytes": 2667,
+      "sha256": "b46f79a48352e840ff9cc0348c9d2fd543adb3dca50af746fe8ca38ba4467932",
+      "gitBlobSha": "c21db65ac0a36cb9293e86a1c2c1aca8f4824f75"
     },
     {
       "path": "nexa/tests/write-release-validation.mjs",

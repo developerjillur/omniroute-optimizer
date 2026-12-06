@@ -29,6 +29,7 @@ cat > "$PLIST" <<XML
 <key>Label</key><string>$LABEL</string>
 <key>ProgramArguments</key><array><string>/usr/bin/perl</string><string>$APPDIR/omni-bind.pl</string><string>$OWNER</string><string>127.0.0.1:443,[::1]:443</string><string>--</string><string>/usr/local/bin/node</string><string>$APPDIR/native-ingress.mjs</string></array>
 <key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
+<key>ProcessType</key><string>Interactive</string>
 <key>ThrottleInterval</key><integer>5</integer>
 <key>StandardOutPath</key><string>/Library/Logs/OmniRoute-Local/native-ingress.log</string>
 <key>StandardErrorPath</key><string>/Library/Logs/OmniRoute-Local/native-ingress.log</string>

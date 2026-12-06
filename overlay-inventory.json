@@ -6,8 +6,8 @@
   "sourceNexaTree": "f248d0de884ab5ae2b872d1222c6cb482eb9ef9e",
   "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
   "upstreamVersion": "3.8.54",
-  "trackedNexaFiles": 1206,
-  "totalNexaBytes": 4631582,
+  "trackedNexaFiles": 1213,
+  "totalNexaBytes": 4672336,
   "managedSourceIncludesNewFixes": true,
   "files": [
     {
@@ -118,9 +118,9 @@
     {
       "path": "nexa/deploy/README.md",
       "mode": "100644",
-      "bytes": 15851,
-      "sha256": "720f8be06cc179ec50822a26c87efe2ab5c7832b63807a9c104580c571e7ab85",
-      "gitBlobSha": "bd9afec0462e827ef43c4e628c90c76383b0921c"
+      "bytes": 17855,
+      "sha256": "5693f0fb79d5953bfafd202b7e33171d2212b39fa0fd272153afb6129c0a108b",
+      "gitBlobSha": "f375399a107125136ddff90ba5329f779e90d9da"
     },
     {
       "path": "nexa/deploy/api-key-telemetry.py",
@@ -328,9 +328,9 @@
     {
       "path": "nexa/deploy/install-native-ingress.sh",
       "mode": "100755",
-      "bytes": 2856,
-      "sha256": "dd53a8c5761ea2333a079688b646fb17c89837b84fbf320588e2449ed7636206",
-      "gitBlobSha": "afda2caad365339eb7516a1f987d574442f44b64"
+      "bytes": 2907,
+      "sha256": "3a393564e726507811bb4fb24170d87685d747f7180fcd80b1c876047ba43819",
+      "gitBlobSha": "ca558c357a657040e75c3b602b449c42a16fc8e5"
     },
     {
       "path": "nexa/deploy/install-publication.mjs",
@@ -398,9 +398,44 @@
     {
       "path": "nexa/deploy/omni-ctl.sh",
       "mode": "100755",
-      "bytes": 29006,
-      "sha256": "70b464ae63a823169123d09109e7f59cb3d3d6e24e0dfaedb3cb03bcd3772f16",
-      "gitBlobSha": "d42776efa6e41f918e15d314c32fa23eb9e1c72b"
+      "bytes": 29261,
+      "sha256": "be5302adbd6eab33db03abd4a2817cc0d4dd016d14e37727b4b5ba9e08d58031",
+      "gitBlobSha": "b3074540e8232bcbff5597d40c240332ef636389"
+    },
+    {
+      "path": "nexa/deploy/omni-daemon-priority.sh",
+      "mode": "100755",
+      "bytes": 5474,
+      "sha256": "3854b533cab12bfb10908f81b9c6eb80e14aaf875d5334e5cebe4ac49a8fcda3",
+      "gitBlobSha": "abed7667cf00268cf231bc86920ca39fb40d1687"
+    },
+    {
+      "path": "nexa/deploy/omni-db-compact.cjs",
+      "mode": "100644",
+      "bytes": 6367,
+      "sha256": "3b17a5c59ad341847ade8731fb971c48ea7d9242665e4fe1555c9ac80a140e9e",
+      "gitBlobSha": "1330039743de2661398b167d40fffc1289e5d8c7"
+    },
+    {
+      "path": "nexa/deploy/omni-db-compact.sh",
+      "mode": "100755",
+      "bytes": 2776,
+      "sha256": "99cab74a6c21adc9d190c553c683679e593b36364bbab61cb1b01c8a6e660d04",
+      "gitBlobSha": "76e75032121487b03244a8ba975eea3581b683b4"
+    },
+    {
+      "path": "nexa/deploy/omni-db-compact.test.mjs",
+      "mode": "100644",
+      "bytes": 6537,
+      "sha256": "f6e8c209a90ef62560aaa2365b95b710ef2639d01da95bfa793c47dd2eeff33a",
+      "gitBlobSha": "3ec3776cdba07e18569cc266d376bf74966e4067"
+    },
+    {
+      "path": "nexa/deploy/omni-load-ab-test.sh",
+      "mode": "100755",
+      "bytes": 1600,
+      "sha256": "2294bee339cf1f354cd66d89ef336a67b00d50a133842ad63479ae8416732fca",
+      "gitBlobSha": "56a288ca9b45c0f14c0250d30ee7dee16af400a1"
     },
     {
       "path": "nexa/deploy/omni-updater.sh",
@@ -520,6 +555,13 @@
       "bytes": 7747,
       "sha256": "e7fc691b6bcdc2b1d72439c82be7e7b60bee0e23cf2b231076fe078bc846eb22",
       "gitBlobSha": "0cebc72a437189e9c8fbd9c20416ffd0ef2941ec"
+    },
+    {
+      "path": "nexa/deploy/service-priority.test.mjs",
+      "mode": "100644",
+      "bytes": 3832,
+      "sha256": "f0a1b8565e18aad19267a207cc704e6ce3dafafef35ad2ed4868d4ffc5a2dffe",
+      "gitBlobSha": "52803459cf57cf7d7bf6c8be9895ff7fb5b9f5f5"
     },
     {
       "path": "nexa/deploy/smoke-api-key.mjs",
@@ -835,6 +877,13 @@
       "bytes": 15918,
       "sha256": "fe79c7991f652e1e490a0e590794db0d9d558588d1bb0a0374a6c79ef3a3fbc8",
       "gitBlobSha": "427beea65a4b9cee1521c6b4f8d8d50f4df66d7f"
+    },
+    {
+      "path": "nexa/docs/SERVICE-PRIORITY-AND-DB-MAINTENANCE-2026-12-06.md",
+      "mode": "100644",
+      "bytes": 11858,
+      "sha256": "1ab2d1c05c2c00c64202ec843b2d2caf037fc6bdd8a8778ce204cbcf5b56c584",
+      "gitBlobSha": "eb0c252f8577ee67a7d0f3c5eeb0a21a276b036f"
     },
     {
       "path": "nexa/docs/STARTUP-DATA-PRESERVATION-2026-11-18.md",

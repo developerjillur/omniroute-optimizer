@@ -158,3 +158,19 @@ The installer now retains the user-owned inherited-socket design introduced by t
 The enabled-Bridge live gate also checks the normal operating-system lookup for `api.anthropic.com`. Every returned address must be `127.0.0.1` or `::1`; an explicit loopback TLS probe alone is insufficient. The earlier acceptance record describes the old gate and is retained as historical evidence. If hosts entries exist but public addresses are returned, refresh the cache in Terminal with `sudo /usr/bin/killall -HUP mDNSResponder`, then verify the live gate. Reopen existing native sessions after a routing transition to discard retained public connections. A successful CLI response alone does not prove interception: confirm the corresponding model request in Bridge logs.
 
 The October 2 evening investigation reproduced native quota rejection with no corresponding intercepted model request, while forced loopback transport health passed. The system lookup still returned a public address. The nine targeted DNS, inherited-descriptor, TLS byte-preservation and Local coexistence regressions pass. End-to-end acceptance remains pending until administrator cache refresh and a native Desktop response are verified. The installed Local helper was preserved; the revised versioned installer has not been applied to the root-owned live files in this investigation.
+
+## Service priority and database maintenance
+
+launchd starts a job that has no `ProcessType` as a standard daemon: base priority 20, where an app runs at 31. The router is one single-threaded process and every native request passes through it and through the two root daemons in front of it, so under CPU pressure a priority-20 service starved and the Bridge reported that it could not reach the local router. Every plist this folder writes therefore carries `ProcessType = Interactive`. Measurements and the incident are in `../docs/SERVICE-PRIORITY-AND-DB-MAINTENANCE-2026-12-06.md`.
+
+```sh
+bash nexa/deploy/omni-daemon-priority.sh --check-templates nexa/deploy   # the templates in this folder
+bash nexa/deploy/omni-daemon-priority.sh --check                         # the live plists and running processes
+sudo bash ~/.omniroute-runtime/omni-daemon-priority.sh                   # root: add the key to both daemons, reload
+bash nexa/deploy/omni-load-ab-test.sh 84 0 15                            # is the router still served under load
+node --test nexa/deploy/service-priority.test.mjs nexa/deploy/omni-db-compact.test.mjs
+```
+
+Root cannot read an external drive, so the root mode runs from a copy on the internal disk. A daemon that does not come back gets its previous plist again; a dated copy of each plist is kept beside it.
+
+`omni-db-compact.sh` stops the service, keeps an APFS clone of `storage.sqlite`, runs `omni-db-compact.cjs` (retention and cache settings, the deletes the new retention implies, `VACUUM`, `ANALYZE`, `integrity_check`), starts the service and restores the clone when the check or the start fails. Every local Claude session goes through the service, so run it detached and read its log. On 2026-12-06 it took the file from 4,184 MiB to 1,952 MiB with the service down for 50 seconds. It deletes conversation turn nodes older than 7 days and quota snapshots older than 14 days; usage history only gets a 90-day retention, which the service applies with its own roll-up.

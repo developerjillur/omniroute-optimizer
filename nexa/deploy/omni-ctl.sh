@@ -88,6 +88,9 @@ render_plist() {
     <key>PATH</key><string>$SVC_PATH</string>
   </dict>
   <key>WorkingDirectory</key><string>$DATA_DIR</string>
+  <!-- Without this key launchd starts the job as a standard daemon (base priority 20, apps run at 31) and the
+       single-threaded router starves under CPU pressure. See omni-daemon-priority.sh. -->
+  <key>ProcessType</key><string>Interactive</string>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key>
   <dict><key>SuccessfulExit</key><false/></dict>

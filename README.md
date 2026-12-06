@@ -2,6 +2,17 @@
 
 Jillur Rahman / NexaLance-এর OmniRoute optimization ও fixing overlay। OmniRoute-এর pristine upstream source অপরিবর্তিত রেখে custom পরিবর্তনগুলো `nexa/` folder-এ রাখা হয়েছে।
 
+## Service priority ও database maintenance (২০২৬-১২-০৬)
+
+Claude session-এ বারবার `Server error`-এর একটি মূল কারণ ছিল launchd-এর default: `ProcessType`
+ছাড়া job priority 20-তে চলে (app চলে 31-এ), তাই CPU চাপে single-threaded router একটি core-এর প্রায়
+দশ ভাগের এক ভাগ পেত। এখন overlay-এর প্রতিটি plist template `ProcessType = Interactive` লেখে, এবং
+template থেকে key হারালে regression test ব্যর্থ হয়। একই 84-thread চাপে 15 সেকেন্ডে কাজ 63 থেকে 1,484,
+health p50 336 ms থেকে 3 ms। Database trim ও compaction tool `storage.sqlite`-কে 4,184 MiB থেকে
+1,952 MiB করেছে। এই commit-এ live deploy বা নতুন build নেই; পরিবর্তনগুলো সেই রাতে হাতে প্রয়োগ ও মাপা হয়েছে।
+[বিস্তারিত ও পরিমাপ](nexa/docs/SERVICE-PRIORITY-AND-DB-MAINTENANCE-2026-12-06.md) এবং
+[ব্যবহার](nexa/deploy/README.md#service-priority-and-database-maintenance)।
+
 ## v3.8.54 compatibility inspection — ২০২৬-১১-১৮
 
 নতুন stable release `v3.8.54`-এ 36টি source overlap মেলানো হয়েছে; dependency lock

@@ -1,0 +1,43 @@
+{
+  "time": "2026-12-06T17:52:50+00:00",
+  "liveOverlay": "9618d39c05040adb315ad28583cd5502eb531fd8",
+  "previousLiveOverlay": "ece31834de7d2167d9687c627ba790f314c846a6",
+  "updaterSource": "09703363ed5f2cfb8e8cd657eb8590634184de8e",
+  "version": "3.8.54",
+  "buildId": "s5xtrPV0Qz1OlDgyxialQ",
+  "archiveSHA256": "f0affaab5875d9b05e3e7132a456a67a45911be92fca8a27ba00f8da904e1824",
+  "build": {
+    "peakMiB": 7320,
+    "limitMiB": 8704,
+    "seconds": 259,
+    "staticPages": 674,
+    "pluginBuildRepeated": false
+  },
+  "isolatedSmoke": true,
+  "isolatedSmokeModel": "cc/claude-opus-5-5",
+  "bridgePackageGate": {
+    "ok": true,
+    "sourceAndDistMatch": true,
+    "sharedLifecycle": true,
+    "lifecycleLayout": "compiled-javascript",
+    "serverSha256": "dcf6174141e7cbfdf21d8e04765750cbf365e64a4ef4fe57c20940f2f0ea2354"
+  },
+  "promotion": {
+    "stoppedAt": "23:51:22",
+    "promotedAt": "23:51:30",
+    "rollbackNeeded": false
+  },
+  "gatewayHTTP": 200,
+  "bridgeListening8443": true,
+  "claudeCodeMappings": 15,
+  "servicePriority": {
+    "com.nexalance.omniroute": 31,
+    "com.nexalance.omniroute-native-ingress": 31,
+    "com.nexalance.omni-local": 31
+  },
+  "notRun": [
+    "application TypeScript unit suites",
+    "full typecheck and ratchet",
+    "desktop shell build"
+  ]
+}

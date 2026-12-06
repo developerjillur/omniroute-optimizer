@@ -9,7 +9,10 @@ Claude session-এ বারবার `Server error`-এর একটি মূ�
 দশ ভাগের এক ভাগ পেত। এখন overlay-এর প্রতিটি plist template `ProcessType = Interactive` লেখে, এবং
 template থেকে key হারালে regression test ব্যর্থ হয়। একই 84-thread চাপে 15 সেকেন্ডে কাজ 63 থেকে 1,484,
 health p50 336 ms থেকে 3 ms। Database trim ও compaction tool `storage.sqlite`-কে 4,184 MiB থেকে
-1,952 MiB করেছে। এই commit-এ live deploy বা নতুন build নেই; পরিবর্তনগুলো সেই রাতে হাতে প্রয়োগ ও মাপা হয়েছে।
+1,952 MiB করেছে। একই রাতে (23:51) overlay `9618d39c` নতুন build হিসেবে live হয়েছে: build peak 7,320 MiB, isolated smoke
+(আসল `cc/claude-opus-5-5` request সহ) ও Bridge package gate PASS, service প্রায় 8 সেকেন্ড বন্ধ ছিল, rollback লাগেনি,
+15টি native mapping অক্ষত। App-এর TypeScript unit suite ও full typecheck এই release-এ চালানো হয়নি।
+[Release receipt](reports/live-release-9618d39c-2026-12-06.json)।
 [বিস্তারিত ও পরিমাপ](nexa/docs/SERVICE-PRIORITY-AND-DB-MAINTENANCE-2026-12-06.md) এবং
 [ব্যবহার](nexa/deploy/README.md#service-priority-and-database-maintenance)।
 

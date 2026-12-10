@@ -2,7 +2,7 @@ diff --git a/tests/unit/cache-write-diagnostics.test.ts b/tests/unit/cache-write
 index 173b3eda2073e4bddc4e1b7be1280b961c86d43b..77145adee308fffaa4566a1d3f0117c4fcc85b08 100644
 --- a/tests/unit/cache-write-diagnostics.test.ts
 +++ b/tests/unit/cache-write-diagnostics.test.ts
-@@ -122,7 +122,7 @@
+@@ -122,7 +122,7 @@ test("unknown provider fields survive rebuilding without double counting aliases
    );
  });
  
@@ -11,7 +11,7 @@ index 173b3eda2073e4bddc4e1b7be1280b961c86d43b..77145adee308fffaa4566a1d3f0117c4
    const pricing = { input: 1, output: 2, cache_creation: 1.25 };
    const options = { provider: "anthropic", model: "claude-synthetic" };
    const usage = {
-@@ -135,11 +135,8 @@
+@@ -135,11 +135,8 @@ test("diagnostic pricing distinguishes tiers while legacy quota cost is unchange
    assert.equal(diagnostic.pricedTokens, 100);
    assert.ok(Math.abs(diagnostic.knownTierCostUsd! - 0.0001775) < 1e-12);
    const { cache_creation: _tiers, ...legacy } = usage;

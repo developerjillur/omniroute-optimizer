@@ -1,16 +1,16 @@
 diff --git a/src/lib/usage/usageStats.ts b/src/lib/usage/usageStats.ts
-index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2bf8ad7f6 100644
+index 170b2627d19d43aec0760f7780c49a56c3627572..0966e777d665316b94a7f46b68e8e7b98e881b70 100644
 --- a/src/lib/usage/usageStats.ts
 +++ b/src/lib/usage/usageStats.ts
-@@ -9,6 +9,7 @@
+@@ -9,6 +9,7 @@ import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../db/usageEvidenceAggre
   */
  
  import { getDbInstance } from "../db/core";
 +import { cacheTtlTokenSql } from "../db/usageAnalytics/cacheTtl";
  import { getApiKeys } from "../db/apiKeys";
+ import { getRecentUsageRows } from "../db/usageRecentStats";
  import { getPendingRequests } from "./usageHistory";
- import { getAccountDisplayName } from "@/lib/display/names";
-@@ -16,6 +17,7 @@
+@@ -17,6 +18,7 @@ import { calculateCost } from "./costCalculator";
  import { isFlatRateProvider } from "./flatRateProviders";
  import { getRawDataCutoffDate, isAggregationEnabled } from "./aggregateHistory";
  import { toNumber } from "@/shared/utils/numeric";
@@ -18,7 +18,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
  
  type JsonRecord = Record<string, unknown>;
  type UsageBucket = {
-@@ -107,8 +109,13 @@
+@@ -108,9 +110,14 @@ const RAW_COST_COLUMNS = `
          CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_output, 0) ELSE 0 END as cost_tokens_output,
          CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_cache_read, 0) ELSE 0 END as cost_tokens_cache_read,
          CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_cache_creation, 0) ELSE 0 END as cost_tokens_cache_creation,
@@ -26,13 +26,14 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
 +        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN ${cacheTtlTokenSql().hour} ELSE 0 END as cost_tokens_cache_creation_1h,
          CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_reasoning, 0) ELSE 0 END as cost_tokens_reasoning,
          COALESCE(provider_cost_usd, calculated_cost_usd, 0.0) as stored_cost`;
-+
+ 
 +const pricingContextBucket = `CASE WHEN tokens_input > ${GPT_6_1_SOL_LONG_CONTEXT_THRESHOLD}
 +  AND (LOWER(model) LIKE '%gpt-6.1-sol%' OR LOWER(model) LIKE '%gpt-6.2-sol%' OR LOWER(model) LIKE '%gpt-6.2-astra%') THEN 1 ELSE 0 END`;
- 
++
  function buildUsageSourceSql(aggregationEnabled: boolean) {
    if (!aggregationEnabled) {
-@@ -126,6 +133,7 @@
+     return `
+@@ -127,6 +134,7 @@ function buildUsageSourceSql(aggregationEnabled: boolean) {
          COALESCE(tokens_cache_creation, 0) as tokens_cache_creation,
          COALESCE(tokens_reasoning, 0) as tokens_reasoning,
          ${RAW_COST_COLUMNS},
@@ -40,7 +41,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
          COALESCE(service_tier, 'standard') as service_tier,
          CASE WHEN tokens_cache_read IS NULL THEN 1 ELSE 0 END as cached_input_unknown_requests,
          ${ESTIMATED_USAGE_SQL} as estimated_requests,
-@@ -149,6 +157,7 @@
+@@ -150,6 +158,7 @@ function buildUsageSourceSql(aggregationEnabled: boolean) {
        COALESCE(tokens_cache_creation, 0) as tokens_cache_creation,
        COALESCE(tokens_reasoning, 0) as tokens_reasoning,
        ${RAW_COST_COLUMNS},
@@ -48,7 +49,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
        COALESCE(service_tier, 'standard') as service_tier,
        CASE WHEN tokens_cache_read IS NULL THEN 1 ELSE 0 END as cached_input_unknown_requests,
          ${ESTIMATED_USAGE_SQL} as estimated_requests,
-@@ -175,7 +184,10 @@
+@@ -176,7 +185,10 @@ function buildUsageSourceSql(aggregationEnabled: boolean) {
        0 as cost_tokens_output,
        0 as cost_tokens_cache_read,
        0 as cost_tokens_cache_creation,
@@ -59,7 +60,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
        COALESCE(total_cost, 0.0) as stored_cost,
        'standard' as service_tier,
        COALESCE(cached_input_unknown_requests, CASE WHEN total_cache_read_tokens IS NULL THEN COALESCE(total_requests, 0) ELSE 0 END) as cached_input_unknown_requests,
-@@ -201,6 +213,8 @@
+@@ -202,6 +214,8 @@ const AGGREGATE_FIELDS = `
    COALESCE(SUM(cost_tokens_output), 0) as cost_tokens_output,
    COALESCE(SUM(cost_tokens_cache_read), 0) as cost_tokens_cache_read,
    COALESCE(SUM(cost_tokens_cache_creation), 0) as cost_tokens_cache_creation,
@@ -68,7 +69,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
    COALESCE(SUM(cost_tokens_reasoning), 0) as cost_tokens_reasoning,
    COALESCE(SUM(stored_cost), 0.0) as stored_cost,
    MAX(timestamp) as last_used
-@@ -219,9 +233,11 @@
+@@ -220,9 +234,11 @@ async function calculateAggregateCost(row: JsonRecord): Promise<number> {
        output: toNumber(row.cost_tokens_output ?? row.tokens_output),
        cacheRead: toNumber(row.cost_tokens_cache_read ?? row.tokens_cache_read),
        cacheCreation: toNumber(row.cost_tokens_cache_creation ?? row.tokens_cache_creation),
@@ -81,7 +82,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
    );
    // daily_usage_summary stores API-equivalent value so the dedicated costs
    // view can preserve history. This legacy stats surface keeps billed-cost
-@@ -252,10 +268,11 @@
+@@ -253,10 +269,11 @@ function getApiKeyStatsKey(apiKeyId: string | null, apiKeyName: string | null):
  }
  
  /**
@@ -94,7 +95,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
   * Only reflects traffic that went THROUGH OmniRoute (not the provider's panel).
   */
  export function getMonthlyProviderTokensForConnection(
-@@ -271,10 +288,7 @@
+@@ -272,10 +289,7 @@ export function getMonthlyProviderTokensForConnection(
    const row = db
      .prepare(
        `SELECT COALESCE(SUM(tokens_input), 0)
@@ -106,7 +107,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
         FROM usage_history
         WHERE provider = ? AND connection_id = ? AND timestamp >= ?`
      )
-@@ -302,25 +316,30 @@
+@@ -303,25 +317,30 @@ export async function getConnectionSpendUsdSinceAdded(
    const db = getDbInstance();
    const rows = db
      .prepare(
@@ -139,7 +140,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
      reasoning?: number;
      requests?: number;
    }>;
-@@ -335,6 +354,8 @@
+@@ -336,6 +355,8 @@ export async function getConnectionSpendUsdSinceAdded(
        output: Number(row.output ?? 0),
        cacheRead: Number(row.cacheRead ?? 0),
        cacheCreation: Number(row.cacheCreation ?? 0),
@@ -148,7 +149,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
        reasoning: Number(row.reasoning ?? 0),
      };
      costUsd += Number(row.storedCost ?? 0);
-@@ -342,6 +363,7 @@
+@@ -343,6 +364,7 @@ export async function getConnectionSpendUsdSinceAdded(
        provider,
        model,
        flatRateAsZero: true,
@@ -156,7 +157,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
      });
    }
  
-@@ -459,9 +481,9 @@
+@@ -460,9 +482,9 @@ export async function getUsageStats() {
      .prepare(
        `
          WITH usage_source AS (${sourceSql})
@@ -168,7 +169,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
        `
      )
      .all(...sourceParams) as unknown[];
-@@ -543,10 +565,10 @@
+@@ -544,10 +566,10 @@ export async function getUsageStats() {
      .prepare(
        `
          WITH usage_source AS (${sourceSql})
@@ -181,7 +182,7 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
        `
      )
      .all(...sourceParams) as unknown[];
-@@ -604,11 +626,11 @@
+@@ -605,11 +627,11 @@ export async function getUsageStats() {
      .prepare(
        `
          WITH usage_source AS (${sourceSql})
@@ -195,27 +196,3 @@ index c1c259fea4567935bc2ff2f40cda701eeb42935f..411e8ee165e7bd529d8d9432991d56a2
        `
      )
      .all(...sourceParams) as unknown[];
-@@ -676,11 +698,14 @@
-           provider,
-           model,
-           COALESCE(service_tier, 'standard') as service_tier,
-+          ${pricingContextBucket} as long_context,
-           COUNT(*) as request_count,
-           COALESCE(SUM(tokens_input), 0) as tokens_input,
-           COALESCE(SUM(tokens_output), 0) as tokens_output,
-           COALESCE(SUM(tokens_cache_read), 0) as tokens_cache_read,
-           COALESCE(SUM(tokens_cache_creation), 0) as tokens_cache_creation,
-+          COALESCE(SUM(CASE WHEN provider_cost_usd IS NULL THEN ${cacheTtlTokenSql().five} ELSE 0 END), 0) as cost_tokens_cache_creation_5m,
-+          COALESCE(SUM(CASE WHEN provider_cost_usd IS NULL THEN ${cacheTtlTokenSql().hour} ELSE 0 END), 0) as cost_tokens_cache_creation_1h,
-           COALESCE(SUM(tokens_reasoning), 0) as tokens_reasoning,
-           COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_input ELSE 0 END), 0) as cost_tokens_input,
-           COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_output ELSE 0 END), 0) as cost_tokens_output,
-@@ -690,7 +715,7 @@
-           COALESCE(SUM(COALESCE(provider_cost_usd, calculated_cost_usd)), 0.0) as stored_cost
-         FROM usage_history
-         WHERE timestamp >= ? AND timestamp <= ?
--        GROUP BY minute, provider, model, service_tier
-+        GROUP BY minute, provider, model, service_tier, long_context
-       `
-     )
-     .all(tenMinutesAgo.toISOString(), now.toISOString()) as unknown[];

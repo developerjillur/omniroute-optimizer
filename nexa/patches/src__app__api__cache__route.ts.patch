@@ -9,5 +9,5 @@ index 8cd9592d3870522a770a67ff3ef74e50e543ba15..54ea79aa37c70ce4cdebc83570644ed4
 -      getCachedSettings().catch(() => ({})),
 +      getCachedSettings().catch((): Record<string, unknown> => ({})),
      ]);
-
+ 
      const response = NextResponse.json({

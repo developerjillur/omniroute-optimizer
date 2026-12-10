@@ -4,7 +4,7 @@ index a26a4910f8243a6ba3bbb73f2329dfed6843ab11..0c6a1a9c77dcc5945cf005e90a6d32b1
 +++ b/scripts/i18n/run-doc-wave.sh
 @@ -37,11 +37,34 @@ cd "$WT" || { echo "worktree not found: $WT" >&2; exit 1; }
  WT="$PWD"; B=$(git rev-parse --abbrev-ref HEAD)
-
+ 
  # --- 1. Exclusão mútua: uma onda por worktree, e nenhum run-translation alheio nela -----------
 -LOCK="$OUT/locks/$(printf %s "$WT" | sha256sum | cut -c1-16).lock"
 -exec 9>"$LOCK"

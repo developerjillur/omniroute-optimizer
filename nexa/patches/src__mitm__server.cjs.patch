@@ -37,7 +37,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 +  lastDecode = result.then(() => undefined, () => undefined);
 +  return result;
 +}
-
+ 
  // Resolve data directory — mirrors src/lib/dataPaths.ts logic.
  // This file runs as a standalone CommonJS process and cannot import the ES module.
 @@ -87,6 +114,12 @@ function loadDynamicTargets() {
@@ -66,13 +66,13 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 +const claudeStreamFallback = require("./_internal/claudeStreamFallback.cjs");
 +const claudeProgress = require("./_internal/claudeProgress.cjs");
 +const claudeRecovery = require("./_internal/claudeRecovery.cjs");
-
+ 
  // Inspector capture (D4 fallback). The standalone proxy intercepts AgentBridge
  // traffic inline (no MitmHandlerBase / agentBridgeHook), so it posts captured
 @@ -230,14 +270,16 @@ const stats = {
    ingestFailures: 0,
  };
-
+ 
 -function writeStats() {
 -  try {
 -    stats.ingestFailures = ingestShim.getIngestFailureCount();
@@ -90,13 +90,13 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 -}
 +);
 +const writeStats = statsPublisher.schedule;
-
+ 
  // #6684: root-CA + per-host leaf certs, gated by MITM_CERT_MODE (set by
  // manager.ts from its own migration-gate decision, `cert/migration.ts`) so
 @@ -293,13 +335,12 @@ function safeLogPath(name) {
    return resolved;
  }
-
+ 
 -function saveRequestLog(url, bodyBuffer) {
 -  if (!ENABLE_FILE_LOG) return;
 +function saveRequestLog(url, body) {
@@ -130,13 +130,13 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 -  }
 +function extractModel(parsed, url) {
 +  if (parsed && typeof parsed.model === "string" && parsed.model) return parsed.model;
-
+ 
    // Try to extract from URL path (Gemini format: /v1beta/models/<model>:generateContent)
    if (url && typeof url === "string") {
 @@ -446,6 +479,7 @@ async function passthrough(req, res, bodyBuffer) {
    // in controlled local environments where the target uses a self-signed cert.
    const rejectUnauthorized = process.env.MITM_DISABLE_TLS_VERIFY !== "1";
-
+ 
 +  let upstreamResponse;
    const forwardReq = https.request(
      {
@@ -162,7 +162,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 +      }
      }
    );
-
+ 
    forwardReq.on("error", (err) => {
      console.error(`❌ Passthrough error: ${err.message}`);
 -    if (!res.headersSent) res.writeHead(502);
@@ -183,7 +183,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 +      upstreamResponse?.destroy();
 +    }
 +  });
-
+ 
    if (bodyBuffer.length > 0) forwardReq.write(bodyBuffer);
    forwardReq.end();
 @@ -475,26 +536,40 @@ async function passthrough(req, res, bodyBuffer) {
@@ -243,7 +243,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 @@ -508,7 +583,7 @@ function captureToInspector(o) {
    }
  }
-
+ 
 -async function intercept(req, res, bodyBuffer, override, sourceModel) {
 +async function intercept(req, res, bodyBuffer, override, sourceModel, parsedBody) {
    // C2 — Inject AgentBridge correlation headers per master plan §3.5.
@@ -262,7 +262,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 +  let watch;
 +  let streamingNative = false;
 +  let rememberInterruptedStream;
-
+ 
    try {
      // `override` is a normalized `{ model?, reasoningEffort? }` alias entry (never null —
 @@ -532,11 +612,14 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
@@ -277,7 +277,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 +      aliasConfigShim.applyAntigravityOverride(parsedBody, override),
 +      agentId
      );
-
+ 
 +    checkpoint = claudeRecovery.recoveryFor(agentId, req.url, body, req.headers["x-claude-code-agent-id"]);
 +
      // Gap B — the Antigravity IDE speaks cloudcode (the Gemini payload wrapped
@@ -374,11 +374,11 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 -      });
 +        { buffered: body.stream !== true, nativeThinking: bufferedNative }
 +      );
-
+ 
 +      watch?.headersReceived(response.ok);
        captureStatus = response.status;
        respHeaders = headersToObject(response.headers);
-
+ 
 +      const clientHeaders = {};
 +      const excludedResponseHeaders = new Set([
 +        "connection",
@@ -472,7 +472,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 -        Connection: "keep-alive",
 -        "X-Accel-Buffering": "no",
 -      });
-
+ 
        reader = response.body.getReader();
        const decoder = new TextDecoder();
 +      streamingNative = watched && /^text\/event-stream(?:\s*;|$)/i.test(clientHeaders["content-type"] || "");
@@ -483,7 +483,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 +            if (forwarded) rememberInterruptedStream?.(captureError, "agent_bridge_incomplete_response", 502);
 +          }, watch, translated)
 +        : null;
-
+ 
        while (true) {
          if (downstreamClosed) break;
 -        const { done, value } = await reader.read();
@@ -587,7 +587,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 @@ -679,32 +943,53 @@ async function startMitmServer() {
    const sslOptions =
      CERT_MODE === "root-ca" ? await loadRootCaSslOptions() : loadLegacySslOptions();
-
+ 
 -  const server = https.createServer(sslOptions, async (req, res) => {
 +  const handleRequest = async (req, res) => {
 +    if (req.method === "GET" && req.url === "/__omniroute_bridge_health") {
@@ -605,7 +605,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
      stats.totalRequests++;
      stats.lastRequestAt = new Date().toISOString();
      writeStats();
-
+ 
 -    const bodyBuffer = await collectBodyRaw(req);
 +    const rawBodyBuffer = await collectBodyRaw(req);
 +    const bodyBuffer = await decodeChatBody(req, rawBodyBuffer);
@@ -622,27 +622,27 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 +      }
 +    }
 +    const model = bodyBuffer.length > 0 ? extractModel(parsedBody, req.url) : null;
-
+ 
      vlog(
        1,
        `[MITM] ${req.method} ${host}${req.url} | body: ${bodyBuffer.length}B | model: ${model || "N/A"}`
      );
-
+ 
 -    if (bodyBuffer.length > 0) saveRequestLog(req.url, bodyBuffer);
 +    if (bodyBuffer.length > 0) saveRequestLog(req.url, parsedBody);
-
+ 
      if (req.headers["x-omniroute-source"] === "omniroute") {
        vlog(1, `[MITM] → PASSTHROUGH (OmniRoute source loop)`);
 -      return passthrough(req, res, bodyBuffer);
 +      return passthrough(req, res, rawBodyBuffer);
      }
-
+ 
      if (!TARGET_HOSTS.has(host)) {
        vlog(1, `[MITM] → PASSTHROUGH (host ${host} not in target list)`);
 -      return passthrough(req, res, bodyBuffer);
 +      return passthrough(req, res, rawBodyBuffer);
      }
-
+ 
      const agentId = TARGET_HOST_AGENT.get(host) || "antigravity";
 @@ -723,33 +1008,65 @@ async function startMitmServer() {
      // chat-matched requests it gets updated to the actual status code by the
@@ -668,7 +668,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
        proxyLatencyMs: 0,
        upstreamLatencyMs: 0,
      });
-
+ 
 -    const isChatRequest = routeConfig.chatUrlPatterns.some((p) => req.url.includes(p));
 -
 +    // Passthrough also needs a terminal event. Only observe responses whose
@@ -692,7 +692,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 -      return passthrough(req, res, bodyBuffer);
 +      return passthrough(req, res, rawBodyBuffer);
      }
-
+ 
 -    const mappedOverride = getMappedOverride(model, agentId);
 -
      if (!mappedOverride) {
@@ -720,7 +720,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 -      return passthrough(req, res, bodyBuffer);
 +      return passthrough(req, res, rawBodyBuffer);
      }
-
+ 
      stats.interceptedRequests++;
 @@ -763,7 +1080,29 @@ async function startMitmServer() {
            ? ` (reasoningEffort=${mappedOverride.reasoningEffort})`
@@ -751,17 +751,17 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 +      );
 +    });
    });
-
+ 
    // =========================================================================
 @@ -900,40 +1239,56 @@ async function startMitmServer() {
-
+ 
    // Bound full-request / header / keep-alive lifetimes so a slow or hung client
    // cannot pin a connection indefinitely (Gap 10).
 +  server.setTimeout(MITM_IDLE_TIMEOUT_MS); // decrypted socket timeout, adjustable per active request
    server.requestTimeout = MITM_IDLE_TIMEOUT_MS * 5; // hard cap on a full request
    server.headersTimeout = MITM_IDLE_TIMEOUT_MS; // time allowed to send headers
    server.keepAliveTimeout = MITM_IDLE_TIMEOUT_MS; // idle keep-alive window
-
+ 
 +  // A late EPIPE/ECONNRESET belongs to one client, not the whole bridge.
 +  // HTTP backpressure listeners are temporary; raw and decrypted TLS sockets
 +  // need their own lifetime error handler, including CONNECT re-emission.
@@ -784,7 +784,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
        vlog(1, `[MITM] refused non-loopback peer ${socket.remoteAddress || "unknown"}`);
      }
    });
-
+ 
 -  // Dual-stack on purpose: the DNS spoof maps hosts to ::1 too, so binding to
 -  // 127.0.0.1 alone would break clients that resolve to ::1. The peer guard above
 -  // is what keeps LAN peers out.
@@ -798,7 +798,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 +    void statsPublisher.flush();
 +    console.log(`🚀 MITM ready on :${LOCAL_PORT} → ${ROUTER_URL} (loopback peers only)`);
    });
-
+ 
 +  const sockets = new Set();
    server.on("connection", (socket) => {
      // Guard against double-counting: a CONNECT "target" tunnel re-emits an
@@ -820,7 +820,7 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 @@ -950,12 +1305,28 @@ async function startMitmServer() {
      process.exit(1);
    });
-
+ 
 -  process.on("SIGTERM", () => {
 -    server.close(() => process.exit(0));
 -  });
@@ -850,5 +850,5 @@ index e27ce3b54ccfb978e404eda516dbd1bd813e0333..ee898b5641f66832b5ffc8be85b2d0ad
 +  process.once("SIGTERM", shutdown);
 +  process.once("SIGINT", shutdown);
  }
-
+ 
  startMitmServer().catch((err) => {

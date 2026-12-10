@@ -1,8 +1,8 @@
 diff --git a/src/i18n/messages/en.json b/src/i18n/messages/en.json
-index b1fd99eda72fc748d1a842e491577b64cea46615..dbb34566517d073a198279b2fe8ecc792024bd90 100644
+index 66aae8868c0c010d50782433dcdb15285c790dd1..02b7036ed3a36e8462d80a7c389eff12bdd122bf 100644
 --- a/src/i18n/messages/en.json
 +++ b/src/i18n/messages/en.json
-@@ -3155,13 +3155,13 @@
+@@ -3305,13 +3305,13 @@
      "ccOnboardingKeyPlaceholder": "'<your OmniRoute API key>'",
      "ccOnboardingWindowNote": "Claude Code assumes a 200K context window for any model id it does not recognize. For a model with a different real window, add CLAUDE_CODE_AUTO_COMPACT_WINDOW just under it so auto-compaction does not fire too early.",
      "failedSave": "Failed to save",
@@ -20,7 +20,7 @@ index b1fd99eda72fc748d1a842e491577b64cea46615..dbb34566517d073a198279b2fe8ecc79
      "noActiveProviders": "No active providers",
      "noActiveProvidersDesc": "Please add and connect providers first to configure CLI tools.",
      "mapModels": "Map Models",
-@@ -3597,6 +3597,10 @@
+@@ -3747,6 +3747,10 @@
      "hermesRoleMoaReferenceDesc": "Mixture-of-Agents reference model",
      "hermesRoleMoaAggregator": "MoA Aggregator",
      "hermesRoleMoaAggregatorDesc": "Mixture-of-Agents synthesis model",
@@ -31,7 +31,7 @@ index b1fd99eda72fc748d1a842e491577b64cea46615..dbb34566517d073a198279b2fe8ecc79
      "hermesSelectBeforePreview": "Select models for roles, or ensure the roles are loaded, before previewing.",
      "hermesPreviewFailed": "Failed to generate preview",
      "hermesSavedTo": "Saved to {path}",
-@@ -3668,7 +3672,10 @@
+@@ -3828,7 +3832,10 @@
      "useDefaultKey": "Use the OmniRoute default key",
      "mainModelAria": "Main model",
      "manualConfigTitle": "Grok Build manual config",

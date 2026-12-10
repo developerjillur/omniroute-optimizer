@@ -1,55 +1,167 @@
 {
-  "upstreamBase": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
-  "version": "3.8.54",
+  "upstreamBase": "07315b10ac3293c54187b125a8041b097937bd19",
+  "version": "3.8.55",
   "patches": [
+    {
+      "patch": "@omniroute__opencode-plugin__package-lock.json.patch",
+      "target": "@omniroute/opencode-plugin/package-lock.json",
+      "patchSha256": "cdcdd12ad2978077c843146574b78bdef2c8e86bdebd8ae16683a1246572c0e7",
+      "upstreamBlob": "90b49e1e0819eef415474011846840634c006ac9",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "@omniroute__opencode-plugin__package.json.patch",
+      "target": "@omniroute/opencode-plugin/package.json",
+      "patchSha256": "31d1983780cfa905794092a406e2ce8664edbe50b1424dc31fa735c821334973",
+      "upstreamBlob": "6a074722b23adf45efb5ac6317b871170b429641",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "Dockerfile.patch",
+      "target": "Dockerfile",
+      "patchSha256": "32cba5a1fa8175717494179a0d3705bea7e4091dc8d2a662d2392334a6fa73e9",
+      "upstreamBlob": "f4e52d89f788987e430ba2e2b7541d043eacd3bb",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
     {
       "patch": "bin__cli__utils__pid.mjs.patch",
       "target": "bin/cli/utils/pid.mjs",
       "patchSha256": "b52cfb2a35454e25817744450f1ac5d87779df524476d1fb89623bdc0e762472",
-      "upstreamBlob": "8c4eed38af368ba6f405d7540ad63e5de073c397",
-      "reason": "Behavior incorporated upstream or relocated to the new owning helper; covered by retained regressions. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
-    },
-    {
-      "patch": "open-sse__handlers__responseTranslator.ts.patch",
-      "target": "open-sse/handlers/responseTranslator.ts",
-      "patchSha256": "da08bb879b2f2e27493e0e4ce800818707d6fa710d52da3d7616db99d49a8f50",
-      "upstreamBlob": "65c69f38fb394ace988ba6330edfe7cc9c5f4964",
-      "reason": "Buffered refusal/length mapping is supplied by normalizeOpenAICompatibleFinishReasonString in the released response translator; retained regressions remain required. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
-    },
-    {
-      "patch": "src__lib__usage__usageHistory.ts.patch",
-      "target": "src/lib/usage/usageHistory.ts",
-      "patchSha256": "5f0f174ead14b2810435b1486bbc42a4522645fad85dfa8638dba9c71eb44dbd",
-      "upstreamBlob": "b29ab4318944cd75b336a65fbfcd575fc6830d8e",
-      "reason": "The legacy module delegates row projection and actual writes to usageHistory/helpers and usageWriteRetry, which retain the native TTL corrections; retained regressions remain required. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
-    },
-    {
-      "patch": "tests__unit__cli-serve-port-in-use-preflight.test.mjs.patch",
-      "target": "tests/unit/cli-serve-port-in-use-preflight.test.mjs",
-      "patchSha256": "a1427e692a5dac8ac34a7d175a64c7383a2b9ca3b08815ef91781e9da29149a5",
-      "upstreamBlob": "72d4db2238ffb0a0e559a3b584f6cd447b05dcb1",
-      "reason": "Behavior incorporated upstream or relocated to the new owning helper; covered by retained regressions. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
-    },
-    {
-      "patch": "tests__unit__proxyfetch-direct-response-start-timeout-10214.test.ts.patch",
-      "target": "tests/unit/proxyfetch-direct-response-start-timeout-10214.test.ts",
-      "patchSha256": "71de0edf4cc3a2317585d1fc7e9a809c7a8d26deb15fd77a02dc49f6fa1c367d",
-      "upstreamBlob": "43156ff88070476f299e2b59181e05c7facdee4f",
-      "reason": "Behavior incorporated upstream or relocated to the new owning helper; covered by retained regressions. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
-    },
-    {
-      "patch": "tests__unit__usage-history-provider-alias-13459.test.ts.patch",
-      "target": "tests/unit/usage-history-provider-alias-13459.test.ts",
-      "patchSha256": "ec1f934bd6c7f19c7a7d121d170aed37c7b01439dafd45e22738ec8d5e7fbb13",
-      "upstreamBlob": "e3e3e2a726fba680a5b0129275d4e7650fa3cdcb",
+      "upstreamBlob": "ea2edcc36dc607f2bc21123444347ed20a94b73e",
       "reason": "Behavior incorporated upstream or relocated to the new owning helper; covered by retained regressions. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
     },
     {
       "patch": "config__quality__eslint-suppressions.json.patch",
       "target": "config/quality/eslint-suppressions.json",
       "patchSha256": "dfd702faf71918ef724f982d26ce5aec5f23706d91d90ccf37b322e0142be85f",
-      "upstreamBlob": "eb94ba0889be133dc3a3f198013e9476d4cd4c11",
+      "upstreamBlob": "9bdbc91cab1c587aa9cca0ae39b02ebd57e8d553",
       "reason": "The exact released source incorporates this correction or advances the client identity to 0.165.0; the preserved patch is superseded on this base only. All source regressions remain required. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
+    },
+    {
+      "patch": "open-sse__config__providers__registry__anthropic__index.ts.patch",
+      "target": "open-sse/config/providers/registry/anthropic/index.ts",
+      "patchSha256": "647ef8cba9a787cd9bfedc1b500c5dcfd036acf2fb47ff94bd145460e4deaaf6",
+      "upstreamBlob": "847ee99a8eacba433c458d87e8c81eaaa370751a",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "open-sse__config__providers__registry__vertex__index.ts.patch",
+      "target": "open-sse/config/providers/registry/vertex/index.ts",
+      "patchSha256": "f93dc6680351a25763ab63eb7a18011821d378fab9efbddd7d62a77189c0290e",
+      "upstreamBlob": "f5c781ffadb6406283c9abf4c49c8a27baa7bbc4",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "open-sse__config__providers__registry__vertex__partner__index.ts.patch",
+      "target": "open-sse/config/providers/registry/vertex/partner/index.ts",
+      "patchSha256": "859ad40ad55a2c1b3f32f3c7ba319968499728f38ab25af80d0f7c85a2708e64",
+      "upstreamBlob": "bfc3f50a83c0d46417501b17de42f87ea33bb2b7",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "open-sse__executors__cursor__h2ProxyConnect.ts.patch",
+      "target": "open-sse/executors/cursor/h2ProxyConnect.ts",
+      "patchSha256": "95793f38fe269262e1b0f37820bc1de61de74974ccf52cc8c521209d7bf7fd13",
+      "upstreamBlob": "4c7e3944d07980718d9107c61319f4ffc15e97ba",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "open-sse__executors__zed-hosted.ts.patch",
+      "target": "open-sse/executors/zed-hosted.ts",
+      "patchSha256": "f7a250ebc05d418e3eae276a097376b67e8400dd4320c70b9e4220e8590f5f57",
+      "upstreamBlob": "4edaf99d3ba2c3c87a17947e6e9465ef20f2bf68",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "open-sse__handlers__responseTranslator.ts.patch",
+      "target": "open-sse/handlers/responseTranslator.ts",
+      "patchSha256": "da08bb879b2f2e27493e0e4ce800818707d6fa710d52da3d7616db99d49a8f50",
+      "upstreamBlob": "74c95d28d0186520f481e892182b104129e3bac5",
+      "reason": "Buffered refusal/length mapping is supplied by normalizeOpenAICompatibleFinishReasonString in the released response translator; retained regressions remain required. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
+    },
+    {
+      "patch": "open-sse__services__autoCombo__virtualFactory.ts.patch",
+      "target": "open-sse/services/autoCombo/virtualFactory.ts",
+      "patchSha256": "b58de9877a50e9794b346d4303fd18f38e99d920162354274b1cd59c4a12407a",
+      "upstreamBlob": "1e5b533b5c8482c2b8070a204fdd9b9f0823540e",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "open-sse__services__compression__types.ts.patch",
+      "target": "open-sse/services/compression/types.ts",
+      "patchSha256": "63841f7d063b9ed54cdcb0daa6d0dc62ca8b01aca2afd31ac1fe04780b860190",
+      "upstreamBlob": "5e546ae3019c103387ebf535ef6cc880d2a3bae9",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "open-sse__services__providerCostData.ts.patch",
+      "target": "open-sse/services/providerCostData.ts",
+      "patchSha256": "8c5705f6b1a74703c74a498b54fbfa3a94ebf5cef34ab9a83a2f1c9bd8111bd1",
+      "upstreamBlob": "ba52d801f05a33b09dce6f29fc5ab85c1f037215",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "open-sse__utils__proxyFetch.ts.patch",
+      "target": "open-sse/utils/proxyFetch.ts",
+      "patchSha256": "f30520a96d3b3d15ef060b385550df9c38d8bb89e0139a940190959158977843",
+      "upstreamBlob": "757b75e120bbc522a4bb9551005f57da0c0ad9d6",
+      "reason": "Transport dispatch was extracted upstream. Strict non-idempotent replay behavior is retained in proxyFetchTransportSupport.ts and must pass direct/relay/proxy regressions."
+    },
+    {
+      "patch": "src__app__(dashboard)__dashboard__cli-code__components__CodexToolCard.tsx.patch",
+      "target": "src/app/(dashboard)/dashboard/cli-code/components/CodexToolCard.tsx",
+      "patchSha256": "b5cd1563a7378dbbfac7463cb35d5a92b50c8e482029b351d1f7b30beb42b6e3",
+      "upstreamBlob": "404a24a5f9d81e1665eb3dd57d607a1b821cf514",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "src__app__(dashboard)__dashboard__providers__[id]__components__ConnectionsListPanel.tsx.patch",
+      "target": "src/app/(dashboard)/dashboard/providers/[id]/components/ConnectionsListPanel.tsx",
+      "patchSha256": "6870bfc5d4a50c5194cc2ab313344df8fc328398d8eb32f792e41a74cb33cc09",
+      "upstreamBlob": "72a51c8f0baeae18e175fadf3c96f102ef309abb",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "src__app__api__oauth__codex__import-token__route.ts.patch",
+      "target": "src/app/api/oauth/codex/import-token/route.ts",
+      "patchSha256": "1db1905fa43eaed0d0e86ae841de3e402955602e9d15d028d03c731725812761",
+      "upstreamBlob": "16393d6819c261be6510a98dee4a0ade99f0baac",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "src__app__api__oauth__codex__import__route.ts.patch",
+      "target": "src/app/api/oauth/codex/import/route.ts",
+      "patchSha256": "e6c23213cd521fc60bc0dc9e50de53655fee6f85360009e95baa722da70a8a7f",
+      "upstreamBlob": "7bae19cf622daa114bd26db7192409a13442c3de",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "src__app__api__settings__proxy__cloudflare-deploy__route.ts.patch",
+      "target": "src/app/api/settings/proxy/cloudflare-deploy/route.ts",
+      "patchSha256": "1dfdc2ec7fd0a2dc8ace00bcab3ca0a216579dbf01567b7a3e2c74077b5ae917",
+      "upstreamBlob": "e4eef2081adb54c6eda9fc5c2e30a58ed0793e87",
+      "reason": "The multipart upload builder returns Buffer<ArrayBuffer>. Fetch accepts that body directly and preserves the multipart representation verified by the upload tests."
+    },
+    {
+      "patch": "src__app__api__usage__analytics__route.ts.patch",
+      "target": "src/app/api/usage/analytics/route.ts",
+      "patchSha256": "38d1a8e106850c664667e97b11bbed72c209c63023cc266172a8c3db63d879d3",
+      "upstreamBlob": "d98a4b8905654efec8d6547e796cabc26987a834",
+      "reason": "Pricing helpers were extracted upstream. The retained service-tier, TTL and long-context behavior is patched in analyticsPricing.ts; route wrapper is unchanged and preserved."
+    },
+    {
+      "patch": "src__app__docs__[...slug]__page.tsx.patch",
+      "target": "src/app/docs/[...slug]/page.tsx",
+      "patchSha256": "59c0a51d907f520cdab5b607ebaeea1529c3f4ed7088333851dd44487d80911e",
+      "upstreamBlob": "28a5115f166abab1bcb7577e66f9bbaa9fc14ee2",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "src__lib__usage__usageHistory.ts.patch",
+      "target": "src/lib/usage/usageHistory.ts",
+      "patchSha256": "5f0f174ead14b2810435b1486bbc42a4522645fad85dfa8638dba9c71eb44dbd",
+      "upstreamBlob": "224e9fc2004d8ccb09e47b24f4c3de9ca74ba579",
+      "reason": "The legacy module delegates row projection and actual writes to usageHistory/helpers and usageWriteRetry, which retain the native TTL corrections; retained regressions remain required. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
     },
     {
       "patch": "src__shared__constants__codexClient.ts.patch",
@@ -59,25 +171,11 @@
       "reason": "The exact released source incorporates this correction or advances the client identity to 0.165.0; the preserved patch is superseded on this base only. All source regressions remain required. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
     },
     {
-      "patch": "tests__unit__executor-codex.test.ts.patch",
-      "target": "tests/unit/executor-codex.test.ts",
-      "patchSha256": "ebedebf9196fa92153663fad3c2ce731e93e9a3c77a2e7fc12af595fb8b00f00",
-      "upstreamBlob": "06934819c32c1d6b1515b2a0d0ff435f7bbbc7a2",
-      "reason": "The exact released source incorporates this correction or advances the client identity to 0.165.0; the preserved patch is superseded on this base only. All source regressions remain required. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
-    },
-    {
-      "patch": "open-sse__utils__proxyFetch.ts.patch",
-      "target": "open-sse/utils/proxyFetch.ts",
-      "patchSha256": "f30520a96d3b3d15ef060b385550df9c38d8bb89e0139a940190959158977843",
-      "upstreamBlob": "408bc18c366d1370e607feff383213828aa21d1d",
-      "reason": "Transport dispatch was extracted upstream. Strict non-idempotent replay behavior is retained in proxyFetchTransportSupport.ts and must pass direct/relay/proxy regressions."
-    },
-    {
-      "patch": "src__app__api__usage__analytics__route.ts.patch",
-      "target": "src/app/api/usage/analytics/route.ts",
-      "patchSha256": "38d1a8e106850c664667e97b11bbed72c209c63023cc266172a8c3db63d879d3",
-      "upstreamBlob": "584b4da13be9dc08acae7c717625998c4033cb2a",
-      "reason": "Pricing helpers were extracted upstream. The retained service-tier, TTL and long-context behavior is patched in analyticsPricing.ts; route wrapper is unchanged and preserved."
+      "patch": "src__shared__constants__featureFlagDefinitions.ts.patch",
+      "target": "src/shared/constants/featureFlagDefinitions.ts",
+      "patchSha256": "94b1ba536537cbd0989208d3ecf4754af39ca9cc71e16e08810527652f1c92c6",
+      "upstreamBlob": "e95d82d2a09846edabb6cbb55163e67a678020cd",
+      "reason": "v3.8.55 moved every flag into its own file; the overlay's label and description for OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES are now the patch of src/shared/constants/featureFlags/OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES.ts."
     },
     {
       "patch": "src__shared__network__safeOutboundFetch.ts.patch",
@@ -87,11 +185,46 @@
       "reason": "v3.8.54 owns bounded DNS validation of every answer and optional connect-time pinning in resolveCheckedHost. The previous Nexa precheck became redundant and duplicated assertResolvedAddressAllowed. Retained DNS-guard and security regressions remain required."
     },
     {
-      "patch": "src__app__api__settings__proxy__cloudflare-deploy__route.ts.patch",
-      "target": "src/app/api/settings/proxy/cloudflare-deploy/route.ts",
-      "patchSha256": "1dfdc2ec7fd0a2dc8ace00bcab3ca0a216579dbf01567b7a3e2c74077b5ae917",
-      "upstreamBlob": "e4eef2081adb54c6eda9fc5c2e30a58ed0793e87",
-      "reason": "The multipart upload builder returns Buffer<ArrayBuffer>. Fetch accepts that body directly and preserves the multipart representation verified by the upload tests."
+      "patch": "tests__unit__api__v1__relay-completions-errors.test.ts.patch",
+      "target": "tests/unit/api/v1/relay-completions-errors.test.ts",
+      "patchSha256": "537a7676dcfa0bc75d1abb75096368de3da8345be79cd3e38c9828d358c2c703",
+      "upstreamBlob": "cadc923f1f227726d94cb6fb6ca922e5daec5cf8",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "tests__unit__cli-serve-port-in-use-preflight.test.mjs.patch",
+      "target": "tests/unit/cli-serve-port-in-use-preflight.test.mjs",
+      "patchSha256": "a1427e692a5dac8ac34a7d175a64c7383a2b9ca3b08815ef91781e9da29149a5",
+      "upstreamBlob": "37b3a82e5777dbcb722b479d90261aaec9902829",
+      "reason": "Behavior incorporated upstream or relocated to the new owning helper; covered by retained regressions. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
+    },
+    {
+      "patch": "tests__unit__executor-codex.test.ts.patch",
+      "target": "tests/unit/executor-codex.test.ts",
+      "patchSha256": "ebedebf9196fa92153663fad3c2ce731e93e9a3c77a2e7fc12af595fb8b00f00",
+      "upstreamBlob": "07d29f996329c8e92c9e87303d73893571a7d7e4",
+      "reason": "The exact released source incorporates this correction or advances the client identity to 0.165.0; the preserved patch is superseded on this base only. All source regressions remain required. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
+    },
+    {
+      "patch": "tests__unit__proxyfetch-direct-response-start-timeout-10214.test.ts.patch",
+      "target": "tests/unit/proxyfetch-direct-response-start-timeout-10214.test.ts",
+      "patchSha256": "71de0edf4cc3a2317585d1fc7e9a809c7a8d26deb15fd77a02dc49f6fa1c367d",
+      "upstreamBlob": "43156ff88070476f299e2b59181e05c7facdee4f",
+      "reason": "Behavior incorporated upstream or relocated to the new owning helper; covered by retained regressions. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
+    },
+    {
+      "patch": "tests__unit__reasoning-routing.test.ts.patch",
+      "target": "tests/unit/reasoning-routing.test.ts",
+      "patchSha256": "96359e7d3c90186e72a20f71bc0273fd9401434ba88476ecb3354c24f01306aa",
+      "upstreamBlob": "d1c2f4d83373b33f30d412f250e4aa157c3e865f",
+      "reason": "Three-way merge onto v3.8.55 leaves this file equal to upstream: the change is in the released file. The v3.8.54 patch is preserved; its retained regressions remain required."
+    },
+    {
+      "patch": "tests__unit__usage-history-provider-alias-13459.test.ts.patch",
+      "target": "tests/unit/usage-history-provider-alias-13459.test.ts",
+      "patchSha256": "ec1f934bd6c7f19c7a7d121d170aed37c7b01439dafd45e22738ec8d5e7fbb13",
+      "upstreamBlob": "e3e3e2a726fba680a5b0129275d4e7650fa3cdcb",
+      "reason": "Behavior incorporated upstream or relocated to the new owning helper; covered by retained regressions. Reviewed again for v3.8.54; the owning implementation and retained regressions remain required."
     }
   ]
 }

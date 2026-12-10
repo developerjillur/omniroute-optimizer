@@ -1,11 +1,11 @@
-diff --git a/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/modelCompatPopover-escape-focus-18070.test.tsx b/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/modelCompatPopover-escape-focus-18070.test.tsx
-index a782af8ed27ac8130916185272de4a3978c9ccf8..9e5b7acb25b7d0c69adc43307156c0618d912af8 100644
---- a/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/modelCompatPopover-escape-focus-18070.test.tsx
-+++ b/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/modelCompatPopover-escape-focus-18070.test.tsx
+diff --git a/tests/unit/ui/modelCompatPopover-escape-focus-18070.test.tsx b/tests/unit/ui/modelCompatPopover-escape-focus-18070.test.tsx
+index 8f497cfd6b196db6584867da0e694e25aa4dbe3a..12470fc3b514f4f5c341399656eb4fe834149f5a 100644
+--- a/tests/unit/ui/modelCompatPopover-escape-focus-18070.test.tsx
++++ b/tests/unit/ui/modelCompatPopover-escape-focus-18070.test.tsx
 @@ -19,6 +19,13 @@ async function flushEffects() {
    });
  }
-
+ 
 +// Radix FocusScope dispatches unmount autofocus from a zero-delay timer.
 +async function flushCloseFocus() {
 +  await act(async () => {
@@ -19,7 +19,7 @@ index a782af8ed27ac8130916185272de4a3978c9ccf8..9e5b7acb25b7d0c69adc43307156c061
 @@ -65,8 +72,9 @@ describe("ModelCompatPopover — Escape and focus return (#18070)", () => {
      root = createRoot(container);
    });
-
+ 
 -  afterEach(() => {
 +  afterEach(async () => {
      act(() => root.unmount());
@@ -29,15 +29,15 @@ index a782af8ed27ac8130916185272de4a3978c9ccf8..9e5b7acb25b7d0c69adc43307156c061
    });
 @@ -87,7 +95,7 @@ describe("ModelCompatPopover — Escape and focus return (#18070)", () => {
      field.focus();
-
+ 
      await act(async () => pressEscape(field));
 -    await flushEffects();
 +    await flushCloseFocus();
-
+ 
      expect(panel()).toBeNull();
      expect(trigger().getAttribute("aria-expanded")).toBe("false");
 @@ -96,8 +104,10 @@ describe("ModelCompatPopover — Escape and focus return (#18070)", () => {
-
+ 
    it("Escape with focus on the trigger closes the panel", async () => {
      await renderAndOpen();
 +    trigger().focus();

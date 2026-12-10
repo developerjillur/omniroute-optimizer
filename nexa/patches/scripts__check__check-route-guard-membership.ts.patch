@@ -1,8 +1,8 @@
 diff --git a/scripts/check/check-route-guard-membership.ts b/scripts/check/check-route-guard-membership.ts
-index 81c70cfa73b49a0c0b7367ce3b1f4ca06a44d0bf..eed81588cf5aacf59a0197d7107ad2ca50d77e8f 100644
+index 12bf116f1dc91170083470070012607b185274bb..e5905f8be3ca756044cc225c07b38bfc3e955b62 100644
 --- a/scripts/check/check-route-guard-membership.ts
 +++ b/scripts/check/check-route-guard-membership.ts
-@@ -297,10 +297,6 @@ export const KNOWN_TRANSITIVE_SPAWN_SINKS: Record<string, string> = {
+@@ -300,10 +300,6 @@ export const KNOWN_TRANSITIVE_SPAWN_SINKS: Record<string, string> = {
    "src/lib/tailscaleTunnel.ts": `${G09_BASELINE} (child_process)`,
    "src/lib/versionManager/binaryManager.ts": `${G09_BASELINE} (child_process)`,
    "src/lib/vncSession/service.ts": `${G09_BASELINE} (child_process)`,

@@ -1,8 +1,8 @@
 diff --git a/tests/unit/provider-assets-generic-fallback.test.mjs b/tests/unit/provider-assets-generic-fallback.test.mjs
-index bb5f4c5b76d9cb7ea0504db655a36f214d56b36e..49c47c79a61d6ab19c2f0a53d40eee05ff503924 100644
+index 3cd90d186ed3e43323716b9f832400e1197b1e26..9deef4363bfff59bbafc141caf896257b9681714 100644
 --- a/tests/unit/provider-assets-generic-fallback.test.mjs
 +++ b/tests/unit/provider-assets-generic-fallback.test.mjs
-@@ -111,8 +111,11 @@ const retiredFilenamePattern = new RegExp(
+@@ -126,8 +126,11 @@ const retiredFilenamePattern = new RegExp(
  );
  
  const SKIPPED_DIRECTORY_NAMES = new Set([

@@ -1,21 +1,26 @@
 diff --git a/src/lib/db/proxies.ts b/src/lib/db/proxies.ts
-index cf54f7408f2eac646ef64727836254ed56996572..c9e1ebe3a81ccbfd93f285b3b36641d03a1bf3a9 100755
+index e4ee20e18ce1de1e7bd81aea730c586cf2bb3df2..e6df92ec9971ceb427626f68565ed99a064ad7e2 100755
 --- a/src/lib/db/proxies.ts
 +++ b/src/lib/db/proxies.ts
-@@ -183,4 +183,5 @@ function updateProxyRow(
+@@ -202,6 +202,7 @@ function updateProxyRow(
+   const merged = {
      ...existing,
      ...payload,
 +    type: payload.type ?? existing.type,
-     // Omitted credentials mean preserve; explicitly provided blanks clear stored auth.
-     username: incomingUsername === undefined ? existing.username : incomingUsername,
-@@ -342,4 +343,6 @@ export async function createProxy(payload: ProxyPayload) {
+     ...mergePreservedProxyFields(existing, payload),
+     updatedAt: now,
+   };
+@@ -356,6 +357,8 @@ export async function createProxy(payload: ProxyPayload) {
+   return getProxyById(id, { includeSecrets: false });
  }
-
+ 
 +type ProxyImportPayload = Omit<ProxyPayload, "type"> & { type?: string };
 +
  /**
   * Upsert a proxy by its identity tuple (host+port+username).
-@@ -365,12 +368,12 @@ export async function createProxy(payload: ProxyPayload) {
+  * If a proxy with the same host, port, and username already exists, update it.
+@@ -379,14 +382,14 @@ export async function createProxy(payload: ProxyPayload) {
+  * a caller that omits it would find manual rows (null === null) counted as owned.
   */
  export async function upsertProxy(
 -  payload: ProxyPayload
@@ -31,10 +36,13 @@ index cf54f7408f2eac646ef64727836254ed56996572..c9e1ebe3a81ccbfd93f285b3b36641d0
 +  payload: ProxyImportPayload,
    options: { claimOwnership?: boolean } = {}
  ): Promise<{ proxy: ProxyRegistryRecord | null; action: "created" | "updated" | "skipped" }> {
-@@ -412,5 +415,5 @@ export async function upsertProxy(
+   const db = getDbInstance();
+@@ -426,7 +429,7 @@ export async function upsertProxy(
+     return { proxy: updated, action: "updated" };
    }
-
+ 
 -  const created = await createProxy(payload);
 +  const created = await createProxy({ ...payload, type: payload.type ?? "http" });
    return { proxy: created, action: "created" };
  }
+ 

@@ -1,16 +1,16 @@
 diff --git a/tests/unit/pack-artifact-policy.test.ts b/tests/unit/pack-artifact-policy.test.ts
-index 7efa77a93e173442a194b5b3931da2af1a0f49d6..358588e25ff1d034616f3cdd24a26fc84a38adc5 100644
+index 0fdeef054c0a6bd474c66aa4ef49c887ecdfb5ae..717cb98551fb339a46568b70604c7e9ae154ce3e 100644
 --- a/tests/unit/pack-artifact-policy.test.ts
 +++ b/tests/unit/pack-artifact-policy.test.ts
-@@ -327,8 +327,11 @@ test("findMissingArtifactPaths flags missing root runtime files in the tarball",
-     "bin/cli/data-dir.mjs",
-     "bin/cli/privateDataDir.mjs",
+@@ -332,8 +332,11 @@ test("findMissingArtifactPaths flags missing root runtime files in the tarball",
      "bin/cli/program.mjs",
+     "bin/cli/runtime/nativeDeps.mjs",
+     "bin/cli/runtime/sqliteRuntime.mjs",
 +    "bin/cli/utils/dependencyFixes.json",
 +    "bin/cli/utils/dependencySecurity.mjs",
      "bin/cli/utils/ensureAndroidCacheDir.mjs",
      "bin/cli/utils/formatCliError.mjs",
 +    "bin/cli/utils/packageMigrations.mjs",
      "bin/cli/utils/parseEnvValue.mjs",
+     "bin/cli/utils/stdoutIsData.mjs",
      "bin/cli/utils/storageKeyProvision.mjs",
-     "bin/cli/utils/untrustedCwdEnv.mjs",

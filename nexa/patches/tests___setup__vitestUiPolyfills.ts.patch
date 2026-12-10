@@ -10,7 +10,7 @@ index 3aa96c96f40a9d71b35de245d73c169fa6455984..ca85325cf477d1b04a4c9d3d4902fa81
 +import { afterAll, vi } from "vitest";
  import { createTranslator } from "use-intl/core";
  import en from "../../src/i18n/messages/en.json";
-
+ 
 +if (typeof document !== "undefined") {
 +  // Radix FocusScope defers unmount autofocus with setTimeout(0). Let callbacks
 +  // from fixture cleanup finish while their jsdom Event constructors are installed.
@@ -19,5 +19,5 @@ index 3aa96c96f40a9d71b35de245d73c169fa6455984..ca85325cf477d1b04a4c9d3d4902fa81
 +}
 +
  type Messages = Record<string, unknown>;
-
+ 
  // Real next-intl's `useTranslations(namespace)` returns a REFERENTIALLY STABLE function

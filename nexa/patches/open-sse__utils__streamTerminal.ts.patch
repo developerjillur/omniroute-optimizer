@@ -30,7 +30,7 @@ index 0c8ad3d97855862c20888687bcf5b1db5c67b39b..94633a206faeeabd19be7746ea5a1227
 +    if (w.format === FORMATS.CLAUDE && type === "error") w.claudeError = true;
    }
  }
-
+ 
 @@ -228,6 +231,7 @@ export function createClientTerminalWatcher(format?: string | null) {
      // Already forwarded malformed data cannot be retracted. A synthetic error
      // needs its own boundary so a recovering downstream can dispatch it.

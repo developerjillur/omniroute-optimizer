@@ -1,8 +1,8 @@
 diff --git a/open-sse/handlers/chatCore/pluginOnRequest.ts b/open-sse/handlers/chatCore/pluginOnRequest.ts
-index a4737d53af6362d72b1161dd558201af8df6b5fa..f1e575b412638d6b0a22750dcff7fa548dc5fb3b 100644
+index 1e49059450d7af8e2565a31e79bf422c922691fe..b95c7ec47d8f99b439752fccc34ce488159e5d76 100644
 --- a/open-sse/handlers/chatCore/pluginOnRequest.ts
 +++ b/open-sse/handlers/chatCore/pluginOnRequest.ts
-@@ -31,8 +31,8 @@ export async function runPluginOnRequestHook(args: {
+@@ -52,8 +52,8 @@ export async function runPluginOnRequestHook(args: {
      const pluginCtx = {
        requestId: args.requestId,
        body: args.body,

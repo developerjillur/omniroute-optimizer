@@ -20,7 +20,7 @@ index 6d5941c13ffdeb3e3328e52667e5060910c6051c..07864212be811d6e1fbb4a0be2aabe95
 @@ -21,47 +25,87 @@ import { ALL_TARGETS } from "@/mitm/targets/index";
  import path from "path";
  import fs from "fs";
-
+ 
 -export async function GET(): Promise<Response> {
 -  try {
 -    // Fetch all data in parallel for performance
@@ -34,7 +34,7 @@ index 6d5941c13ffdeb3e3328e52667e5060910c6051c..07864212be811d6e1fbb4a0be2aabe95
 +type DashboardDiagnostics = { agents: Agents; certTrusted: boolean; needsSudoPassword: boolean };
 +let diagnostics:
 +  { key: string; expires: number; result: Promise<DashboardDiagnostics> } | undefined;
-
+ 
 -    // Load mappings for all registered agents
 -    const mappingsEntries = await Promise.all(
 -      ALL_TARGETS.map(async (t) => {
@@ -67,7 +67,7 @@ index 6d5941c13ffdeb3e3328e52667e5060910c6051c..07864212be811d6e1fbb4a0be2aabe95
 +  );
 +  return entry.result;
 +}
-
+ 
 -    // Compute REAL certTrusted (OS trust store check, not just file exists).
 -    // #14070: resolve the file the active migration decision actually
 -    // installs (ca.crt under the root-CA model) instead of always
@@ -138,6 +138,6 @@ index 6d5941c13ffdeb3e3328e52667e5060910c6051c..07864212be811d6e1fbb4a0be2aabe95
 +        getMappingsForAgent(t.id).map((m) => ({ source: m.source_model, target: m.target_model })),
 +      ])
 +    );
-
+ 
      // Build enriched server state
      const enrichedServer = {

@@ -5,7 +5,7 @@ index 4c8ebece25148951610a10db310c23e4b86b79ab..e02119507e905802d26f540fb88ef794
 @@ -22,13 +22,17 @@ if [ "$COMMIT" = latest ]; then
  fi
  COMMIT=$(git -C "$CLONE" rev-parse --verify -q "$COMMIT^{commit}") || { echo "commit/tag $1 não existe no clone (git -C $CLONE fetch?)" >&2; exit 1; }
-
+ 
 +strip_relative_js_suffixes() {
 +  find "$1" -type f \( -name '*.ts' -o -name '*.tsx' \) -exec perl -pi -e 's#(from "\.{1,2}/[^"]+)\.js"#$1"#g' {} +
 +}

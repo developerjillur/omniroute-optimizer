@@ -1,29 +1,29 @@
 diff --git a/src/app/api/v1/rerank/route.ts b/src/app/api/v1/rerank/route.ts
-index 3bf944e30c2f73c45b77129039a5e7e6461a7bf1..63d51203c81ff8bcd4b71dbf1fe9569f6364ecc0 100644
+index b5c2ea57b233e612abd9c03cf7b742f0a63c6c2c..481c42835d25fedd28cfbe690543f242b38ed2a7 100644
 --- a/src/app/api/v1/rerank/route.ts
 +++ b/src/app/api/v1/rerank/route.ts
 @@ -1,3 +1,4 @@
 +import { hasMaterializedCredentials } from "@/app/api/v1/_shared/keyScopedRoute";
  import { handleRerank } from "@omniroute/open-sse/handlers/rerank.ts";
  import { recordModalCallCost } from "@/domain/costRules";
- import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
-@@ -223,6 +224,9 @@ export async function handleValidatedRerankRequestBody(
+ import { MODAL_LEDGER_SERVICE_TIER } from "@/lib/db/costLedger";
+@@ -225,6 +226,9 @@ export async function handleValidatedRerankRequestBody(
      if (isAllRateLimitedCredentials(credentials)) {
        return rateLimitedProviderResponse(effectiveProviderId, credentials);
      }
 +    if (!hasMaterializedCredentials(credentials)) {
 +      return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, `No eligible credentials for provider: ${effectiveProviderId}`);
 +    }
-
+ 
      let runtimeProvider = derivedProvider as
        | (NonNullable<ReturnType<typeof deriveRerankProviderForChatProvider>> & {
-@@ -304,6 +308,9 @@ export async function handleValidatedRerankRequestBody(
+@@ -327,6 +331,9 @@ export async function handleValidatedRerankRequestBody(
        if (isAllRateLimitedCredentials(credentials)) {
          return rateLimitedProviderResponse(prefix, credentials);
        }
 +      if (!hasMaterializedCredentials(credentials)) {
 +        return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, `No eligible credentials for provider: ${prefix}`);
 +      }
-
+ 
        const token = credentials?.apiKey || credentials?.accessToken;
        const startTime = Date.now();

@@ -10,7 +10,7 @@ index dfebe4d5c280ed000ba110ba6c0d96d06c93bf98..b4bd778432c864eedf1409e7ee5b1b92
  import { type AgentContext } from "./agentContext.ts";
  
  export { readCpaAuthIndex } from "./cpaTraceAuthIndex.ts";
-@@ -31,6 +32,8 @@
+@@ -31,6 +32,8 @@ export interface FailureUsageAggregate {
    completion_tokens?: number;
    cache_read_input_tokens?: number;
    cache_creation_input_tokens?: number;
@@ -19,7 +19,7 @@ index dfebe4d5c280ed000ba110ba6c0d96d06c93bf98..b4bd778432c864eedf1409e7ee5b1b92
    reasoning_tokens?: number;
  }
  
-@@ -41,6 +44,8 @@
+@@ -41,6 +44,8 @@ export function toFailureUsageAggregate(
          completion_tokens?: number;
          cache_read_input_tokens?: number;
          cache_creation_input_tokens?: number;
@@ -28,7 +28,7 @@ index dfebe4d5c280ed000ba110ba6c0d96d06c93bf98..b4bd778432c864eedf1409e7ee5b1b92
          reasoning_tokens?: number;
        }
      | null
-@@ -52,6 +57,7 @@
+@@ -52,6 +57,7 @@ export function toFailureUsageAggregate(
      completion_tokens: usage.completion_tokens,
      cache_read_input_tokens: usage.cache_read_input_tokens,
      cache_creation_input_tokens: usage.cache_creation_input_tokens,
@@ -36,7 +36,7 @@ index dfebe4d5c280ed000ba110ba6c0d96d06c93bf98..b4bd778432c864eedf1409e7ee5b1b92
      reasoning_tokens: usage.reasoning_tokens,
    };
  }
-@@ -80,6 +86,7 @@
+@@ -80,6 +86,7 @@ export function buildFailureUsageRecord(opts: {
        output: opts.aggregate?.completion_tokens ?? 0,
        cacheRead: opts.aggregate?.cache_read_input_tokens ?? 0,
        cacheCreation: opts.aggregate?.cache_creation_input_tokens ?? 0,

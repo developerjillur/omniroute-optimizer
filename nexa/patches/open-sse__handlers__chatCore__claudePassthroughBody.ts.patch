@@ -1,5 +1,5 @@
 diff --git a/open-sse/handlers/chatCore/claudePassthroughBody.ts b/open-sse/handlers/chatCore/claudePassthroughBody.ts
-index ac0ffae869d5a3813aed6a5205c648fed1f27526..17140ed5230fe175ff915e2e727e5bc2ab8f5528 100644
+index f59ac9252673164d4032b050cf8141ba123c967e..26541bc012d50af1cca0c47cc2991eb8e700202c 100644
 --- a/open-sse/handlers/chatCore/claudePassthroughBody.ts
 +++ b/open-sse/handlers/chatCore/claudePassthroughBody.ts
 @@ -1,3 +1,4 @@
@@ -15,7 +15,7 @@ index ac0ffae869d5a3813aed6a5205c648fed1f27526..17140ed5230fe175ff915e2e727e5bc2
  import { shouldUseMidConversationSystem } from "../../executors/claudeIdentity.ts";
  import { detachClaudeCodeRewriteTargets } from "../../executors/claudeOauthBodyIsolation.ts";
  import { ensureCacheControlOnLastUserMessage } from "../../services/claudeCodeConstraints.ts";
-@@ -106,6 +108,16 @@
+@@ -107,6 +109,16 @@ export function buildClaudePassthroughBody({
    applyReasoningRuleDirective,
    log,
  }: ClaudePassthroughBodyInput): Record<string, unknown> {
@@ -32,7 +32,7 @@ index ac0ffae869d5a3813aed6a5205c648fed1f27526..17140ed5230fe175ff915e2e727e5bc2
    // applyReasoningRuleDirective returns unknown; the hoist helper requires a record.
    const claudePassthroughBody = applyReasoningRuleDirective({ ...body }, "claude");
    const translatedBody = hoistDeferredToolsForTarget(
-@@ -165,7 +177,18 @@
+@@ -170,7 +182,18 @@ export function buildClaudePassthroughBody({
          translatedBody.messages as ClaudeMessage[]
        ) as typeof translatedBody.messages;
      }

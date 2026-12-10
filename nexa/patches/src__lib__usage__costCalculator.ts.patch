@@ -1,5 +1,5 @@
 diff --git a/src/lib/usage/costCalculator.ts b/src/lib/usage/costCalculator.ts
-index bf7f9d09144ffa36beb8afadb8a849b7798133d4..c944200fa57deca68341883e4ffd5c2b37c7939c 100644
+index 38e2c07bc46adb8568ec01ce9c19266ff5c0055c..1f48455b76abae5368b98a1f57481bc4c8604d72 100644
 --- a/src/lib/usage/costCalculator.ts
 +++ b/src/lib/usage/costCalculator.ts
 @@ -1,3 +1,4 @@
@@ -12,7 +12,7 @@ index bf7f9d09144ffa36beb8afadb8a849b7798133d4..c944200fa57deca68341883e4ffd5c2b
  import { isCreditMeteredProvider } from "./creditMeteredProviders";
  import { isFlatRateProvider } from "./flatRateProviders";
 +import { getBillableCacheCreationTtl } from "./cacheCreationTtl";
-
+ 
  /**
   * Normalize model name — strip provider path prefixes.
 @@ -39,6 +41,8 @@ export type CostCalculationOptions = {
@@ -36,12 +36,12 @@ index bf7f9d09144ffa36beb8afadb8a849b7798133d4..c944200fa57deca68341883e4ffd5c2b
 +  const [exact, ...fallbacks] = getPricingLookupModels(provider, model);
 +  return getPricingForModel(provider, exact, fallbacks);
  }
-
- export function getCodexFastCostMultiplier(
-@@ -188,11 +189,16 @@ export function getCodexFastCostMultiplier(
+ 
+ function getGpt6FastMultiplier(modelKey: string, compactModelKey: string): number {
+@@ -192,11 +193,16 @@ export function getCodexFastCostMultiplier(
    // while still using the Responses API with service_tier="flex".
    if (tier === "flex") return 0.5;
-
+ 
 -  if (tier !== "priority" && tier !== "fast") return 1;
 -
    const modelKey = stripCodexEffortSuffix(
@@ -55,12 +55,12 @@ index bf7f9d09144ffa36beb8afadb8a849b7798133d4..c944200fa57deca68341883e4ffd5c2b
 +  }
 +  if (tier !== "priority" && tier !== "fast") return 1;
    const compactModelKey = modelKey.replace(/-/g, "");
-   // Codex GPT-6 Fast is 2.5x Standard (https://developers.openai.com/codex/pricing).
-   if (
-@@ -212,6 +218,17 @@ export function getCodexFastCostMultiplier(
+   // GPT-6 family members share one Fast tier, with the Terra exception.
+   // https://learn.chatgpt.com/docs/pricing#token-rates
+@@ -217,6 +223,17 @@ export function getCodexFastCostMultiplier(
    return 1;
  }
-
+ 
 +/** Anthropic fast-mode cache multipliers stack on top of the doubled Fable 5.2 rates. */
 +export function getClaudeFastCostMultiplier(
 +  provider: string | null | undefined,
@@ -75,7 +75,7 @@ index bf7f9d09144ffa36beb8afadb8a849b7798133d4..c944200fa57deca68341883e4ffd5c2b
  /**
   * Long-context pricing tier: a row may carry `long_context: { threshold, inclusive?, ...rates }`
   * (e.g. OpenAI bills prompts above 272K input tokens at 2x input / 1.5x output for the whole
-@@ -221,14 +238,15 @@ export function getCodexFastCostMultiplier(
+@@ -226,14 +243,15 @@ export function getCodexFastCostMultiplier(
   */
  function applyLongContextTier(
    pricing: Record<string, unknown>,
@@ -92,8 +92,8 @@ index bf7f9d09144ffa36beb8afadb8a849b7798133d4..c944200fa57deca68341883e4ffd5c2b
 +  const crossed = selected ?? (inclusive === true ? inputTokens >= limit : inputTokens > limit);
    return crossed ? { ...pricing, ...tierRates } : pricing;
  }
-
-@@ -264,12 +282,43 @@ export function computeCostFromPricing(
+ 
+@@ -269,12 +287,43 @@ export function computeCostFromPricing(
    // never a cost basis: pricing them would bill the request a second time.
    if (isCreditMeteredProvider(options.provider)) return 0;
    const inputTokens = tokens.input ?? tokens.prompt_tokens ?? tokens.input_tokens ?? 0;
@@ -140,13 +140,13 @@ index bf7f9d09144ffa36beb8afadb8a849b7798133d4..c944200fa57deca68341883e4ffd5c2b
 +        ? toNumber(rates.input, 0) * 2
 +        : toNumber(rates.cache_creation, toNumber(rates.input, 0))
 +    ) * inputMultiplier;
-
+ 
    let cost = 0;
    const promptDetails = tokens.prompt_tokens_details;
-@@ -321,9 +370,19 @@ export function computeCostFromPricing(
+@@ -326,9 +375,19 @@ export function computeCostFromPricing(
    }
    cost = Math.max(0, cost);
-
+ 
 -  if (cacheCreationTokens > 0) cost += cacheCreationTokens * (cacheCreationPrice / 1_000_000);
 +  if (cacheCreationTokens > 0) {
 +    const ttl = getBillableCacheCreationTtl(tokens);
@@ -155,7 +155,7 @@ index bf7f9d09144ffa36beb8afadb8a849b7798133d4..c944200fa57deca68341883e4ffd5c2b
 +    const unknown = Math.max(0, cacheCreationTokens - five - hour);
 +    cost += ((five + unknown) * cacheCreationPrice + hour * hourCacheCreationPrice) / 1_000_000;
 +  }
-
+ 
 -  return cost * getCodexFastCostMultiplier(options.provider, options.model, options.serviceTier);
 +  return (
 +    cost *
@@ -163,5 +163,5 @@ index bf7f9d09144ffa36beb8afadb8a849b7798133d4..c944200fa57deca68341883e4ffd5c2b
 +    getClaudeFastCostMultiplier(options.provider, options.model, options.serviceTier)
 +  );
  }
-
+ 
  /**

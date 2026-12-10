@@ -1,5 +1,5 @@
 diff --git a/src/app/api/v1/messages/count_tokens/route.ts b/src/app/api/v1/messages/count_tokens/route.ts
-index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d7670208686843d9b2 100644
+index 82bc22fec61081718a27e8dba1606cbb80cfd26b..e0f7b2bc8458aeaf8f171e0683c424093e33b94f 100644
 --- a/src/app/api/v1/messages/count_tokens/route.ts
 +++ b/src/app/api/v1/messages/count_tokens/route.ts
 @@ -1,7 +1,11 @@
@@ -15,13 +15,13 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d767020868
  import { isRuntimeProviderRetirementError } from "@/shared/constants/providerRetirement";
  import { getExecutor } from "@omniroute/open-sse/executors/index.ts";
  import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
-@@ -13,8 +17,27 @@ import { resolveApiKeyUpstreamScope } from "@/shared/utils/apiKeyUpstreamScope";
+@@ -14,8 +18,27 @@ import { resolveApiKeyUpstreamScope } from "@/shared/utils/apiKeyUpstreamScope";
  import { isCredentialDiagnosticSentinel } from "@/sse/services/credentialSentinel";
  import { safeResolveProxy } from "@/sse/handlers/chatHelpers";
  import * as log from "@/sse/utils/logger";
 +import { estimateTokens } from "@omniroute/open-sse/services/contextManager.ts";
  import { isInputTokenCountPlausible } from "@omniroute/open-sse/utils/usageTracking.ts";
-
+ 
 +type CredentialSelection = Awaited<ReturnType<typeof getProviderCredentials>>;
 +
 +type SelectedConnection = Extract<
@@ -43,7 +43,7 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d767020868
  /**
   * Handle CORS preflight
   */
-@@ -49,16 +72,24 @@ export async function POST(request) {
+@@ -50,10 +73,18 @@ export async function POST(request) {
    const tokenizerContext: TokenizerContext = {
      model: typeof body.model === "string" ? body.model : undefined,
    };
@@ -62,25 +62,27 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d767020868
 -    return estimated;
 +    return localResponse();
    }
-
+ 
    try {
-     const modelInfo = await getModelInfo(requestedModel);
-     if (!modelInfo?.provider || !modelInfo?.model) {
+@@ -64,7 +95,7 @@ export async function POST(request) {
+       !modelInfo?.model ||
+       wouldRefuseAgent({ headers: request.headers, provider: modelInfo.provider, log })
+     ) {
 -      return estimated;
 +      return localResponse();
      }
-
+ 
      // The provider-side count sends the whole conversation upstream, so it must
-@@ -67,7 +98,7 @@ export async function POST(request) {
+@@ -73,7 +104,7 @@ export async function POST(request) {
      // local estimate — never another connection's credential.
      const keyScope = await resolveApiKeyUpstreamScope(request, requestedModel, modelInfo);
      if (!keyScope.permitted) {
 -      return estimated;
 +      return localResponse();
      }
-
+ 
      const credentials = await getProviderCredentials(
-@@ -76,8 +107,8 @@ export async function POST(request) {
+@@ -82,8 +113,8 @@ export async function POST(request) {
        keyScope.allowedConnections,
        modelInfo.model
      );
@@ -89,9 +91,9 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d767020868
 +    if (!hasSelectedConnection(credentials)) {
 +      return localResponse();
      }
-
+ 
      const executor = await getExecutor(modelInfo.provider);
-@@ -92,19 +123,29 @@ export async function POST(request) {
+@@ -98,19 +129,29 @@ export async function POST(request) {
        executor?.countTokens?.({
          model: modelInfo.model,
          body,
@@ -109,7 +111,7 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d767020868
          log,
        })
      );
-
+ 
 +    if (request.signal?.aborted) return new Response(null, { status: 499 });
      if (
        !counted ||
@@ -122,9 +124,9 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d767020868
 -      return estimated;
 +      return localResponse();
      }
-
+ 
      return new Response(
-@@ -137,7 +178,7 @@ export async function POST(request) {
+@@ -143,7 +184,7 @@ export async function POST(request) {
        "COUNT_TOKENS",
        `Falling back to estimate for ${requestedModel}: ${error instanceof Error ? error.message : String(error)}`
      );
@@ -132,8 +134,8 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d767020868
 +    return localResponse();
    }
  }
-
-@@ -154,80 +195,85 @@ function safeStringify(value) {
+ 
+@@ -160,80 +201,85 @@ function safeStringify(value) {
  // conversations carry most of their tokens in `tool_use` inputs, `tool_result`
  // content, and `thinking` blocks — counting only `text` (as before) reported
  // near-zero for those messages and silently broke Claude Code's auto-compaction
@@ -181,7 +183,7 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d767020868
    }
 -  return tokens;
  }
-
+ 
  // A `tool_result` content can be a plain string or an array of nested blocks
 -// (text / image). Count string content and nested text blocks.
 -function estimateToolResultTokens(content, tokenizerContext: TokenizerContext) {
@@ -202,19 +204,19 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d767020868
    }
 -  return 0;
  }
-
+ 
 -function estimateInputTokens(body, tokenizerContext: TokenizerContext = {}): number {
 +function* inputTokenParts(body, tokenizerContext: TokenizerContext): Generator<number> {
    const messages = Array.isArray(body?.messages) ? body.messages : [];
 -  let inputTokens = 0;
-
+ 
    for (const msg of messages) {
      if (typeof msg?.content === "string") {
 -      inputTokens += countTextTokens(msg.content, tokenizerContext);
 +      yield countTextTokens(msg.content, tokenizerContext);
        continue;
      }
-
+ 
      if (Array.isArray(msg?.content)) {
        for (const part of msg.content) {
 -        inputTokens += estimateContentBlockTokens(part, tokenizerContext);
@@ -222,7 +224,7 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d767020868
        }
      }
    }
-
+ 
    if (typeof body?.system === "string") {
 -    inputTokens += countTextTokens(body.system, tokenizerContext);
 +    yield countTextTokens(body.system, tokenizerContext);
@@ -234,13 +236,13 @@ index 4017357730b4a368d7e8d71a788ec2b4e0b44962..6b8a8ccfec5095116ef2a7d767020868
        }
      }
    }
-
+ 
 -  return inputTokens;
 +  if (Array.isArray(body?.tools)) {
 +    for (const tool of body.tools) yield countTextTokens(safeStringify(tool), tokenizerContext);
 +  }
  }
-
+ 
 -function buildEstimatedCountResponse(body, tokenizerContext: TokenizerContext = {}) {
 -  const inputTokens = estimateInputTokens(body, tokenizerContext);
 +function buildEstimatedCountResponse(inputTokens: number) {

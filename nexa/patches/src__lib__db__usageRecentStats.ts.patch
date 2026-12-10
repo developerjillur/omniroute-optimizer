@@ -1,0 +1,39 @@
+diff --git a/src/lib/db/usageRecentStats.ts b/src/lib/db/usageRecentStats.ts
+index f53ebb6d3f06cb33450c50109cd5798518167d05..f0cebdd1adc1a8041861ed5d88722044bcd95770 100644
+--- a/src/lib/db/usageRecentStats.ts
++++ b/src/lib/db/usageRecentStats.ts
+@@ -1,4 +1,9 @@
+ import { getDbInstance } from "./core";
++import { cacheTtlTokenSql } from "./usageAnalytics/cacheTtl";
++import { GPT_6_1_SOL_LONG_CONTEXT_THRESHOLD } from "@/shared/constants/pricing/shared-tiers";
++
++const pricingContextBucket = `CASE WHEN tokens_input > ${GPT_6_1_SOL_LONG_CONTEXT_THRESHOLD}
++  AND (LOWER(model) LIKE '%gpt-6.1-sol%' OR LOWER(model) LIKE '%gpt-6.2-sol%' OR LOWER(model) LIKE '%gpt-6.2-astra%') THEN 1 ELSE 0 END`;
+ 
+ export function getRecentUsageRows(sinceIso: string, untilIso: string): unknown[] {
+   return getDbInstance()
+@@ -9,12 +14,15 @@ export function getRecentUsageRows(sinceIso: string, untilIso: string): unknown[
+           provider,
+           model,
+           COALESCE(service_tier, 'standard') as service_tier,
++          ${pricingContextBucket} as long_context,
+           COUNT(*) as request_count,
+           SUM(CASE WHEN tokens_cache_read IS NULL THEN 1 ELSE 0 END) as cached_input_unknown_requests,
+           COALESCE(SUM(tokens_input), 0) as tokens_input,
+           COALESCE(SUM(tokens_output), 0) as tokens_output,
+           SUM(tokens_cache_read) as tokens_cache_read,
+           COALESCE(SUM(tokens_cache_creation), 0) as tokens_cache_creation,
++          COALESCE(SUM(CASE WHEN provider_cost_usd IS NULL THEN ${cacheTtlTokenSql().five} ELSE 0 END), 0) as cost_tokens_cache_creation_5m,
++          COALESCE(SUM(CASE WHEN provider_cost_usd IS NULL THEN ${cacheTtlTokenSql().hour} ELSE 0 END), 0) as cost_tokens_cache_creation_1h,
+           COALESCE(SUM(tokens_reasoning), 0) as tokens_reasoning,
+           COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_input ELSE 0 END), 0) as cost_tokens_input,
+           COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_output ELSE 0 END), 0) as cost_tokens_output,
+@@ -24,7 +32,7 @@ export function getRecentUsageRows(sinceIso: string, untilIso: string): unknown[
+           COALESCE(SUM(COALESCE(provider_cost_usd, calculated_cost_usd)), 0.0) as stored_cost
+         FROM usage_history
+         WHERE timestamp >= ? AND timestamp <= ?
+-        GROUP BY minute, provider, model, service_tier
++        GROUP BY minute, provider, model, service_tier, long_context
+       `
+     )
+     .all(sinceIso, untilIso);

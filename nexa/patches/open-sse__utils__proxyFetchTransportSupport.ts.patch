@@ -1,17 +1,19 @@
 diff --git a/open-sse/utils/proxyFetchTransportSupport.ts b/open-sse/utils/proxyFetchTransportSupport.ts
-index 82d9af917a00f92511a15b6fa08f1374da8e5f07..1f918e10232341f9fc6bbd462e6b12cc157ecdd2 100644
+index 6bc36946f8b4573557e2092fcfde9c6f60a42171..d4cb546449bb7f9d9edb092495f4b2bcc5716573 100644
 --- a/open-sse/utils/proxyFetchTransportSupport.ts
 +++ b/open-sse/utils/proxyFetchTransportSupport.ts
-@@ -1,7 +1,6 @@
- import { Agent } from "undici";
+@@ -1,8 +1,7 @@
+ import { Agent, FormData as UndiciFormData, fetch as undiciFetch } from "undici";
 -import type { ConnectGuardMode } from "./connectGuardDispatcher.ts";
 +import { isConnectGuardRefusal, type ConnectGuardMode } from "./connectGuardDispatcher.ts";
  import tlsClient, { type TlsFetchOptions } from "./tlsClient.ts";
  import { isUpstreamHttp2Enabled } from "./proxyDispatcher.ts";
 -import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
- export type FetchWithDispatcherOptions = RequestInit & {
-   dispatcher?: unknown;
-@@ -91,8 +90,8 @@ const PROXY_UNREACHABLE_ERROR_CODES = new Set([
+ /**
+  * Per-request opt-in to the strict POST replay policy: a transport error may be resent
+  * only when it provably happened before any request byte was sent (see
+@@ -117,10 +116,10 @@ const PROXY_UNREACHABLE_ERROR_CODES = new Set([
+   "ECONNREFUSED",
    "ECONNRESET",
    "ETIMEDOUT",
 -  "ENETUNREACH",
@@ -22,8 +24,10 @@ index 82d9af917a00f92511a15b6fa08f1374da8e5f07..1f918e10232341f9fc6bbd462e6b12cc
 +  "EPIPE",
    "UND_ERR_SOCKET",
  ]);
-@@ -248,17 +247,13 @@ export function isAmbiguousFailureReplaySafe(
-
+ 
+@@ -274,25 +273,74 @@ export function isAmbiguousFailureReplaySafe(
+ }
+ 
  // These connection failures prove no request byte was sent. ETIMEDOUT can happen after a write.
 -const PRE_SEND_ERROR_CODES = new Set([
 -  "ECONNREFUSED",
@@ -33,8 +37,8 @@ index 82d9af917a00f92511a15b6fa08f1374da8e5f07..1f918e10232341f9fc6bbd462e6b12cc
 -  "UND_ERR_CONNECT_TIMEOUT",
 -]);
 +const PRE_SEND_ERROR_CODES = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"]);
-
- function isPreSendConnectionError(error: unknown): boolean {
+ 
+ export function isPreSendConnectionError(error: unknown): boolean {
    let current = error;
    for (let depth = 0; depth < 4 && current && typeof current === "object"; depth++) {
 -    const { code, cause } = current as { code?: unknown; cause?: unknown };
@@ -44,9 +48,9 @@ index 82d9af917a00f92511a15b6fa08f1374da8e5f07..1f918e10232341f9fc6bbd462e6b12cc
 +    if (code === "ENETUNREACH" && syscall === "connect") return true;
      current = cause;
    }
-@@ -266,5 +261,58 @@ function isPreSendConnectionError(error: unknown): boolean {
+   return false;
  }
-
+ 
 -/** Retain the upstream opt-in replay policy across each extracted transport. */
 +// A TLS/policy rejection is terminal for this transport, but it is not evidence
 +// that a generation reached the provider. Do not enlarge the pre-send retry list.
@@ -104,9 +108,12 @@ index 82d9af917a00f92511a15b6fa08f1374da8e5f07..1f918e10232341f9fc6bbd462e6b12cc
 +/** Generation writes replay only when a failure proves the request was never accepted. */
  export function canResendAfterTransportError(
    input: RequestInfo | URL,
-@@ -273,5 +321,4 @@ export function canResendAfterTransportError(
- ): boolean {
+   options: FetchWithDispatcherOptions,
+@@ -301,7 +349,6 @@ export function canResendAfterTransportError(
    if (requestHasNonReplayableBody(input, options)) return false;
+   // The POST may already have been accepted: only a failure before the first byte is safe.
+   if (options[PROXY_FETCH_NO_REPLAY] === true) return isPreSendConnectionError(error);
 -  if (!isRegisteredFeatureFlagEnabled("PROXY_STRICT_POST_REPLAY_ENABLED")) return true;
    return isAmbiguousFailureReplaySafe(input, options) || isPreSendConnectionError(error);
  }
+ 

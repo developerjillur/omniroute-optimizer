@@ -1,8 +1,8 @@
 diff --git a/src/lib/usage/aggregateHistory.ts b/src/lib/usage/aggregateHistory.ts
-index fc8560e84b1646ed29520664f517d3a87ccec1cf..a32ddfea8dbbd25b7247913520d2837d0e76bc6c 100644
+index e75b6d3ed1eb75eee16a6550e60a91d550f5a80d..91bb6e2057835e877c919c54be575cf11767f56c 100644
 --- a/src/lib/usage/aggregateHistory.ts
 +++ b/src/lib/usage/aggregateHistory.ts
-@@ -273,6 +273,8 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
+@@ -312,6 +312,8 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
            COALESCE(tokens_output, 0) as requestOutputTokens,
            COALESCE(tokens_cache_read, 0) as requestCacheReadTokens,
            COALESCE(tokens_cache_creation, 0) as requestCacheCreationTokens,
@@ -11,7 +11,7 @@ index fc8560e84b1646ed29520664f517d3a87ccec1cf..a32ddfea8dbbd25b7247913520d2837d
            COALESCE(tokens_reasoning, 0) as requestReasoningTokens,
            COALESCE(SUM(tokens_input), 0) as inputTokens,
            COALESCE(SUM(tokens_output), 0) as outputTokens,
-@@ -290,7 +292,8 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
+@@ -329,7 +331,8 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
            AND model IS NOT NULL AND model != ''
          GROUP BY LOWER(provider), LOWER(model), DATE(timestamp), serviceTier,
            requestInputTokens, requestOutputTokens, requestCacheReadTokens,
@@ -19,9 +19,9 @@ index fc8560e84b1646ed29520664f517d3a87ccec1cf..a32ddfea8dbbd25b7247913520d2837d
 +          requestCacheCreationTokens, requestCacheCreation5mTokens,
 +          requestCacheCreation1hTokens, requestReasoningTokens, hasStoredCost`
        )
-       .all(beforeDate) as Array<{
+       .all(beforeDate, mark.day, mark.day, mark.id, maxId) as Array<{
        provider: string;
-@@ -302,6 +305,8 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
+@@ -341,6 +344,8 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
        requestOutputTokens: number;
        requestCacheReadTokens: number;
        requestCacheCreationTokens: number;
@@ -30,7 +30,7 @@ index fc8560e84b1646ed29520664f517d3a87ccec1cf..a32ddfea8dbbd25b7247913520d2837d
        requestReasoningTokens: number;
        inputTokens: number;
        outputTokens: number;
-@@ -338,6 +343,8 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
+@@ -377,6 +382,8 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
                  output: row.requestOutputTokens,
                  cacheRead: row.requestCacheReadTokens,
                  cacheCreation: row.requestCacheCreationTokens,

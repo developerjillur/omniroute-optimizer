@@ -1,8 +1,8 @@
 diff --git a/src/app/api/v1/responses/input_tokens/route.ts b/src/app/api/v1/responses/input_tokens/route.ts
-index 37b641dfc4b3bb2aad2af360c3dcc11b3498e381..51b217485ad99cd6bcae91d1eb2b701a51774ccc 100644
+index efff4a6c189792ff1804ace90c0a8c574f0ba7b4..b6eee1ed0662f1e510bb19da7b76143930d0b46d 100644
 --- a/src/app/api/v1/responses/input_tokens/route.ts
 +++ b/src/app/api/v1/responses/input_tokens/route.ts
-@@ -10,6 +10,7 @@ import {
+@@ -9,6 +9,7 @@ import {
  } from "@/shared/validation/helpers";
  import {
    countTextTokens,
@@ -10,9 +10,9 @@ index 37b641dfc4b3bb2aad2af360c3dcc11b3498e381..51b217485ad99cd6bcae91d1eb2b701a
    tokenizerContextFromBody,
    type TokenizerContext,
  } from "@/shared/utils/tiktokenCounter";
-@@ -110,38 +111,57 @@ function countContentPart(part: unknown, ctx: TokenizerContext): number {
+@@ -107,38 +108,57 @@ function countContentPart(part: unknown, ctx: TokenizerContext): number {
  }
-
+ 
  /** Count one item of the `input` array (message, tool call, tool output, …). */
 -function countInputItem(item: unknown, ctx: TokenizerContext): number {
 -  if (typeof item === "string") return countTextTokens(item, ctx);
@@ -24,12 +24,12 @@ index 37b641dfc4b3bb2aad2af360c3dcc11b3498e381..51b217485ad99cd6bcae91d1eb2b701a
    const record = asRecord(item);
 -  if (!record) return 0;
 +  if (!record) return;
-
+ 
 -  let tokens = PER_ITEM_OVERHEAD_TOKENS;
 -  if (typeof record.role === "string") tokens += countTextTokens(record.role, ctx);
 +  yield PER_ITEM_OVERHEAD_TOKENS;
 +  if (typeof record.role === "string") yield countTextTokens(record.role, ctx);
-
+ 
    const content = record.content;
    if (typeof content === "string") {
 -    tokens += countTextTokens(content, ctx);
@@ -38,7 +38,7 @@ index 37b641dfc4b3bb2aad2af360c3dcc11b3498e381..51b217485ad99cd6bcae91d1eb2b701a
 -    for (const part of content) tokens += countContentPart(part, ctx);
 +    for (const part of content) yield countContentPart(part, ctx);
    }
-
+ 
    // Function/tool call items carry their payload outside `content`.
    for (const key of ["name", "arguments", "output", "call_id", "text", "summary"]) {
      const value = record[key];
@@ -49,7 +49,7 @@ index 37b641dfc4b3bb2aad2af360c3dcc11b3498e381..51b217485ad99cd6bcae91d1eb2b701a
    }
 -  return tokens;
  }
-
+ 
 -/** Tool definitions are serialized into the prompt and must be counted. */
 -function countTools(tools: unknown, ctx: TokenizerContext): number {
 -  if (!Array.isArray(tools)) return 0;
@@ -82,12 +82,12 @@ index 37b641dfc4b3bb2aad2af360c3dcc11b3498e381..51b217485ad99cd6bcae91d1eb2b701a
 +  if (record.text !== undefined) yield countTextTokens(stringify(record.text), ctx);
 +  if (record.reasoning !== undefined) yield countTextTokens(stringify(record.reasoning), ctx);
  }
-
+ 
  async function postHandler(request: Request): Promise<Response> {
-@@ -190,28 +210,9 @@ async function postHandler(request: Request): Promise<Response> {
+@@ -184,28 +204,9 @@ async function postHandler(request: Request): Promise<Response> {
    const policy = await enforceApiKeyPolicy(request, model);
    if (policy.rejection) return policy.rejection;
-
+ 
 -  const ctx = tokenizerContextFromBody(record);
 -  let tokens = 0;
 -
@@ -112,6 +112,6 @@ index 37b641dfc4b3bb2aad2af360c3dcc11b3498e381..51b217485ad99cd6bcae91d1eb2b701a
 -  }
 -  if (record.text !== undefined) tokens += countTextTokens(stringify(record.text), ctx);
 -  if (record.reasoning !== undefined) tokens += countTextTokens(stringify(record.reasoning), ctx);
-
+ 
    // Live A/B against Codex `usage.input_tokens` showed a stable ~9–10 token
    // request-envelope overhead for requests without tools (short text through

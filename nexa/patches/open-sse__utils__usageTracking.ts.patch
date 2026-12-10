@@ -1,5 +1,5 @@
 diff --git a/open-sse/utils/usageTracking.ts b/open-sse/utils/usageTracking.ts
-index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2e3fde9b8e0bd11e2314475a7bc24cbf7363d315 100644
+index 7f3dbe5e04f371734b4e51c21f15a209dd826175..acd3214c76813e919124f29aa872aae7c7027a55 100644
 --- a/open-sse/utils/usageTracking.ts
 +++ b/open-sse/utils/usageTracking.ts
 @@ -1,3 +1,4 @@
@@ -16,16 +16,16 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2e3fde9b8e0bd11e2314475a7bc24cbf
  
  import {
    carryUsageEvidence,
-@@ -58,6 +61,8 @@ export interface UsageLike {
+@@ -59,6 +62,8 @@ export interface UsageLike {
    cost_usd?: number;
    cache_read_input_tokens?: number;
    cache_creation_input_tokens?: number;
 +  cacheCreation5m?: number;
 +  cacheCreation1h?: number;
+   /** DigitalOcean Chat Completions alias for cache creation. */
+   cache_created_input_tokens?: number;
    /** OpenRouter / Devin Desktop / codex-chatgpt-web alias for cache creation. */
-   cache_write_tokens?: number;
-   prompt_cache_hit_tokens?: number;
-@@ -80,7 +85,7 @@ export interface UsageLike {
+@@ -83,7 +88,7 @@ export interface UsageLike {
  }
  
  /** SSE/JSON chunk shapes this module inspects for embedded usage containers. */
@@ -34,7 +34,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2e3fde9b8e0bd11e2314475a7bc24cbf
    type?: string;
    done?: boolean;
    prompt_eval_count?: number;
-@@ -88,7 +93,11 @@ interface UsagePayloadLike {
+@@ -91,7 +96,11 @@ interface UsagePayloadLike {
    usage?: UsageLike;
    usageMetadata?: UsageLike;
    message?: { usage?: UsageLike; [field: string]: unknown };
@@ -47,7 +47,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2e3fde9b8e0bd11e2314475a7bc24cbf
    [field: string]: unknown;
  }
  
-@@ -476,6 +485,17 @@ function hasRemoteContextReference(value: unknown, depth = 0): boolean {
+@@ -482,6 +491,17 @@ function hasRemoteContextReference(value: unknown, depth = 0): boolean {
      return value.some((item) => hasRemoteContextReference(item, depth + 1));
    }
  
@@ -65,7 +65,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2e3fde9b8e0bd11e2314475a7bc24cbf
    for (const [key, nested] of Object.entries(value)) {
      if (REMOTE_CONTEXT_REFERENCE_KEYS.has(key) && hasValue(nested)) {
        return true;
-@@ -487,15 +507,9 @@ function hasRemoteContextReference(value: unknown, depth = 0): boolean {
+@@ -493,15 +513,9 @@ function hasRemoteContextReference(value: unknown, depth = 0): boolean {
    return false;
  }
  
@@ -83,27 +83,61 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2e3fde9b8e0bd11e2314475a7bc24cbf
  }
  
  function tokenNumber(value: unknown): number {
-@@ -511,7 +525,9 @@ export function isInputTokenCountPlausible(inputTokens: unknown, body: unknown):
-     return false;
-   }
+@@ -515,17 +529,29 @@ function tokenNumber(value: unknown): number {
+  * serialized, and for a reported 0 also re-tokenized, once per chunk.
+  */
+ export type RequestUsageBasis = {
+-  bodyBytes(): number | null;
++  /**
++   * Serialized request size. With `requiredBytes` the measurement may stop once it reaches that
++   * many bytes (a lower bound, enough to accept a reported count); without it the size is exact.
++   */
++  bodyBytes(requiredBytes?: number): number | null;
+   inputEstimate(): number;
+ };
  
--  const bodyBytes = getSerializedBodyBytes(body);
-+  if (inputTokens <= INPUT_USAGE_FIXED_ALLOWANCE) return true;
+ export function createRequestUsageBasis(body: unknown): RequestUsageBasis {
+-  let bodyBytes: number | null | undefined;
++  let measured: { bytes: number | null; required: number } | undefined;
+   let inputEstimate: number | undefined;
+   return {
+-    bodyBytes() {
+-      if (bodyBytes === undefined) bodyBytes = getSerializedBodyBytes(body);
+-      return bodyBytes;
++    bodyBytes(requiredBytes = Infinity) {
++      // A result below the bound it was measured with is exact; one at or above it is a lower
++      // bound that still answers every requirement up to that size. Measure again only when a
++      // larger requirement is not covered.
++      if (
++        !measured ||
++        (measured.bytes !== null && measured.bytes >= measured.required && measured.bytes < requiredBytes)
++      ) {
++        measured = { bytes: getSerializedBodyBytes(body, requiredBytes), required: requiredBytes };
++      }
++      return measured.bytes;
+     },
+     inputEstimate() {
+       if (inputEstimate === undefined) inputEstimate = estimateInputTokens(body);
+@@ -545,7 +571,8 @@ function isInputTokenCountPlausibleForBasis(
+   // The bound is bytes * 2 + 8192, so anything up to the fixed allowance is plausible for every
+   // body: skip stringifying a multi-megabyte request just to confirm a small count.
+   if (inputTokens <= INPUT_USAGE_FIXED_ALLOWANCE) return true;
+-  const bodyBytes = basis.bodyBytes();
 +  const requiredBytes = (inputTokens - INPUT_USAGE_FIXED_ALLOWANCE) / INPUT_USAGE_BYTE_MULTIPLIER;
-+  const bodyBytes = getSerializedBodyBytes(body, requiredBytes);
++  const bodyBytes = basis.bodyBytes(requiredBytes);
    if (bodyBytes === null) return true;
    const maximum = bodyBytes * INPUT_USAGE_BYTE_MULTIPLIER + INPUT_USAGE_FIXED_ALLOWANCE;
    return inputTokens <= maximum;
-@@ -569,7 +585,7 @@ function clearCachedTokenDetail<T extends UsageTokenDetail | null | undefined>(v
- function plausibleReportedInput(input: number, body: unknown): boolean {
-   if (input > 0) return isInputTokenCountPlausible(input, body);
+@@ -611,7 +638,7 @@ function clearCachedTokenDetail<T extends UsageTokenDetail | null | undefined>(v
+ function plausibleReportedInput(input: number, basis: RequestUsageBasis): boolean {
+   if (input > 0) return isInputTokenCountPlausibleForBasis(input, basis);
    if (input !== 0) return false;
--  const bytes = getSerializedBodyBytes(body);
-+  const bytes = getSerializedBodyBytes(body, 1);
+-  const bytes = basis.bodyBytes();
++  const bytes = basis.bodyBytes(1);
    return bytes === null || bytes === 0;
  }
  
-@@ -671,8 +687,8 @@ export function sanitizeUsagePayloadForRequest(
+@@ -717,8 +744,8 @@ export function sanitizeUsagePayloadForRequest(
      return replaceUsage(payload.message, "usage", FORMATS.CLAUDE);
    }
    if (payload.type === "message_delta" && payload.usage) {
@@ -114,15 +148,15 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2e3fde9b8e0bd11e2314475a7bc24cbf
      const delta = payload.usage;
      const deltaInput =
        tokenNumber(delta.input_tokens) +
-@@ -717,6 +733,7 @@ export function normalizeUsage(usage: UsageLike | null | undefined) {
+@@ -763,6 +790,7 @@ export function normalizeUsage(usage: UsageLike | null | undefined) {
    assignNumber("output_tokens", usage?.output_tokens);
    assignNumber("cache_read_input_tokens", usage?.cache_read_input_tokens);
    assignNumber("cache_creation_input_tokens", readCacheWriteUsage(usage).total);
 +  Object.assign(normalized, getCacheCreationTtlFields(usage));
-   const reportedCachedTokens =
-     usage?.cached_tokens ??
-     usage?.prompt_tokens_details?.cached_tokens ??
-@@ -763,7 +780,10 @@ export function carryEstimatedUsageMarker<T>(source: unknown, rebuilt: T): T {
+   const deepseekCacheHits =
+     normalized.cache_read_input_tokens === undefined &&
+     usableTokenCounter(usage.prompt_cache_hit_tokens)
+@@ -815,7 +843,10 @@ export function carryEstimatedUsageMarker<T>(source: unknown, rebuilt: T): T {
    const estimated =
      !!source && typeof source === "object" && (source as UsageLike).estimated === true;
    if (estimated && rebuilt && typeof rebuilt === "object") {
@@ -134,7 +168,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2e3fde9b8e0bd11e2314475a7bc24cbf
    }
    return rebuilt;
  }
-@@ -868,52 +888,15 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
+@@ -920,52 +951,15 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
      return null;
    }
  
@@ -193,7 +227,7 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2e3fde9b8e0bd11e2314475a7bc24cbf
    }
  
    // OpenAI Responses API format (response.completed or response.done)
-@@ -927,6 +910,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
+@@ -979,6 +973,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
        usage,
        normalizeUsage({
          ...cacheCreationFields(usage),
@@ -201,15 +235,15 @@ index 24788336c2b30da51bf9acb5ada2a1d14cb34228..2e3fde9b8e0bd11e2314475a7bc24cbf
          provider_credits: usage.provider_credits,
          cost_in_usd_ticks: usage.cost_in_usd_ticks,
          prompt_tokens: usage.input_tokens || usage.prompt_tokens || 0,
-@@ -952,6 +936,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
+@@ -1004,6 +999,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
    ) {
      const normalized = normalizeUsage({
        ...cacheCreationFields(chunk.usage),
 +      ...getCacheCreationTtlFields(chunk.usage),
        prompt_tokens: chunk.usage.prompt_tokens ?? chunk.usage.input_tokens ?? 0,
        completion_tokens: chunk.usage.completion_tokens ?? chunk.usage.output_tokens ?? 0,
-       cached_tokens:
-@@ -1096,7 +1081,7 @@ export function logUsage(
+       total_tokens: isEstimatedUsage(chunk.usage) ? undefined : chunk.usage.total_tokens,
+@@ -1149,7 +1145,7 @@ export function logUsage(
    usage: UsageLike | null | undefined,
    model: string | null = null,
    connectionId: string | null = null,

@@ -7,7 +7,7 @@ index f1b683b8f1e74cf943e056f25ae601a56ac76284..256153266c002b9c14eb8a5657d60296
  /**
   * Prompt-cache health — turns the raw cache columns of `call_logs` into a
   * summary an operator can act on.
-@@ -239,6 +240,9 @@
+@@ -239,6 +240,9 @@ type CacheHealthDbRow = {
    cache_write_cost_usd: number | null;
    cache_write_priced_tokens: number | null;
    timestamp: string | null;
@@ -17,7 +17,7 @@ index f1b683b8f1e74cf943e056f25ae601a56ac76284..256153266c002b9c14eb8a5657d60296
  };
  
  export interface CacheHealthResponse extends CacheHealthSummary {
-@@ -246,6 +250,7 @@
+@@ -246,6 +250,7 @@ export interface CacheHealthResponse extends CacheHealthSummary {
    since: string;
    /** True when the window held more calls than `MAX_ROWS` and only the newest were summarized. */
    truncated: boolean;
@@ -25,7 +25,7 @@ index f1b683b8f1e74cf943e056f25ae601a56ac76284..256153266c002b9c14eb8a5657d60296
  }
  
  /**
-@@ -272,12 +277,27 @@
+@@ -272,12 +277,27 @@ export function buildCacheHealthResponse(opts: {
    }
    params.push(MAX_ROWS + 1);
  
@@ -57,12 +57,11 @@ index f1b683b8f1e74cf943e056f25ae601a56ac76284..256153266c002b9c14eb8a5657d60296
          WHERE timestamp >= ?
            AND status = 200
            AND (tokens_cache_read IS NOT NULL OR tokens_cache_creation IS NOT NULL
-@@ -307,5 +327,17 @@
+@@ -307,5 +327,17 @@ export function buildCacheHealthResponse(opts: {
      }))
    );
  
 -  return { ...summary, timeRange: opts.range, since, truncated };
--}
 +  const native = summarizeNativeCacheHealth(
 +    rows.slice(0, MAX_ROWS).map((r) => ({
 +      model: r.model || r.requested_model || "unknown",
@@ -76,4 +75,4 @@ index f1b683b8f1e74cf943e056f25ae601a56ac76284..256153266c002b9c14eb8a5657d60296
 +    }))
 +  );
 +  return { ...summary, timeRange: opts.range, since, truncated, native };
-+}
+ }

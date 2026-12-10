@@ -25,11 +25,11 @@ index bfca6857e3f50569e7a4d89c67f76cbf57e1297b..addd077de7ebe5b41164f9c9ce4fe67c
 +import { randomUUID } from "node:crypto";
 +import { expect, test, type Page } from "@playwright/test";
 +import { gotoDashboardRoute } from "./helpers/dashboardAuth";
-
+ 
 -const SKIP = !process.env["RUN_CROSS_E2E"];
 +const inspector = "/dashboard/tools/traffic-inspector";
 +const bridge = "/dashboard/tools/agent-bridge";
-
+ 
 -// ---------------------------------------------------------------------------
 -// Helpers
 -// ---------------------------------------------------------------------------
@@ -42,7 +42,7 @@ index bfca6857e3f50569e7a4d89c67f76cbf57e1297b..addd077de7ebe5b41164f9c9ce4fe67c
 +    page.getByRole("heading", { level: 1, name: "AgentBridge", exact: true }),
 +  ).toBeVisible();
  }
-
+ 
 -// ---------------------------------------------------------------------------
 -// Tests
 -// ---------------------------------------------------------------------------
@@ -52,14 +52,14 @@ index bfca6857e3f50569e7a4d89c67f76cbf57e1297b..addd077de7ebe5b41164f9c9ce4fe67c
 +  await expect(empty.or(server)).toBeVisible();
 +  return await server.isVisible();
 +}
-
+ 
  test.describe("AgentBridge ↔ Traffic Inspector cross-page integration", () => {
 -  test.skip(SKIP, "Set RUN_CROSS_E2E=1 to run cross-page E2E tests");
 +  test.skip(
 +    !process.env.RUN_CROSS_E2E,
 +    "Set RUN_CROSS_E2E=1 for local cross-page tests",
 +  );
-
+ 
 -  test("sidebar shows both agent-bridge and traffic-inspector entries", async ({ page }) => {
 -    await page.goto("/dashboard");
 -    await page.waitForLoadState("networkidle");
@@ -87,7 +87,7 @@ index bfca6857e3f50569e7a4d89c67f76cbf57e1297b..addd077de7ebe5b41164f9c9ce4fe67c
 -      "a[href*='traffic-inspector'], [data-testid='sidebar-traffic-inspector']"
 -    ).first();
 +  });
-
+ 
 -    await expect(agentBridgeLink).toBeVisible({ timeout: 5000 });
 -    await expect(inspectorLink).toBeVisible({ timeout: 5000 });
 +  test("AgentBridge's quick link opens the traffic inspector", async ({
@@ -108,7 +108,7 @@ index bfca6857e3f50569e7a4d89c67f76cbf57e1297b..addd077de7ebe5b41164f9c9ce4fe67c
 +        .getByRole("heading", { level: 1, name: "Traffic Inspector" }),
 +    ).toBeVisible();
    });
-
+ 
 -  test("View in Traffic Inspector link from AgentBridge navigates correctly", async ({ page }) => {
 -    await page.goto("/dashboard/tools/agent-bridge");
 -    await page.waitForLoadState("networkidle");
@@ -146,7 +146,7 @@ index bfca6857e3f50569e7a4d89c67f76cbf57e1297b..addd077de7ebe5b41164f9c9ce4fe67c
 +      source.getByRole("option", { name: /Agent ?Bridge/i }),
 +    ).toHaveCount(1);
    });
-
+ 
 -  test("Traffic Inspector source filter includes agent-bridge option", async ({ page }) => {
 -    await page.goto("/dashboard/tools/traffic-inspector");
 -    await page.waitForLoadState("networkidle");
@@ -189,7 +189,7 @@ index bfca6857e3f50569e7a4d89c67f76cbf57e1297b..addd077de7ebe5b41164f9c9ce4fe67c
 +        .getByRole("button", { name: "Restart", exact: true }),
 +    ).toBeEnabled();
    });
-
+ 
 -  test("AgentBridge server control buttons exist and are interactable", async ({ page }) => {
 -    await page.goto("/dashboard/tools/agent-bridge");
 -    await page.waitForLoadState("networkidle");
@@ -225,7 +225,7 @@ index bfca6857e3f50569e7a4d89c67f76cbf57e1297b..addd077de7ebe5b41164f9c9ce4fe67c
 +    ).toBeVisible();
 +    expect(await hasProvider(page)).toBe(configured);
    });
-
+ 
 -  test("navigating from Inspector back to AgentBridge preserves state", async ({ page }) => {
 -    // Navigate to Inspector first
 -    await page.goto("/dashboard/tools/traffic-inspector");
@@ -252,7 +252,7 @@ index bfca6857e3f50569e7a4d89c67f76cbf57e1297b..addd077de7ebe5b41164f9c9ce4fe67c
 +    await expect(alwaysOn).toBeDisabled();
 +    await expect(alwaysOn).toHaveAttribute("aria-pressed", "true");
    });
-
+ 
 -  test("Traffic Inspector shows AgentBridge mode as always-on in capture sources", async ({ page }) => {
 -    await page.goto("/dashboard/tools/traffic-inspector");
 -    await page.waitForLoadState("networkidle");

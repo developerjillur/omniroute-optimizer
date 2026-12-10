@@ -1,8 +1,8 @@
 diff --git a/src/app/api/cli-tools/all-statuses/route.ts b/src/app/api/cli-tools/all-statuses/route.ts
-index 1e7bbe21d3d097a8e5d14d3ce35a42726a884ea8..35ad8ecb94309fe67a9913baec8565c7abe8232f 100644
+index 91b48971611db1b19a50fb9f34447e2aaedb56db..e2c77260256b4bfb71d1ecebedcbb307937bfbdc 100644
 --- a/src/app/api/cli-tools/all-statuses/route.ts
 +++ b/src/app/api/cli-tools/all-statuses/route.ts
-@@ -195,9 +195,9 @@ export async function GET(request: Request): Promise<Response> {
+@@ -218,9 +218,9 @@ export async function GET(request: Request): Promise<Response> {
              detection: {
                installed: runtime.installed,
                runnable: runtime.runnable,

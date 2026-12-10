@@ -5,7 +5,7 @@ index 8fe4f1469b2a6b434853e9251e5f48afc67323bc..50edc85fda93a0c2b9a9d0ede37f0e4f
 @@ -72,6 +72,12 @@ const REAL_VERSIONS = REAL_FILES.map((file) => /^(\d+)_/.exec(file)?.[1]).filter
    (version): version is string => version !== undefined
  );
-
+ 
 +const compatibilityVersions = [
 +  ["197_native_claude_cache_details.sql", "legacy-197-native_claude_cache_details"],
 +  ["198_usage_history_cache_ttl.sql", "legacy-198-usage_history_cache_ttl"],

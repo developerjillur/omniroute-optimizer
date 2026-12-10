@@ -4,7 +4,7 @@ index 9523baa827b4ee280360b6d28f15adfdd421fd61..af7ee31507f98fab3e37ad5f10e448ef
 +++ b/tests/unit/messages-count-tokens-key-policy.test.ts
 @@ -34,7 +34,7 @@ async function resetStorage() {
  }
-
+ 
  async function seedConnection(provider: string, apiKey: string, priority: number) {
 -  return providersDb.createProviderConnection({
 +  const connection = await providersDb.createProviderConnection({
@@ -18,7 +18,7 @@ index 9523baa827b4ee280360b6d28f15adfdd421fd61..af7ee31507f98fab3e37ad5f10e448ef
 +  assert.ok(connection, "test provider connection must exist");
 +  return connection;
  }
-
+ 
  async function seedKey(permissions: Record<string, unknown>) {
 @@ -176,3 +178,38 @@ test("count_tokens with an unrestricted key keeps the provider count (unchanged)
      upstream.restore();

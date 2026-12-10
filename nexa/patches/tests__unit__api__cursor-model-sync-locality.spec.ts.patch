@@ -2,7 +2,8 @@ diff --git a/tests/unit/api/cursor-model-sync-locality.spec.ts b/tests/unit/api/
 index c0c791fb34d0ad1474e2f431c020c420058353ea..50e69149f0e12e226e022f7002fac1d28b749aea 100644
 --- a/tests/unit/api/cursor-model-sync-locality.spec.ts
 +++ b/tests/unit/api/cursor-model-sync-locality.spec.ts
-@@ -158,5 +158,9 @@ async function connection(
+@@ -157,7 +157,11 @@ async function connection(
+     name: "isolated Cursor locality fixture",
      isActive: true,
      ...(options.withToken ? { accessToken: "fixture-cursor-session" } : {}),
 -    providerSpecificData: { autoFetchModels: options.autoFetchModels ?? true },
@@ -13,3 +14,4 @@ index c0c791fb34d0ad1474e2f431c020c420058353ea..50e69149f0e12e226e022f7002fac1d2
 +    },
    });
  }
+ 

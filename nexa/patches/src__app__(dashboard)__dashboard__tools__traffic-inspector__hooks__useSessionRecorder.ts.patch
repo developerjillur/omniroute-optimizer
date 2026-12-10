@@ -4,16 +4,16 @@ index 207ae2e7552ad08d76f526649c2b0c02fe081966..0d00254e81ada7bdbd342604c094c862
 +++ b/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useSessionRecorder.ts
 @@ -1,9 +1,10 @@
  "use client";
-
+ 
  import { useCallback, useEffect, useRef, useState } from "react";
 +import { recordingEntries } from "./recordingEntries";
  import type { WsEvent } from "@/mitm/inspector/types";
-
+ 
 -const WS_PATH = "/api/tools/traffic-inspector/ws";
 +const STREAM_PATH = "/api/tools/traffic-inspector/events";
  const SNAPSHOT_FLUSH_MS = 500;
  const SNAPSHOT_FLUSH_BATCH = 10;
-
+ 
 @@ -29,9 +30,10 @@ export function useSessionRecorder() {
    const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
    const startTimeRef = useRef<number>(0);
@@ -24,12 +24,12 @@ index 207ae2e7552ad08d76f526649c2b0c02fe081966..0d00254e81ada7bdbd342604c094c862
    const pendingSnapshotsRef = useRef<string[]>([]);
 +  const flushTail = useRef(Promise.resolve());
    const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
+ 
    useEffect(() => {
 @@ -63,23 +65,27 @@ export function useSessionRecorder() {
      };
    }, []);
-
+ 
 -  const flushSnapshots = useCallback(async (sessionId: string) => {
 -    if (pendingSnapshotsRef.current.length === 0) return;
 -    const batch = pendingSnapshotsRef.current.splice(0, pendingSnapshotsRef.current.length);
@@ -68,7 +68,7 @@ index 207ae2e7552ad08d76f526649c2b0c02fe081966..0d00254e81ada7bdbd342604c094c862
 +    });
 +    return flushTail.current;
    }, []);
-
+ 
    const scheduleFlush = useCallback(
 @@ -99,7 +105,8 @@ export function useSessionRecorder() {
        flushTimerRef.current = null;
@@ -82,14 +82,14 @@ index 207ae2e7552ad08d76f526649c2b0c02fe081966..0d00254e81ada7bdbd342604c094c862
      }
 @@ -126,11 +133,10 @@ export function useSessionRecorder() {
          }, 1000);
-
+ 
          // Open a dedicated WS to capture traffic events during the recording window
 -        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
 -        const wsUrl = `${proto}//${window.location.host}${WS_PATH}`;
 -        const ws = new WebSocket(wsUrl);
 +        const ws = new EventSource(STREAM_PATH);
          recordingWsRef.current = ws;
-
+ 
 +        const open = new Set<string>();
          ws.onmessage = (ev: MessageEvent) => {
            if (!mountedRef.current) return;
@@ -111,7 +111,7 @@ index 207ae2e7552ad08d76f526649c2b0c02fe081966..0d00254e81ada7bdbd342604c094c862
 @@ -150,7 +157,7 @@ export function useSessionRecorder() {
            }
          };
-
+ 
 -        ws.onerror = () => ws.close();
 +        // EventSource reconnects and retains the recording subscription automatically.
        } catch {

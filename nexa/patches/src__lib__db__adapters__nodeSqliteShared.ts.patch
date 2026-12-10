@@ -6,12 +6,12 @@ index 4a378e8126e08b4a8ad47ea0a54270a9ad4a1156..8a3a36b4682fef4308202690ffe33d87
 -import fs from "node:fs";
 +import { backupFileSnapshot } from "./fileSnapshot.mjs";
  import type { PreparedStatement, RunResult, SqliteAdapter } from "./types";
-
+ 
  export interface NodeSqliteDatabaseLike {
 @@ -115,7 +115,7 @@ export function createNodeSqliteAdapterFromDatabase(
      return entry.stmt;
    }
-
+ 
 -  function runSavepoint<T>(fn: (...args: unknown[]) => T, ...args: unknown[]): T {
 +  function runSavepoint<T, Args extends unknown[]>(fn: (...args: Args) => T, ...args: Args): T {
      const sp = `sp_${Math.random().toString(36).slice(2)}`;
@@ -31,7 +31,7 @@ index 4a378e8126e08b4a8ad47ea0a54270a9ad4a1156..8a3a36b4682fef4308202690ffe33d87
 @@ -228,10 +228,11 @@ export function createNodeSqliteAdapterFromDatabase(
          return;
        }
-
+ 
 -      try {
 -        db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
 -      } catch {}

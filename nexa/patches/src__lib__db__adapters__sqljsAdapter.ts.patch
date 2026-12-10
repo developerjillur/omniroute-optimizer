@@ -5,7 +5,7 @@ index 6e91adcea6bb74c45e0397c092bdf9558c99a33f..3e45a61610d16045cd123706f063016b
 @@ -307,7 +307,7 @@ export async function createSqlJsAdapter(filePath: string): Promise<SqliteAdapte
      }, SAVE_DEBOUNCE_MS);
    }
-
+ 
 -  function runSavepoint<T>(fn: (...args: unknown[]) => T, ...args: unknown[]): T {
 +  function runSavepoint<T, Args extends unknown[]>(fn: (...args: Args) => T, ...args: Args): T {
      const sp = `sp_${Math.random().toString(36).slice(2)}`;
@@ -14,11 +14,11 @@ index 6e91adcea6bb74c45e0397c092bdf9558c99a33f..3e45a61610d16045cd123706f063016b
 @@ -436,8 +436,8 @@ export async function createSqlJsAdapter(filePath: string): Promise<SqliteAdapte
        );
      },
-
+ 
 -    transaction<T>(fn: (...args: unknown[]) => T): (...args: unknown[]) => T {
 -      return (...args: unknown[]) => runSavepoint(fn, ...args);
 +    transaction<T, Args extends unknown[] = unknown[]>(fn: (...args: Args) => T): (...args: Args) => T {
 +      return (...args: Args) => runSavepoint(fn, ...args);
      },
-
+ 
      immediate(fn: () => void): void {

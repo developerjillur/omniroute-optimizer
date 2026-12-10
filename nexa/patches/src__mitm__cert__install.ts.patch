@@ -1,24 +1,24 @@
 diff --git a/src/mitm/cert/install.ts b/src/mitm/cert/install.ts
-index 2033ad8df08737599a7221ce44a0ab3eaeda07f0..abf65da20b7748528485434202cf30d5309ea754 100644
+index 31b90ef24265bc0184ff1f12deb5baaaae0eda04..e5ba6f43d3b797129cd04678f7806a1081e821bd 100644
 --- a/src/mitm/cert/install.ts
 +++ b/src/mitm/cert/install.ts
-@@ -116,9 +116,9 @@ function getCertFingerprint(certPath: string): string {
+@@ -126,9 +126,9 @@ function getCertFingerprint(certPath: string): string {
  /**
   * Check if certificate is already installed in system store
   */
 -export async function checkCertInstalled(certPath: string): Promise<boolean> {
--  if (IS_WIN) return checkCertInstalledWindows(certPath);
--  if (IS_MAC) return checkCertInstalledMac(certPath);
+-  if (isWin()) return checkCertInstalledWindows(certPath);
+-  if (isMac()) return checkCertInstalledMac(certPath);
 +export async function checkCertInstalled(certPath: string, timeout?: number): Promise<boolean> {
-+  if (IS_WIN) return checkCertInstalledWindows(certPath, timeout);
-+  if (IS_MAC) return checkCertInstalledMac(certPath, timeout);
++  if (isWin()) return checkCertInstalledWindows(certPath, timeout);
++  if (isMac()) return checkCertInstalledMac(certPath, timeout);
    return checkCertInstalledLinux(certPath);
  }
-
-@@ -135,15 +135,14 @@ export function macCertOutputHasFingerprint(securityOutput: string, fingerprint:
+ 
+@@ -145,15 +145,14 @@ export function macCertOutputHasFingerprint(securityOutput: string, fingerprint:
    return normalize(securityOutput).includes(normalize(fingerprint));
  }
-
+ 
 -async function checkCertInstalledMac(certPath: string): Promise<boolean> {
 +async function checkCertInstalledMac(certPath: string, timeout?: number): Promise<boolean> {
    try {
@@ -37,10 +37,10 @@ index 2033ad8df08737599a7221ce44a0ab3eaeda07f0..abf65da20b7748528485434202cf30d5
      return macCertOutputHasFingerprint(output, fingerprint);
    } catch {
      return false;
-@@ -177,9 +176,9 @@ export function certutilThumbprint(certPath: string): string {
+@@ -187,9 +186,9 @@ export function certutilThumbprint(certPath: string): string {
    return getCertFingerprint(certPath).replace(/:/g, "");
  }
-
+ 
 -async function checkCertInstalledWindows(certPath: string): Promise<boolean> {
 +async function checkCertInstalledWindows(certPath: string, timeout?: number): Promise<boolean> {
    try {

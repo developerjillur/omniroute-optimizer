@@ -10,7 +10,7 @@ index 403522a6792275351b0c517b850a06e03510fa5b..45e4a45d529ffaff5a470e1b7342f1df
    hasCodexScopeCooldown,
 @@ -25,6 +26,16 @@ export function saveQuotaSnapshot(snapshot: Omit<QuotaSnapshotRow, "id" | "creat
    const now = new Date().toISOString();
-
+ 
    try {
 +    if (snapshot.provider === "claude") {
 +      const prior = db
@@ -27,7 +27,7 @@ index 403522a6792275351b0c517b850a06e03510fa5b..45e4a45d529ffaff5a470e1b7342f1df
         (provider, connection_id, window_key, remaining_percentage, is_exhausted,
 @@ -182,17 +193,9 @@ export function getQuotaSnapshots(opts: {
  }
-
+ 
  /**
 - * Returns the single latest snapshot row for each distinct `window_key`
 - * ever observed for this connection.
@@ -77,6 +77,6 @@ index 403522a6792275351b0c517b850a06e03510fa5b..45e4a45d529ffaff5a470e1b7342f1df
        )
 -      .all(connectionId);
 +      .all({ connectionId });
-
+ 
      // A window whose latest row retires it is no longer one of the connection's windows.
      return rows

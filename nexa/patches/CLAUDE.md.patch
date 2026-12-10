@@ -1,10 +1,10 @@
 diff --git a/CLAUDE.md b/CLAUDE.md
-index 5e7115287f59375a3b4ad55850b2ed82831f1ac0..bb3d562aff835c5351795e177036aa748f9b7ec9 100644
+index b96b1c9425427e58f72cb8f96a4c1f1348934bbf..c146809c74387d8751856558485239f881c308b4 100644
 --- a/CLAUDE.md
 +++ b/CLAUDE.md
-@@ -7,6 +7,51 @@ assistant (architecture, conventions, testing, quality gates, git workflow, the
- PII learnings). Read it in full; do not re-add project rules here. Everything below applies ONLY
- to Claude Code — operational refinements of rules already defined in `AGENTS.md`.
+@@ -4,6 +4,51 @@
+ 
+ **All project rules live in [`AGENTS.md`](AGENTS.md)** — the single source of truth for every AI assistant; the import above already loads it. Do not re-add project rules here. Everything below applies ONLY to Claude Code — operational refinements of rules already defined in `AGENTS.md`.
  
 +---
 +
@@ -53,4 +53,4 @@ index 5e7115287f59375a3b4ad55850b2ed82831f1ac0..bb3d562aff835c5351795e177036aa74
 +
  ## Worktree isolation — Claude Code specifics
  
- The full mandatory worktree protocol (base-branch confirmation, `.claude/worktrees/` canonical
+ - Confirm the base branch with the operator via `AskUserQuestion` (Hard Rule #19) unless they already told you.

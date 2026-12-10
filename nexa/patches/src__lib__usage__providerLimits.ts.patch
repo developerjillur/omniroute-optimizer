@@ -1,18 +1,18 @@
 diff --git a/src/lib/usage/providerLimits.ts b/src/lib/usage/providerLimits.ts
-index d2b66856fb0c74d17899202461c861898f77627f..8df7dd60734429e0b779d26211ec9878261e5cd8 100644
+index a513cbf8f32ea332a05b95bc462ffa8c38404124..841d0fe668061b03d9e7c352cd305a4e3d87b2e4 100644
 --- a/src/lib/usage/providerLimits.ts
 +++ b/src/lib/usage/providerLimits.ts
-@@ -22,7 +22,8 @@ import {
+@@ -26,7 +26,8 @@ import {
    type ProviderLimitsCacheEntry,
  } from "@/lib/db/providerLimits";
  import { syncToCloud } from "@/lib/cloudSync";
 -import { setQuotaCache } from "@/domain/quotaCache";
 +import { getQuotaCache, setQuotaCache } from "@/domain/quotaCache";
 +import { getClaudeQuotaSchedule } from "@/domain/claudeQuotaSchedule";
- import { buildClaudeExtraUsageConnectionUpdate } from "@/lib/providers/claudeExtraUsage";
+ import { trackCapAndBuildClaudeExtraUsageUpdate } from "@/domain/claudeExtraUsageCap";
  import { clearRecoveredProviderState } from "@/sse/services/auth";
  import { hasObservedClaudeQuotaResetAfter } from "@/lib/db/quotaResetEvents";
-@@ -1025,12 +1026,13 @@ async function fetchLiveProviderLimitsWithOptions(
+@@ -1038,12 +1039,13 @@ async function fetchLiveProviderLimitsWithOptions(
    usage: JsonRecord;
    codexFence?: CodexConnectionFence | null;
  }> {
@@ -28,7 +28,7 @@ index d2b66856fb0c74d17899202461c861898f77627f..8df7dd60734429e0b779d26211ec9878
  
    if (!isSupportedUsageConnection(connection)) {
      throw withStatus(new Error("Usage not available for this connection"), 400);
-@@ -1076,7 +1078,7 @@ async function fetchLiveProviderLimitsWithOptions(
+@@ -1089,7 +1091,7 @@ async function fetchLiveProviderLimitsWithOptions(
  
    const fetchUsageWithContext = async (proxyConfig: unknown) =>
      runWithProxyContext(proxyConfig, async () => {
@@ -37,7 +37,7 @@ index d2b66856fb0c74d17899202461c861898f77627f..8df7dd60734429e0b779d26211ec9878
        let wasRefreshed = false;
  
        const result = await refreshAndUpdateCredentials(conn, {
-@@ -1387,8 +1389,17 @@ export async function syncAllProviderLimits(
+@@ -1404,8 +1406,17 @@ export async function syncAllProviderLimits(
      errors[connectionId] = reason?.message || "Failed to refresh provider limits";
    };
  
@@ -57,7 +57,7 @@ index d2b66856fb0c74d17899202461c861898f77627f..8df7dd60734429e0b779d26211ec9878
  
    // OAuth connections are processed STRICTLY SEQUENTIALLY (chunk size 1) with a
    // spacing gap so a single host never bursts simultaneous usage/refresh
-@@ -1424,8 +1435,8 @@ export async function syncAllProviderLimits(
+@@ -1441,8 +1452,8 @@ export async function syncAllProviderLimits(
  
    return {
      total: connections.length,

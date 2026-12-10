@@ -11,7 +11,7 @@ index c4c886909490032cdf7a1d067e224ae1733e4afc..ba76caf5689db72f4d9c72e7d00d2265
        mode === "selected"
          ? await getProviderConnections()
          : await getProviderConnections({ isActive: true });
-
+ 
 +    const allConnections = rows.filter(
 +      (row): row is typeof row & { id: string; provider: string } =>
 +        typeof row.id === "string" && typeof row.provider === "string"

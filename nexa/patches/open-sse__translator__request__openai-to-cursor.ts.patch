@@ -1,8 +1,8 @@
 diff --git a/open-sse/translator/request/openai-to-cursor.ts b/open-sse/translator/request/openai-to-cursor.ts
-index b32adf670e7b40ea96459885a0c633fadabd39e3..9e07e2794de3545731654bb3c30db25d25adc648 100644
+index 8b6167ba5950c62b88b64019ae1e271640c42559..434aef66e5911cb71f616c79b974d4c57ef0bbe5 100644
 --- a/open-sse/translator/request/openai-to-cursor.ts
 +++ b/open-sse/translator/request/openai-to-cursor.ts
-@@ -66,7 +66,7 @@ function buildToolResultBlock(toolName: string, toolCallId: string, resultText:
+@@ -74,7 +74,7 @@ function withPairedId<T extends { id?: unknown }>(toolCall: T): T {
  }
  
  function convertMessages(messages, preserveToolResults = false) {

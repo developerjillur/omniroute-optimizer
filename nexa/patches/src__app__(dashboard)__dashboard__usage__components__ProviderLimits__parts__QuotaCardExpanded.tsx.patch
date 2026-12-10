@@ -1,8 +1,8 @@
 diff --git a/src/app/(dashboard)/dashboard/usage/components/ProviderLimits/parts/QuotaCardExpanded.tsx b/src/app/(dashboard)/dashboard/usage/components/ProviderLimits/parts/QuotaCardExpanded.tsx
-index c997d204e063050e17d99ecc4b1ed927dc327d51..df3a28b713f3fe1bca59ad2580767e767e638919 100644
+index 84d870cc42c4c471f90988a0a3d70c1f4a31fe4f..d42f7c7f13aaca2a6a30dee0ec7a8677e173335d 100644
 --- a/src/app/(dashboard)/dashboard/usage/components/ProviderLimits/parts/QuotaCardExpanded.tsx
 +++ b/src/app/(dashboard)/dashboard/usage/components/ProviderLimits/parts/QuotaCardExpanded.tsx
-@@ -33,6 +33,8 @@
+@@ -33,6 +33,8 @@ import KiloPassMeter from "./KiloPassMeter";
  import QuotaCardSpeed from "./QuotaCardSpeed";
  import { hasCodexPaidCredits, type CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
  import AntigravityQuotaGroups, { resolveAntigravityQuotaGroups } from "../AntigravityQuotaGroups";
@@ -11,7 +11,7 @@ index c997d204e063050e17d99ecc4b1ed927dc327d51..df3a28b713f3fe1bca59ad2580767e76
  import CursorModelUsageTable from "../CursorModelUsageTable";
  
  const CURRENCY_SYMBOLS: Record<string, string> = {
-@@ -495,6 +497,10 @@
+@@ -495,6 +497,10 @@ export default function QuotaCardExpanded({
          </Button>
        )}
  

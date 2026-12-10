@@ -3,14 +3,14 @@ index f62eeeacf607e3139689267b8c87377c8c885d1d..c2de6b23699fccbc18b007f146d8b39f
 --- a/tests/unit/ui/traffic-inspector-json-tree.test.tsx
 +++ b/tests/unit/ui/traffic-inspector-json-tree.test.tsx
 @@ -14,6 +14,8 @@ vi.mock("next-intl", () => ({
-
+ 
  const { RequestBodyTab } =
    await import("@/app/(dashboard)/dashboard/tools/traffic-inspector/components/tabs/RequestBodyTab");
 +const { ResponseBodyTab } =
 +  await import("@/app/(dashboard)/dashboard/tools/traffic-inspector/components/tabs/ResponseBodyTab");
  const { JsonViewer } =
    await import("@/app/(dashboard)/dashboard/tools/traffic-inspector/components/shared/JsonViewer");
-
+ 
 @@ -142,3 +144,51 @@ describe("JsonViewer on the kit JsonTree", () => {
      expect(container.querySelector('[role="alert"]')).toBeNull();
    });

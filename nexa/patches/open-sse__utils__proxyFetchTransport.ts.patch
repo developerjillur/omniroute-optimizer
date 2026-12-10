@@ -1,13 +1,13 @@
 diff --git a/open-sse/utils/proxyFetchTransport.ts b/open-sse/utils/proxyFetchTransport.ts
-index 45cd81237846cf31e9f14a25fbc8f4217a378773..4aa11336f89e05cc8d53d753e76f44983dd7bf87 100644
+index 52160cbad182d6b15b9a9b03ffdf9a4c6fec2980..dbcbad8030f9003618aed6efd30dce80285e70ce 100644
 --- a/open-sse/utils/proxyFetchTransport.ts
 +++ b/open-sse/utils/proxyFetchTransport.ts
 @@ -1,3 +1,4 @@
 +import { markAmbiguousDelivery } from "./ambiguousDelivery.ts";
- import { fetch as undiciFetch } from "undici";
  import type { AsyncLocalStorage } from "node:async_hooks";
  import { withPayloadTraffic, type TrafficRecorderOverride } from "./proxyTrafficTransport.ts";
-@@ -21,6 +22,9 @@ import {
+ import {
+@@ -22,6 +23,9 @@ import {
    isDedicatedCodexImageRequest,
    codexImageResponseStartTimeoutMs,
    canResendAfterTransportError,
@@ -17,15 +17,23 @@ index 45cd81237846cf31e9f14a25fbc8f4217a378773..4aa11336f89e05cc8d53d753e76f4498
    requestHasNonReplayableBody,
    tagProxyUnreachable,
    RELAY_POOL_AGENT,
-@@ -91,8 +95,14 @@ export async function dispatchProxyFetch(
+@@ -90,12 +94,18 @@ export async function dispatchProxyFetch(
    if (context === DIRECT_PROXY_CONTEXT)
      return withPayloadTraffic(runtime.originalFetch, null, deps.recordTraffic)(input, options);
    // Explicit dispatchers may not match the ambient context, so never guess their proxy identity.
 -  if (options.dispatcher)
--    return withPayloadTraffic(rawUndici(deps), undefined, deps.recordTraffic)(input, options);
+-    return withPayloadTraffic(
+-      getUndiciFetch(deps.undiciFetch),
+-      undefined,
+-      deps.recordTraffic
+-    )(input, options);
 +  if (options.dispatcher) {
 +    try {
-+      return await withPayloadTraffic(rawUndici(deps), undefined, deps.recordTraffic)(input, options);
++      return await withPayloadTraffic(
++        getUndiciFetch(deps.undiciFetch),
++        undefined,
++        deps.recordTraffic
++      )(input, options);
 +    } catch (error) {
 +      if (hasAmbiguousSocketDelivery(input, options, error)) throw markAmbiguousDelivery(error);
 +      throw error;
@@ -34,22 +42,22 @@ index 45cd81237846cf31e9f14a25fbc8f4217a378773..4aa11336f89e05cc8d53d753e76f4498
    const target = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
    const { source, proxyUrl } = resolveRoute(runtime, target);
    if (!proxyUrl)
-@@ -166,6 +176,14 @@ async function sendRelay(
+@@ -172,6 +182,14 @@ async function sendRelay(
          signal: controller.signal,
        });
      } catch (error) {
 +      const ambiguous =
-+        !options.signal?.aborted &&
++        !signal?.aborted &&
 +        !isAmbiguousFailureReplaySafe(input, options) &&
 +        !wasRejectedBeforeWrite(error) &&
 +        (isProxyTransportFailure(error) || controller.signal.aborted);
 +      if (ambiguous) {
 +        throw markAmbiguousDelivery(controller.signal.aborted ? relayTimeout(request.url) : error);
 +      }
-       validateRelayRetry(error, controller.signal, options.signal, request.url, attempt, max);
+       validateRelayRetry(error, controller.signal, signal, request.url, attempt, max);
        if (!canResendAfterTransportError(input, options, error)) throw error;
        lastError = error;
-@@ -269,8 +287,14 @@ async function sendProxy(
+@@ -281,8 +299,14 @@ async function sendProxy(
          max <= 1 ||
          !isProxyTransportFailure(error) ||
          !canResendAfterTransportError(input, options, error)
@@ -64,5 +72,5 @@ index 45cd81237846cf31e9f14a25fbc8f4217a378773..4aa11336f89e05cc8d53d753e76f4498
 +        throw ambiguous ? markAmbiguousDelivery(failure) : failure;
 +      }
        lastError = error;
-       await new Promise((resolve) => setTimeout(resolve, RETRY_BACKOFF_MS));
+       await waitForRetry(RETRY_BACKOFF_MS, signal);
      }

@@ -1,8 +1,8 @@
 diff --git a/open-sse/services/claudeCodeCCH.ts b/open-sse/services/claudeCodeCCH.ts
-index 49128f0c4cd756632d8f0a0f15c4bc9707617740..14721df2cc62843c3d69cb639b0657a480276ce5 100644
+index 38c90396810693ac103f3153cfef902e44714c2b..449a2a1d83dceb8cfbfa2441008a7f2d9cd84681 100644
 --- a/open-sse/services/claudeCodeCCH.ts
 +++ b/open-sse/services/claudeCodeCCH.ts
-@@ -81,7 +81,7 @@
+@@ -85,7 +85,7 @@ function systemValueRange(json: string): [number, number] | null {
  }
  
  /** Index of the billing header's `cch=00000;` placeholder, or -1. */
@@ -11,7 +11,7 @@ index 49128f0c4cd756632d8f0a0f15c4bc9707617740..14721df2cc62843c3d69cb639b0657a4
    // Cheap exit: most bodies carry no billing header, so skip the scan below.
    if (!body.includes("x-anthropic-billing-header")) return -1;
    let from = body.indexOf(LEGACY_ANCHOR);
-@@ -95,8 +95,8 @@
+@@ -99,8 +99,8 @@ function findBillingPlaceholder(body: string): number {
    }
    // The placeholder must sit inside this one string value.
    const valueEnd = body.indexOf('"', from);
@@ -22,7 +22,7 @@ index 49128f0c4cd756632d8f0a0f15c4bc9707617740..14721df2cc62843c3d69cb639b0657a4
  }
  
  let xxhashPromise: Promise<void> | null = null;
-@@ -121,18 +121,15 @@
+@@ -134,18 +134,15 @@ export async function computeCCH(bodyBytes: Uint8Array): Promise<string> {
  }
  
  export async function signRequestBody(bodyString: string): Promise<string> {
@@ -32,7 +32,7 @@ index 49128f0c4cd756632d8f0a0f15c4bc9707617740..14721df2cc62843c3d69cb639b0657a4
 -  const placeholderAt = findBillingPlaceholder(bodyString);
 -  if (placeholderAt < 0) return bodyString;
 -  const encoder = new TextEncoder();
--  const bodyBytes = encoder.encode(bodyString);
+-  const bodyBytes = encoder.encode(hashView(bodyString));
 -  const token = await computeCCH(bodyBytes);
 +  const tokenAt = findBillingCch(bodyString);
 +  if (tokenAt < 0) return bodyString;
@@ -40,7 +40,7 @@ index 49128f0c4cd756632d8f0a0f15c4bc9707617740..14721df2cc62843c3d69cb639b0657a4
 +    bodyString.slice(0, tokenAt) +
 +    CCH_PLACEHOLDER +
 +    bodyString.slice(tokenAt + CCH_PLACEHOLDER.length);
-+  const token = await computeCCH(new TextEncoder().encode(unsigned));
++  const token = await computeCCH(new TextEncoder().encode(hashView(unsigned)));
    return (
 -    bodyString.slice(0, placeholderAt) +
 -    `cch=${token};` +

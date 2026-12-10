@@ -1,21 +1,24 @@
 diff --git a/tests/unit/hard-session-lease-bypass-inventory.test.ts b/tests/unit/hard-session-lease-bypass-inventory.test.ts
-index 8b3aacfcbc8c49ee3ae186f7f6484dba5e739138..e0569ac07e11037da51c05715d958b3b3738b3ee 100644
+index b73e3fd99752e65f5d0379dbef38f5796d9f312e..b6eced98a9fba5ba4ff3c0df7f70a7736074ee42 100644
 --- a/tests/unit/hard-session-lease-bypass-inventory.test.ts
 +++ b/tests/unit/hard-session-lease-bypass-inventory.test.ts
-@@ -124,5 +124,5 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
-     "src/lib/skills/webFetchExecution.ts": 1,
-     "src/sse/handlers/chat.ts": 2,
+@@ -137,7 +137,7 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
+     // The chat dispatch credential selection moved out of chat.ts into this helper (model
+     // availability evidence, opt-in): same class-A site, same allowlist and quota preflight.
+     "src/sse/handlers/chatCredentialSelection.ts": 1,
 -    "src/sse/services/auth.ts": 4,
 +    "src/sse/services/auth.ts": 5,
      "src/sse/services/imageCredentialRetry.ts": 1,
    },
-@@ -195,5 +195,4 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
+   executor: {
+@@ -210,13 +210,13 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
+     "src/app/api/providers/[id]/fal/route.ts": 1,
      "src/lib/providers/volcPlanAutoSyncBackfill.ts": 1,
      "src/lib/providers/volcenginePlanBinding.ts": 1,
 -    "src/app/(dashboard)/dashboard/tools/agent-bridge/page.tsx": 1,
      "src/app/api/cloud/auth/route.ts": 1,
      "src/app/api/cloud/credentials/update/route.ts": 1,
-@@ -201,5 +200,6 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
+     // #16747: combo import reads the connection rows only for their provider names, to warn
      // about combos whose provider has no connection; no selection or dispatch (class C).
      "src/app/api/combos/import/route.ts": 1,
 -    "src/app/api/models/route.ts": 1,
@@ -23,7 +26,9 @@ index 8b3aacfcbc8c49ee3ae186f7f6484dba5e739138..e0569ac07e11037da51c05715d958b3b
 +    "src/app/api/models/route.ts": 2,
      // #13487 (61198da9e): Test-all reads the provider's rows once only to reject
      // with 409 when every connection is disabled — a state read behind the
-@@ -395,5 +395,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
+     // management route; the per-model probes it dispatches still go through the
+@@ -421,7 +421,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
+     // `museSessionIsOwned` deciding whether provider failover may change provider.
      "src/sse/handlers/chat/museOwnership.ts": 2,
      "src/sse/handlers/chatHelpers.ts": 1,
 +    // Native ownership reads add one eligible-account lookup.
@@ -32,3 +37,4 @@ index 8b3aacfcbc8c49ee3ae186f7f6484dba5e739138..e0569ac07e11037da51c05715d958b3b
 +    "src/sse/services/googleAccountVerification.ts": 5,
    },
  };
+ 

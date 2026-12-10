@@ -2,10 +2,12 @@ diff --git a/src/app/api/services/_shared/installRoute.ts b/src/app/api/services
 index 5d23725799333fb6f304fa4b4dec4fb0cee96e98..8aa66f1c57fdbec08f21e5b7a150594a2de8581b 100644
 --- a/src/app/api/services/_shared/installRoute.ts
 +++ b/src/app/api/services/_shared/installRoute.ts
-@@ -60,5 +60,5 @@ export async function handleServiceInstall(
+@@ -59,7 +59,7 @@ export async function handleServiceInstall(
+   install: ServiceInstaller
  ): Promise<Response> {
    const parsed = await readServiceInstallVersion(request);
 -  if (!parsed.ok) {
 +  if (parsed.ok === false) {
      return parsed.response;
    }
+ 

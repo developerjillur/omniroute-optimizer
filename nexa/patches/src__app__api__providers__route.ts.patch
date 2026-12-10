@@ -1,5 +1,5 @@
 diff --git a/src/app/api/providers/route.ts b/src/app/api/providers/route.ts
-index ab01ceea8ba3eab2ee01ca15102c222b00cf797f..0d8815035e8b84cc95b3e03e3c9157e718bbf3eb 100644
+index d5eb6bed961935dcc3eda70b3687a300a7ad6dc9..bee886d6acc72312eebccff2d7d54b42350ed87e 100644
 --- a/src/app/api/providers/route.ts
 +++ b/src/app/api/providers/route.ts
 @@ -94,7 +94,7 @@ function projectCodexAccountPoolWithRoutingQuota(
@@ -22,29 +22,27 @@ index ab01ceea8ba3eab2ee01ca15102c222b00cf797f..0d8815035e8b84cc95b3e03e3c9157e7
 +  const children = [withRoutingQuota(primary), withRoutingQuota(secondary)] as const;
    return { ...projection, children };
  }
-
-@@ -434,6 +435,11 @@ export async function POST(request: Request) {
+ 
+@@ -442,12 +443,17 @@ export async function POST(request: Request) {
        testStatus: testStatus || "unknown",
      });
-
+ 
 +    const connectionId = newConnection.id;
 +    if (typeof connectionId !== "string" || !connectionId) {
 +      throw new Error("Created provider connection has no ID");
 +    }
 +
-     // Auto-trigger model discovery only for an explicit autoFetchModels opt-in.
-     // Fire-and-forget: model sync can take seconds and should NOT block the
-     // POST response. If it fails, we log and move on — the connection itself
-@@ -461,7 +467,7 @@ export async function POST(request: Request) {
-           ...(cookieHeader ? { cookie: cookieHeader } : {}),
-           ...buildModelSyncInternalHeaders(),
-         };
--        const syncUrl = `${internalOrigin}/api/providers/${encodeURIComponent(newConnection.id)}/sync-models?mode=import`;
-+        const syncUrl = `${internalOrigin}/api/providers/${encodeURIComponent(connectionId)}/sync-models?mode=import`;
-         // Not awaited by the response, but tracked: graceful shutdown (and tests) wait for it.
-         runConnectionFollowUp(`Auto-sync error for ${newConnection.id}`, async () => {
-           const syncRes = await fetchModelSyncInternal(syncUrl, {
-@@ -494,7 +500,7 @@ export async function POST(request: Request) {
+     // Opt-in model discovery for the new connection: without it a connection
+     // added between scheduler ticks stays active with an empty catalog until
+     // the next six-hour cycle. Fire-and-forget; the helper logs failures and
+     // never touches the response.
+     triggerAutoModelSync(
+-      { id: newConnection.id, provider, providerSpecificData },
++      { id: connectionId, provider, providerSpecificData },
+       { skipHeaderValue: request.headers.get("x-skip-model-sync"), mode: "import" }
+     );
+ 
+@@ -462,7 +468,7 @@ export async function POST(request: Request) {
      // S-01 (#15159): allowLocalSpawn covers the devin cloud-agent validator's CLI
      // fallback, which also spawns. Same gate, same reason.
      runConnectionFollowUp(`Auto-test failed for ${newConnection.id}`, () =>
@@ -53,7 +51,7 @@ index ab01ceea8ba3eab2ee01ca15102c222b00cf797f..0d8815035e8b84cc95b3e03e3c9157e7
          allowLocalRuntimeProbe: getRequestPeerLocality(request) !== "remote",
          allowLocalSpawn: getRequestPeerLocality(request) !== "remote",
        })
-@@ -578,7 +584,7 @@ export async function PATCH(request: Request) {
+@@ -546,7 +552,7 @@ export async function PATCH(request: Request) {
        const requestedIds = new Set(ids);
        const requestedConnections = (
          await getProviderConnections({}, undefined, undefined, ["id", "provider"])
@@ -62,12 +60,12 @@ index ab01ceea8ba3eab2ee01ca15102c222b00cf797f..0d8815035e8b84cc95b3e03e3c9157e7
        for (const connection of requestedConnections) {
          const retirementResponse = rejectRetiredCommonChatGptWebProvider(connection.provider);
          if (retirementResponse) return retirementResponse;
-@@ -667,7 +673,7 @@ export async function DELETE(request: Request) {
+@@ -635,7 +641,7 @@ export async function DELETE(request: Request) {
          id: string;
          provider: string;
        }>
 -    ).filter((connection) => requestedIds.has(connection.id));
 +    ).filter((connection) => typeof connection.id === "string" && requestedIds.has(connection.id));
      const deleted = await deleteProviderConnections(body.ids);
-
+ 
      for (const connection of deletedConnections) {

@@ -5,7 +5,7 @@ index c74e1a29fc957c5ba3eefe12e47c4fe9fce8d0eb..bea74b1f27cca928f4c171e3aec51178
 @@ -108,6 +108,19 @@ const EXTRA_ENTRIES = [
    "open-sse/config/mediaServiceKinds.ts",
  ];
-
+ 
 +const openSsePackage = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "open-sse/package.json"), "utf8"));
 +const browserImports = new Map<string, string>();
 +for (const [name, target] of Object.entries(openSsePackage.imports ?? {})) {
@@ -21,7 +21,7 @@ index c74e1a29fc957c5ba3eefe12e47c4fe9fce8d0eb..bea74b1f27cca928f4c171e3aec51178
 +
  const EXTENSIONS = [".ts", ".tsx", ".mts", ".js"];
  const SKIP_DIRS = new Set(["node_modules", ".git", ".build", "dist", ".next", ".claude"]);
-
+ 
 @@ -116,6 +129,10 @@ function resolveSpecifier(fromFile: string, specifier: string): string | null {
    let base: string;
    if (specifier.startsWith(".")) {

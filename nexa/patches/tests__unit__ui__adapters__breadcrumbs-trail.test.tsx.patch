@@ -13,7 +13,7 @@ index cd9eb8b566c474ce9b6ed25e3197b22250a41f18..414f977576bbee3566a13b8acc660776
 @@ -63,6 +62,13 @@ describe("Breadcrumbs: no link to a route prefix without a page", () => {
      expect(container.querySelector('a[href="/dashboard"]')).not.toBeNull();
    });
-
+ 
 +  it("links the tools group to its landing route", () => {
 +    const { container } = renderAt("/dashboard/tools/agent-bridge");
 +    expect(container.querySelector('a[href="/dashboard/tools"]')?.textContent).toBe(

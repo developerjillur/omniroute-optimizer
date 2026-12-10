@@ -1,10 +1,11 @@
 diff --git a/src/app/api/translator/send/route.ts b/src/app/api/translator/send/route.ts
-index 3dd51fb8800722ebb0a2dfab944f95600bdf3290..a692e3cd3710a7eaa52d0a5552b3eecb3150035f 100644
+index 074b3917329d05af3d0259a2f90cb75ed28cfb05..5d4e0b01b1754f7fc7536f9e5cced7d99ac3f67e 100644
 --- a/src/app/api/translator/send/route.ts
 +++ b/src/app/api/translator/send/route.ts
-@@ -13,7 +13,10 @@ import { translatorSendSchema } from "@/shared/validation/schemas";
+@@ -12,9 +12,12 @@ import { logTranslationEvent } from "@/lib/translatorEvents";
+ import { translatorSendSchema } from "@/shared/validation/schemas";
  import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-
+ 
 -function getProviderBaseUrl(providerSpecificData: unknown): string | undefined {
 -  if (!providerSpecificData || typeof providerSpecificData !== "object") return undefined;
 -  const baseUrl = (providerSpecificData as Record<string, unknown>).baseUrl;
@@ -16,7 +17,9 @@ index 3dd51fb8800722ebb0a2dfab944f95600bdf3290..a692e3cd3710a7eaa52d0a5552b3eecb
 +  const baseUrl = providerSpecificData.baseUrl;
    return typeof baseUrl === "string" && baseUrl.trim().length > 0 ? baseUrl : undefined;
  }
-@@ -53,5 +56,7 @@ export async function POST(request) {
+ 
+@@ -52,7 +55,9 @@ export async function POST(request) {
+       await Promise.all(
          connections.map(async (candidate) => ({
            candidate,
 -          blocked: await isConnectionUnavailableToAuxiliaryActivity(candidate.id),
@@ -25,15 +28,18 @@ index 3dd51fb8800722ebb0a2dfab944f95600bdf3290..a692e3cd3710a7eaa52d0a5552b3eecb
 +            (await isConnectionUnavailableToAuxiliaryActivity(candidate.id)),
          }))
        )
-@@ -78,4 +83,7 @@ export async function POST(request) {
+     ).find(({ candidate, blocked }) => candidate.isActive !== false && !blocked)?.candidate;
+@@ -77,21 +82,24 @@ export async function POST(request) {
+       );
      }
-
+ 
 +    const providerSpecificData = isProviderData(connection.providerSpecificData)
 +      ? connection.providerSpecificData
 +      : {};
      const credentials = {
        apiKey: connection.apiKey,
-@@ -84,13 +92,13 @@ export async function POST(request) {
+       accessToken: connection.accessToken,
+       refreshToken: connection.refreshToken,
        copilotToken: connection.copilotToken,
        projectId: connection.projectId,
 -      providerSpecificData: connection.providerSpecificData,
@@ -41,7 +47,7 @@ index 3dd51fb8800722ebb0a2dfab944f95600bdf3290..a692e3cd3710a7eaa52d0a5552b3eecb
      };
 -    targetFormat = getTargetFormat(provider, connection.providerSpecificData);
 +    targetFormat = getTargetFormat(provider, providerSpecificData);
-
+ 
      // Build URL and headers using provider service
      const url = buildProviderUrl(provider, body.model || "test-model", true, {
        baseUrlIndex: 0,
@@ -51,3 +57,4 @@ index 3dd51fb8800722ebb0a2dfab944f95600bdf3290..a692e3cd3710a7eaa52d0a5552b3eecb
 +      providerSpecificData,
      });
      const headers = buildProviderHeaders(provider, credentials, true, body);
+ 

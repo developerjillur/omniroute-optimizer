@@ -1,10 +1,10 @@
 diff --git a/tests/_helpers/cliCwdEnvHarness.ts b/tests/_helpers/cliCwdEnvHarness.ts
-index 197eb4e6807e455293a6669eccb2f9fcaaba091e..29de5a5dff9361608bcbf845b44c06cde68278fe 100644
+index 0d31ea329c5404b5ef380f998d2e2e2bb81ef853..edbe096a24cfca59db1b872189dba479211c0e03 100644
 --- a/tests/_helpers/cliCwdEnvHarness.ts
 +++ b/tests/_helpers/cliCwdEnvHarness.ts
-@@ -41,7 +41,7 @@ export async function freePort() {
+@@ -42,7 +42,7 @@ export async function freePort() {
  }
-
+ 
  export function layout() {
 -  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-r6b1-"));
 +  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cli-"));

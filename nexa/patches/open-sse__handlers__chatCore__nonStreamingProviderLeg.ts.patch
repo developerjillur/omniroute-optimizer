@@ -1,8 +1,8 @@
 diff --git a/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts b/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts
-index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..67c6a6ab3f7ced4041bb83d9af7c42fe29ba19d4 100644
+index b0682f32a2a1b584469573aee118e777092c737d..a904c1af932056aee3bfbf58f4d5017b0454098e 100644
 --- a/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts
 +++ b/open-sse/handlers/chatCore/nonStreamingProviderLeg.ts
-@@ -21,6 +21,12 @@ import type {
+@@ -22,6 +22,12 @@ import type {
    ProviderExecutionOutcome,
    ProviderExecutionPolicy,
  } from "./providerExecutionPipeline.ts";
@@ -12,18 +12,18 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..67c6a6ab3f7ced4041bb83d9af7c42fe
 +  isAmbiguousDelivery,
 +  markAmbiguousDeliveryResponse,
 +} from "../../utils/ambiguousDelivery.ts";
- import { bufferedResponsesFailure } from "./bufferedResponsesFailure.ts";
+ import { bufferedResponsesFailure, readBufferedQuotaError } from "./bufferedResponsesFailure.ts";
  import { translateNonStreamingClientResponse } from "./nonStreamingClientTranslate.ts";
  import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingResponseParse.ts";
-@@ -28,6 +34,7 @@ import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts
+@@ -29,6 +35,7 @@ import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts
  import { restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
  import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
  import { extractUsageFromResponse } from "../usageExtractor.ts";
 +import { getCacheCreationTtlFields } from "@/lib/usage/cacheCreationTtl";
+ import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
+ import { readDigitalOceanResetAt } from "../../services/rateLimitManager/headers.ts";
  import { cacheCreationFields } from "../../utils/cacheWriteUsage.ts";
- import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
- import { createErrorResult, formatProviderError, readErrorBodyText } from "../../utils/error.ts";
-@@ -172,6 +179,7 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
+@@ -181,6 +188,7 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
    const ct = typeof r.completion_tokens === "number" ? r.completion_tokens : 0;
    return {
      ...cacheCreationFields(raw),
@@ -31,10 +31,10 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..67c6a6ab3f7ced4041bb83d9af7c42fe
      prompt_tokens: pt,
      completion_tokens: ct,
      total_tokens: typeof r.total_tokens === "number" ? r.total_tokens : pt + ct,
-@@ -261,6 +269,60 @@ function parseRetryAfterMs(response: Response): number | null {
-   return null;
+@@ -309,6 +317,60 @@ function parseRetryAfterMs(
+   return resetAt ? Math.min(resetAt - Date.now(), 86_400_000) : null;
  }
-
+ 
 +function bufferedContextOverflow(
 +  input: ProviderLegInput,
 +  params: {
@@ -92,7 +92,7 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..67c6a6ab3f7ced4041bb83d9af7c42fe
  function finishOk(
    input: ProviderLegInput,
    params: {
-@@ -284,6 +346,10 @@ function finishOk(
+@@ -332,6 +394,10 @@ function finishOk(
      requestUrl?: string;
    }
  ): NonStreamingProviderLegResult {
@@ -100,10 +100,10 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..67c6a6ab3f7ced4041bb83d9af7c42fe
 +  const contextOverflow = bufferedContextOverflow(input, params);
 +  if (contextOverflow) return contextOverflow;
 +
+   const buyerCostMicro = readBuyerCostMicro(params.responseBody);
    const failed = bufferedResponsesFailure(input, params, { legError, extractUsage, buildReceipt });
-   if (failed) return failed;
-   // F-02: restore + sanitize + translate is the only success tail.
-@@ -545,6 +611,7 @@ export async function runNonStreamingProviderLeg(
+   if (failed) {
+@@ -605,6 +671,7 @@ export async function runNonStreamingProviderLeg(
      // provider-failure default (#7907). chatCore classified this through
      // isLocalStreamLifecycleError before this leg took over the first send; mirror it.
      const isRequestAborted = isLocalStreamLifecycleError(error);
@@ -111,7 +111,7 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..67c6a6ab3f7ced4041bb83d9af7c42fe
      upstreamHttpSelection = isRequestAborted ? null : rejection.selection;
      const failureStatus = isRequestAborted
        ? 499
-@@ -556,9 +623,11 @@ export async function runNonStreamingProviderLeg(
+@@ -616,9 +683,11 @@ export async function runNonStreamingProviderLeg(
      // normalized this to the fixed "Request aborted".
      const failureMessage = isRequestAborted
        ? "Request aborted"
@@ -126,7 +126,7 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..67c6a6ab3f7ced4041bb83d9af7c42fe
      // The old non-streaming path reduced every TimeoutError to a bare 504.
      // Preserve only the explicit Antigravity pre-response marker, not arbitrary
      // upstream 504s: the outer account router needs the original failure type.
-@@ -594,13 +663,16 @@ export async function runNonStreamingProviderLeg(
+@@ -654,13 +723,16 @@ export async function runNonStreamingProviderLeg(
        failureMessage,
        error,
        null,
@@ -148,7 +148,7 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..67c6a6ab3f7ced4041bb83d9af7c42fe
      return {
        kind: "error",
        upstreamHttpSelection,
-@@ -898,7 +970,7 @@ export async function runNonStreamingProviderLeg(
+@@ -975,7 +1047,7 @@ export async function runNonStreamingProviderLeg(
      const sseStatus = parsed.status ?? 502;
      const receipt = buildReceipt(input, {
        httpStatus: sseStatus,
@@ -157,7 +157,7 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..67c6a6ab3f7ced4041bb83d9af7c42fe
        usage: null,
        termination: "provider_error",
        latencyMs: Date.now() - startMs,
-@@ -912,8 +984,8 @@ export async function runNonStreamingProviderLeg(
+@@ -989,8 +1061,8 @@ export async function runNonStreamingProviderLeg(
        parsed.message,
        new Error(parsed.message),
        null,
@@ -168,10 +168,10 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..67c6a6ab3f7ced4041bb83d9af7c42fe
      );
      return {
        kind: "error",
-@@ -957,6 +1029,17 @@ export async function runNonStreamingProviderLeg(
+@@ -1034,6 +1106,17 @@ export async function runNonStreamingProviderLeg(
    const responsePayloadFormat = parsed.responsePayloadFormat;
    const looksLikeSSE = parsed.looksLikeSSE;
-
+ 
 +  const contextOverflow = bufferedContextOverflow(input, {
 +    responseBody,
 +    responsePayloadFormat,
@@ -186,7 +186,7 @@ index 58a6f93c1dfeec4107f27490e5adc65b909b7d7e..67c6a6ab3f7ced4041bb83d9af7c42fe
    // -- ClinePass envelope unwrap + retry --------------------------------------
    if (provider === "clinepass") {
      let { body: unwrapped, error: envError } = unwrapClinepassEnvelope(responseBody, provider);
-@@ -990,7 +1073,7 @@ export async function runNonStreamingProviderLeg(
+@@ -1071,7 +1154,7 @@ export async function runNonStreamingProviderLeg(
          if (retryResult?.response?.ok) {
            const retryParsed = await parseNonStreamingResponseBody({
              providerResponse: retryResult.response,

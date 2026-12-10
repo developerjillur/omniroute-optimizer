@@ -1,11 +1,15 @@
 diff --git a/open-sse/executors/cheaperinference.ts b/open-sse/executors/cheaperinference.ts
-index 6bf5db02036a383d7e3cc26a3266c4e915436546..f3041da20f7cd26247ee5c547d4701dc8a3b9f62 100644
+index 00b9935b17d03891408a9054d6de9c267e4be616..0156c790f4b44a375d70ad6852f4bb7f136dee04 100644
 --- a/open-sse/executors/cheaperinference.ts
 +++ b/open-sse/executors/cheaperinference.ts
-@@ -86,9 +86,9 @@ export class CheaperInferenceExecutor extends BaseExecutor {
- 
-   buildUrl(model: string, _stream: boolean, _urlIndex = 0): string {
-     if (this.usesResponsesEndpoint(model)) {
+@@ -95,12 +95,12 @@ export class CheaperInferenceExecutor extends BaseExecutor {
+   ): string {
+     const targetFormat = this.resolveTargetFormat(model, credentials);
+     if (targetFormat === "claude") {
+-      return this.config.messagesUrl || this.config.baseUrl;
++      return this.config.messagesUrl || this.resolveBaseUrl(null);
+     }
+     if (targetFormat === "openai-responses") {
 -      return this.config.responsesBaseUrl || this.config.baseUrl;
 +      return this.config.responsesBaseUrl || this.resolveBaseUrl(null);
      }
@@ -13,4 +17,4 @@ index 6bf5db02036a383d7e3cc26a3266c4e915436546..f3041da20f7cd26247ee5c547d4701dc
 +    return this.resolveBaseUrl(null);
    }
  
-   /** Normalize CI media carriers and keep Responses-only options off Chat requests. */
+   buildHeaders(

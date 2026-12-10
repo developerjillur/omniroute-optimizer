@@ -5,11 +5,11 @@ index aed6f518ae251ec4745c6063810b259a3fe508ce..eeda8655d38ea06c2fca62f1c029292a
 @@ -17,7 +17,7 @@
   *     is detected.
   */
-
+ 
 -import { parse, serialize } from "parse5";
 +import { defaultTreeAdapter, html, parse, serialize } from "parse5";
  import type { DefaultTreeAdapterMap } from "parse5";
-
+ 
  type Document = DefaultTreeAdapterMap["document"];
 @@ -79,7 +79,7 @@ function findOrCreateHead(doc: Document): Element {
        // <head> missing inside <html> — create one and prepend
@@ -34,7 +34,7 @@ index aed6f518ae251ec4745c6063810b259a3fe508ce..eeda8655d38ea06c2fca62f1c029292a
 +  doc.childNodes.push(htmlEl);
    return head;
  }
-
+ 
 @@ -118,8 +118,8 @@ function injectBase(head: Element, baseHref: string): void {
    const baseEl = makeElement("base");
    baseEl.attrs = [{ name: "href", value: baseHref }];
@@ -44,11 +44,11 @@ index aed6f518ae251ec4745c6063810b259a3fe508ce..eeda8655d38ea06c2fca62f1c029292a
 +  baseEl.parentNode = head;
 +  head.childNodes.unshift(baseEl);
  }
-
+ 
  /** Recursively walk the parse5 tree and rewrite matching attrs. */
 @@ -174,12 +174,5 @@ function isElement(node: Node): node is Element {
  }
-
+ 
  function makeElement(tag: string): Element {
 -  return {
 -    nodeName: tag,

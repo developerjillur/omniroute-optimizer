@@ -5,7 +5,7 @@ index 5628a8ea0253402738e53986017121270d3bff0e..474cc4cbd2828489d6b72e4f580bf53b
 @@ -51,7 +51,7 @@ function stopReasonOf(events: Event[]): unknown {
    return events.find((event) => event.type === "message_delta")?.delta?.stop_reason;
  }
-
+ 
 -function nonStream(finishReason: string): Record<string, unknown> {
 +function nonStream(finishReason: string, toolCalls: unknown[] = []): Record<string, unknown> {
    return translateNonStreamingResponse(
@@ -47,5 +47,5 @@ index 5628a8ea0253402738e53986017121270d3bff0e..474cc4cbd2828489d6b72e4f580bf53b
 +    message: /without a callable tool/,
 +  });
  });
-
+ 
  test("shared mapper keeps valid Claude stop reasons and defaults unknown to end_turn", () => {

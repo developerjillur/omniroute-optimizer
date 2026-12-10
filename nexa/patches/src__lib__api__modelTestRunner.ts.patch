@@ -1,5 +1,5 @@
 diff --git a/src/lib/api/modelTestRunner.ts b/src/lib/api/modelTestRunner.ts
-index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a06889299248c7d900c 100644
+index 946e0ffd0397dc1015d95b6b828dabb5e0698ddf..67852254d702063223ada801abb8348bea6fc883 100644
 --- a/src/lib/api/modelTestRunner.ts
 +++ b/src/lib/api/modelTestRunner.ts
 @@ -1,5 +1,6 @@
@@ -22,10 +22,10 @@ index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a0688929924
    /** A manual connection message; only supported for chat models. */
    prompt?: string;
 +  signal?: AbortSignal;
- }
- 
- export interface SingleModelTestResult {
-@@ -444,6 +447,7 @@ export interface SingleModelTestResult {
+   /**
+    * Cap the answer length of a chat / Responses probe (chat `max_tokens`, Responses
+    * `max_output_tokens`). Used by background probes that only need the upstream to
+@@ -457,6 +460,7 @@ export interface SingleModelTestResult {
    status: "ok" | "error" | "rate_limited" | "slow";
    latencyMs: number;
    responseText?: string;
@@ -33,18 +33,18 @@ index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a0688929924
    statusCode?: number;
    httpStatus: number;
    error?: string;
-@@ -565,7 +569,9 @@ export async function runSingleModelTest(
+@@ -578,7 +582,9 @@ export async function runSingleModelTest(
      connectionId,
      timeoutMs = DEFAULT_MODEL_TEST_TIMEOUT_MS,
      streamChat = true,
 +    signal: parentSignal,
    } = options;
 +  const testScope = createModelTestScope(connectionId);
- 
-   if (connectionId && (await isConnectionUnavailableToAuxiliaryActivity(connectionId))) {
-     const fullModelId = modelId.includes("/") ? modelId : `${providerId}/${modelId}`;
-@@ -670,6 +676,16 @@ export async function runSingleModelTest(
-             maxTokens: !isEmbedding && streamChat ? STREAMING_CHAT_TEST_MAX_TOKENS : undefined,
+   const probeOptions = { isolateFailures: options.isolateFailures === true };
+   const maxOutputTokens =
+     typeof options.maxOutputTokens === "number" && options.maxOutputTokens > 0
+@@ -690,6 +696,16 @@ export async function runSingleModelTest(
+               : (maxOutputTokens ?? (streamChat ? STREAMING_CHAT_TEST_MAX_TOKENS : undefined)),
            });
  
 +  if (parentSignal?.aborted) {
@@ -60,7 +60,7 @@ index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a0688929924
    if (options.prompt !== undefined && "messages" in testBody) {
      testBody.messages = [{ role: "user", content: options.prompt }];
    }
-@@ -684,6 +700,13 @@ export async function runSingleModelTest(
+@@ -704,6 +720,13 @@ export async function runSingleModelTest(
      controller.abort(createModelTestTimeoutError(effectiveTimeoutMs));
    }, effectiveTimeoutMs);
  
@@ -74,18 +74,21 @@ index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a0688929924
    const runInner = async (signal: AbortSignal): Promise<Response> => {
      if (isEmbedding) {
        return handleValidatedEmbeddingRequestBody(
-@@ -719,16 +742,26 @@ export async function runSingleModelTest(
+@@ -739,16 +762,29 @@ export async function runSingleModelTest(
          // T-PROBE: wrap the scheduled fn, not the withRateLimit call — a
          // queued Bottleneck job executes from its own async resource and
          // would otherwise run outside the probe context below.
--        (signal) => runAsProbe(() => runInner(signal)),
-+        (signal) => runWithModelTestScope(testScope, () => runAsProbe(() => runInner(signal))),
+-        (signal) => runAsProbe(() => runInner(signal), probeOptions),
++        (signal) =>
++          runWithModelTestScope(testScope, () =>
++            runAsProbe(() => runInner(signal), probeOptions)
++          ),
          controller.signal
        );
      } else {
--      res = await runAsProbe(() => runInner(controller.signal));
+-      res = await runAsProbe(() => runInner(controller.signal), probeOptions);
 +      res = await runWithModelTestScope(testScope, () =>
-+        runAsProbe(() => runInner(controller.signal))
++        runAsProbe(() => runInner(controller.signal), probeOptions)
 +      );
      }
    } catch (error: unknown) {
@@ -104,7 +107,7 @@ index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a0688929924
      if (timedOut) {
        return {
          modelId: fullModelStr,
-@@ -762,9 +795,23 @@ export async function runSingleModelTest(
+@@ -782,9 +818,23 @@ export async function runSingleModelTest(
      };
    }
    let latencyMs = Date.now() - startTime;
@@ -130,7 +133,7 @@ index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a0688929924
      return {
        modelId: fullModelStr,
        status: "slow",
-@@ -785,8 +832,20 @@ export async function runSingleModelTest(
+@@ -805,8 +855,20 @@ export async function runSingleModelTest(
      } catch {
        errorMsg = res.statusText || errorMsg;
      }
@@ -151,7 +154,7 @@ index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a0688929924
        status: "rate_limited",
        latencyMs,
        statusCode: res.status,
-@@ -795,7 +854,7 @@ export async function runSingleModelTest(
+@@ -815,7 +877,7 @@ export async function runSingleModelTest(
        rateLimited: true,
        ...(retryAfter !== undefined ? { retryAfter } : {}),
      };
@@ -160,18 +163,28 @@ index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a0688929924
      return result;
    }
  
-@@ -809,21 +868,37 @@ export async function runSingleModelTest(
+@@ -829,23 +891,40 @@ export async function runSingleModelTest(
        // error frame inside a 200 stream (Sentinel blocks, "account
        // deactivated") would run outside runAsProbe and could still reach
        // markAccountUnavailable (#9817).
--      const parsedResponse = await runAsProbe(() =>
-+      const parsedResponse = await runWithModelTestScope(testScope, () => runAsProbe(() =>
-         extractModelTestResponseText(
-           res,
-           !isEmbedding && !isRerank && !isResponses && streamChat,
-           isAudioSpeech
-         )
-+      )
+-      const parsedResponse = await runAsProbe(
+-        () =>
+-          extractModelTestResponseText(
+-            res,
+-            !isEmbedding && !isRerank && !isResponses && streamChat,
+-            isAudioSpeech
+-          ),
+-        probeOptions
++      const parsedResponse = await runWithModelTestScope(testScope, () =>
++        runAsProbe(
++          () =>
++            extractModelTestResponseText(
++              res,
++              !isEmbedding && !isRerank && !isResponses && streamChat,
++              isAudioSpeech
++            ),
++          probeOptions
++        )
        );
        responseText = parsedResponse.text;
        streamError = parsedResponse.error;
@@ -200,7 +213,7 @@ index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a0688929924
      if (streamError) {
        const error = sanitizeErrorMessage(streamError.message) || "Upstream stream failed";
        const rateLimited = streamError.statusCode === 429 || isRateLimitMessage(error);
-@@ -879,11 +954,29 @@ export async function runSingleModelTest(
+@@ -905,11 +984,29 @@ export async function runSingleModelTest(
          error: "Provider returned HTTP 200 but no text content.",
        };
      }
@@ -230,7 +243,7 @@ index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a0688929924
        responseText,
      };
    }
-@@ -897,8 +990,17 @@ export async function runSingleModelTest(
+@@ -923,8 +1020,17 @@ export async function runSingleModelTest(
    } catch {
      errorMsg = res.statusText;
    } finally {
@@ -249,7 +262,7 @@ index 6651b59bc9256e8a08b921a5f676cb64bf12fa27..2ba214703647c61356938a0688929924
    // #9511: classify quota signals on the generic error branch so that
    // 401/402/403 "insufficient balance" / "quota exhausted" errors are
    // NOT auto-hidden by Test All.
-@@ -909,6 +1011,7 @@ export async function runSingleModelTest(
+@@ -935,6 +1041,7 @@ export async function runSingleModelTest(
      latencyMs,
      statusCode: res.status,
      httpStatus: res.status,

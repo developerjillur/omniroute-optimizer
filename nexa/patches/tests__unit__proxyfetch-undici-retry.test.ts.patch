@@ -2,22 +2,27 @@ diff --git a/tests/unit/proxyfetch-undici-retry.test.ts b/tests/unit/proxyfetch-
 index 4681eab2aa9eab6b7cbf98786b49865324b46040..9e15ae3f5a6aec2d21528604e82ab12f51dff555 100644
 --- a/tests/unit/proxyfetch-undici-retry.test.ts
 +++ b/tests/unit/proxyfetch-undici-retry.test.ts
-@@ -10,4 +10,5 @@
+@@ -9,6 +9,7 @@
+ 
  import { test } from "node:test";
  import assert from "node:assert/strict";
 +import { useDirectMockHosts } from "../helpers/directMockHosts.ts";
  import { proxyFetch, describeFetchCause } from "../../open-sse/utils/proxyFetch.ts";
-
-@@ -79,5 +80,6 @@ test("retry-succeeds: undici fails once then succeeds, native fallback is NOT in
+ 
+ function makeUndiciError(msg = "fetch failed", code = "UND_ERR_SOCKET"): Error {
+@@ -78,7 +79,8 @@ test("retry-succeeds: undici fails once then succeeds, native fallback is NOT in
+   assert.equal(await res.text(), "undici-retry-success");
  });
-
+ 
 -test("#2463 — undici error with a NON-STRING code must not crash on errCode.startsWith (NVIDIA NIM)", async () => {
 +test("#2463 — undici error with a NON-STRING code must not crash on errCode.startsWith (NVIDIA NIM)", async (t) => {
 +  useDirectMockHosts(t, "nvidia.example.test");
    // Real-world: the undici v8 dispatcher can throw an error whose `.code` is a
    // number (system errno) rather than a string. The fallback guard checked only
-@@ -106,6 +108,6 @@ test("#2463 — undici error with a NON-STRING code must not crash on errCode.st
-
+   // `errCode !== undefined` before calling `errCode.startsWith("UND_ERR")`, so a
+@@ -105,8 +107,8 @@ test("#2463 — undici error with a NON-STRING code must not crash on errCode.st
+   };
+ 
    const res = await proxyFetch(
 -    "https://integrate.api.nvidia.com/v1/chat/completions",
 -    { method: "POST" },
@@ -25,3 +30,4 @@ index 4681eab2aa9eab6b7cbf98786b49865324b46040..9e15ae3f5a6aec2d21528604e82ab12f
 +    { method: "GET" },
      { undiciFetch: mockUndici, nativeFetch: mockNative }
    );
+ 

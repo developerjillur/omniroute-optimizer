@@ -4,8 +4,8 @@ index 251c9f1208798f7b518475c8ac0458bb081ef0a0..41c4426ada982956f6b4fcc3a11abb17
 +++ b/docker/vnc-browser/chromium/cdp-bridge.py
 @@ -85,15 +85,17 @@ def pipe(src, dst):
                  pass
-
-
+ 
+ 
 -def main():
 +def main(public_addr=(PUB_HOST, PUB_PORT), target_addr=(SRC_HOST, SRC_PORT)):
      listen = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -21,6 +21,6 @@ index 251c9f1208798f7b518475c8ac0458bb081ef0a0..41c4426ada982956f6b4fcc3a11abb17
          conn, _ = listen.accept()
 -        threading.Thread(target=bridge, args=(conn, (SRC_HOST, SRC_PORT)), daemon=True).start()
 +        threading.Thread(target=bridge, args=(conn, target_addr), daemon=True).start()
-
-
+ 
+ 
  if __name__ == "__main__":

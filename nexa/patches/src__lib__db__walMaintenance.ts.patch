@@ -14,7 +14,7 @@ index 4d523f45c4c8a4991de2451be82b05048c11bebc..da23dcc8eab885cf9b4041fb9452eadc
 @@ -292,6 +292,43 @@ function schedulePassiveRetry(db: SqliteAdapter): void {
    retryTimer.unref?.();
  }
-
+ 
 +// A periodic checkpoint runs on the same event loop as model traffic. SQLite's
 +// ordinary write timeout is appropriate for a user request, but waiting for a
 +// reader here blocks every unrelated request. The callback is synchronous.

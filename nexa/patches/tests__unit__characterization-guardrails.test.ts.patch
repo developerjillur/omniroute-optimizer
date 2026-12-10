@@ -1,11 +1,11 @@
 diff --git a/tests/unit/characterization-guardrails.test.ts b/tests/unit/characterization-guardrails.test.ts
-index 6db7d488b4f9ddcbefa90bb2e8832c063ad0e3ad..b558b8b43149c7079ffc7c590c99ed85fff1676f 100644
+index 9d81f83374fcd5b84665b0cd6d4e714e47b91c00..1c17bc4caae41e732fa04168e3d98611eb26cce8 100644
 --- a/tests/unit/characterization-guardrails.test.ts
 +++ b/tests/unit/characterization-guardrails.test.ts
-@@ -265,10 +265,10 @@ test("registry dispatch: disabled guardrails are skipped (names normalized), mod
+@@ -266,10 +266,10 @@ test("registry dispatch: disabled guardrails are skipped (names normalized), mod
    );
  });
-
+ 
 -test("resolveDisabledGuardrails merges apiKey, body, metadata and header sources (deduped)", () => {
 +test("an opted-in key merges policy, body, metadata and header disables (deduped)", () => {
    assert.deepEqual(

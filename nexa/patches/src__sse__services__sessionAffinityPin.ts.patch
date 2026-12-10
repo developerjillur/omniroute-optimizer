@@ -1,10 +1,10 @@
 diff --git a/src/sse/services/sessionAffinityPin.ts b/src/sse/services/sessionAffinityPin.ts
-index 5476c44ad2bb246cdca16a577d7addc30bc347a5..6e9e5b717acc7f2f4d9cf63679920c250408c051 100644
+index a68d420dd19c8ef37353c3a011205e3c76bc6bb0..57475e50c43a27de5462f97fcf6f61e044993033 100644
 --- a/src/sse/services/sessionAffinityPin.ts
 +++ b/src/sse/services/sessionAffinityPin.ts
 @@ -27,6 +27,7 @@
   */
-
+ 
  import { createHash } from "crypto";
 +import { isNativeClaudeSession } from "./claudeSessionSelection";
  import {
@@ -15,7 +15,7 @@ index 5476c44ad2bb246cdca16a577d7addc30bc347a5..6e9e5b717acc7f2f4d9cf63679920c25
  import * as log from "../utils/logger";
  import { readHeaderValue } from "./headerReader.ts";
 +import { getNativeClaudeSessionId } from "@omniroute/open-sse/services/nativeClaudeSession.ts";
-
+ 
  export { readHeaderValue } from "./headerReader.ts";
  export {
 @@ -207,14 +209,12 @@ export function extractSessionAffinityKey(
@@ -33,25 +33,27 @@ index 5476c44ad2bb246cdca16a577d7addc30bc347a5..6e9e5b717acc7f2f4d9cf63679920c25
    if (headerKey) return headerKey;
 +  const nativeHeaderId = getNativeClaudeSessionId(null, headers);
 +  if (nativeHeaderId) return `claude:${nativeHeaderId}`;
-
+ 
    const record = asRecord(body);
    const metadata = asRecord(record.metadata);
 @@ -226,6 +226,9 @@ export function extractSessionAffinityKey(
      normalizeSessionKey(record.prompt_cache_key, "prompt-cache");
    if (explicitKey) return explicitKey;
-
+ 
 +  const nativeSessionId = getNativeClaudeSessionId(body, headers);
 +  if (nativeSessionId) return `claude:${nativeSessionId}`;
 +
    const inputText = getFirstInputText(body);
    if (!inputText) return null;
    return `input:sha256:${createHash("sha256").update(inputText).digest("hex")}`;
-@@ -338,8 +341,13 @@ export async function selectSessionAffinityConnection<T extends SessionAffinityC
+@@ -360,9 +363,14 @@ export async function selectSessionAffinityConnection<T extends SessionAffinityC
    sessionKey: string | null | undefined,
    connections: T[],
    ttlMs = 0,
--  affinityRecord?: SessionAccountAffinityRecord | null
+-  affinityRecord?: SessionAccountAffinityRecord | null,
+-  pickNewPin = (pool: T[]): T | undefined => [...pool].sort(compareLruConnections)[0]
 +  affinityRecordOrCreate?: SessionAccountAffinityRecord | null | boolean,
++  pickNewPin = (pool: T[]): T | undefined => [...pool].sort(compareLruConnections)[0],
 +  createIfMissing = true
  ): Promise<T | null> {
 +  const affinityRecord =
@@ -59,38 +61,34 @@ index 5476c44ad2bb246cdca16a577d7addc30bc347a5..6e9e5b717acc7f2f4d9cf63679920c25
 +  const mayCreate =
 +    typeof affinityRecordOrCreate === "boolean" ? affinityRecordOrCreate : createIfMissing;
    if (!sessionKey || connections.length === 0 || ttlMs <= 0) return null;
-
+ 
    const store = getSessionAffinityStore();
-@@ -351,6 +359,7 @@ export async function selectSessionAffinityConnection<T extends SessionAffinityC
+@@ -374,6 +382,7 @@ export async function selectSessionAffinityConnection<T extends SessionAffinityC
          ? getSessionAccountAffinity(sessionKey, provider, ttlMs)
          : liveAffinitySnapshot(affinityRecord);
      const pinned = resolveSessionAffinityConnection(existing, connections, provider);
 +    if (!pinned && !mayCreate) return null;
-     const connection = pinned ?? [...connections].sort(compareLruConnections)[0] ?? null;
+     const connection = pinned ?? pickNewPin(connections);
      if (!connection) return null;
      if (pinned) {
-@@ -368,7 +377,14 @@ export async function selectSessionAffinityConnection<T extends SessionAffinityC
-   }
-   const existing =
-     affinityRecord === undefined ? await store.get(sessionKey, provider, ttlMs) : affinityRecord;
--  const plan = planSessionAffinityConnection(provider, sessionKey, connections, ttlMs, existing);
-+  const plan = planSessionAffinityConnection(
-+    provider,
-+    sessionKey,
-+    connections,
-+    ttlMs,
-+    existing,
+@@ -397,7 +406,8 @@ export async function selectSessionAffinityConnection<T extends SessionAffinityC
+     connections,
+     ttlMs,
+     existing,
+-    pickNewPin
++    pickNewPin,
 +    mayCreate
-+  );
+   );
    if (!plan) return null;
    await plan.commit(true, true);
-   return plan.connection;
-@@ -383,8 +399,13 @@ export function planSessionAffinityConnection<T extends SessionAffinityConnectio
+@@ -414,9 +424,14 @@ export function planSessionAffinityConnection<T extends SessionAffinityConnectio
    sessionKey: string | null | undefined,
    connections: T[],
    ttlMs = 0,
--  affinityRecord?: SessionAccountAffinityRecord | null
+-  affinityRecord?: SessionAccountAffinityRecord | null,
+-  pickNewPin = (pool: T[]): T | undefined => [...pool].sort(compareLruConnections)[0]
 +  affinityRecordOrCreate?: SessionAccountAffinityRecord | null | boolean,
++  pickNewPin = (pool: T[]): T | undefined => [...pool].sort(compareLruConnections)[0],
 +  createIfMissing = true
  ) {
 +  const affinityRecord =
@@ -100,15 +98,15 @@ index 5476c44ad2bb246cdca16a577d7addc30bc347a5..6e9e5b717acc7f2f4d9cf63679920c25
    if (!sessionKey || connections.length === 0 || ttlMs <= 0) return null;
    const store = getSessionAffinityStore();
    const observed =
-@@ -393,6 +414,7 @@ export function planSessionAffinityConnection<T extends SessionAffinityConnectio
+@@ -425,6 +440,7 @@ export function planSessionAffinityConnection<T extends SessionAffinityConnectio
        : affinityRecord;
    const existing = affinityRecord === undefined ? observed : liveAffinitySnapshot(observed);
    const existingConnection = resolveSessionAffinityConnection(existing, connections, provider);
 +  if (!existingConnection && !mayCreate) return null;
-   const connection = existingConnection ?? [...connections].sort(compareLruConnections)[0] ?? null;
+   const connection = existingConnection ?? pickNewPin(connections) ?? null;
    if (!connection) return null;
-
-@@ -469,7 +491,7 @@ export interface AffinityPinSettings {
+ 
+@@ -501,7 +517,7 @@ export interface AffinityPinSettings {
   * site with one call.
   */
  export function resolveSessionAffinityTtlMs(
@@ -117,15 +115,15 @@ index 5476c44ad2bb246cdca16a577d7addc30bc347a5..6e9e5b717acc7f2f4d9cf63679920c25
    options: AffinityPinOptions,
    settings: AffinityPinSettings
  ): number {
-@@ -477,6 +499,7 @@ export function resolveSessionAffinityTtlMs(
+@@ -509,6 +525,7 @@ export function resolveSessionAffinityTtlMs(
    if (Number.isFinite(override) && override > 0) return override;
    const configured = Number(settings.sessionAffinityTtlMs ?? settings.codexSessionAffinityTtlMs);
    if (Number.isFinite(configured) && configured > 0) return configured;
 +  if (isNativeClaudeSession(provider, options.sessionKey)) return 24 * 60 * 60 * 1000;
    return 0;
  }
-
-@@ -484,25 +507,29 @@ export function resolveSessionAffinityTtlMs(
+ 
+@@ -516,25 +533,29 @@ export function resolveSessionAffinityTtlMs(
   * Predicates supplied by the caller because they either live in auth.ts or
   * would introduce a circular import if pulled in directly.
   */
@@ -146,7 +144,7 @@ index 5476c44ad2bb246cdca16a577d7addc30bc347a5..6e9e5b717acc7f2f4d9cf63679920c25
 -  isQuotaPolicyBlocked: (connection: AffinityPinConnection) => boolean;
 +  isQuotaPolicyBlocked: (connection: Connection) => boolean;
  }
-
+ 
 -export interface ApplySessionAffinityPinParams extends AffinityPinPredicates {
 +export interface ApplySessionAffinityPinParams<
 +  Connection extends AffinityPinConnection = AffinityPinConnection,
@@ -161,7 +159,7 @@ index 5476c44ad2bb246cdca16a577d7addc30bc347a5..6e9e5b717acc7f2f4d9cf63679920c25
    provider: string;
    requestedModel: string | null;
    excludedConnectionIds: Set<string>;
-@@ -513,9 +540,9 @@ export interface ApplySessionAffinityPinParams extends AffinityPinPredicates {
+@@ -545,9 +566,9 @@ export interface ApplySessionAffinityPinParams extends AffinityPinPredicates {
   * (availableConnections filter + quota policy + quota exhaustion) but scoped to
   * a single candidate connection. Pure/read-only.
   */
@@ -174,7 +172,7 @@ index 5476c44ad2bb246cdca16a577d7addc30bc347a5..6e9e5b717acc7f2f4d9cf63679920c25
  ): boolean {
    const { provider, requestedModel, options } = params;
    const allowSuppressed = options.allowSuppressedConnections === true;
-@@ -548,7 +575,9 @@ function isConnectionEligibleForAffinityPin(
+@@ -580,7 +601,9 @@ function isConnectionEligibleForAffinityPin(
   * `forcedConnectionId` — no session, TTL disabled, no pin, pin already equals
   * the forced id, pin absent from pool, or pin ineligible.
   */

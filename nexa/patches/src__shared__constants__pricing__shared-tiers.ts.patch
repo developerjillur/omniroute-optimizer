@@ -1,9 +1,9 @@
 diff --git a/src/shared/constants/pricing/shared-tiers.ts b/src/shared/constants/pricing/shared-tiers.ts
-index dca5e92c26581136113440e67f3297288d6baf97..20f8d2045550cf0758e1e40ca4ed3ddea00d5264 100644
+index 254854463d6851d6cd3fc38eee525a39cd0c92fb..fee1b9863b6a5249bf6cb3464f6b6a0e105b1719 100644
 --- a/src/shared/constants/pricing/shared-tiers.ts
 +++ b/src/shared/constants/pricing/shared-tiers.ts
-@@ -3,6 +3,19 @@
-  */
+@@ -20,6 +20,19 @@ export const GPT_6_2_ASTRA_PRICING = {
+ 
  // OpenAI API Standard; Codex Standard has the same dollar-equivalent rates.
  // https://openai.com/index/gpt-6-astra/
 +// https://developers.openai.com/api/docs/models/gpt-6.1-sol (2026-10-14).
@@ -22,21 +22,19 @@ index dca5e92c26581136113440e67f3297288d6baf97..20f8d2045550cf0758e1e40ca4ed3dde
  export const GPT_6_ASTRA_PRICING = {
    input: 10.0,
    output: 50.0,
-@@ -101,6 +114,17 @@ export const CLAUDE_FABLE_5_PRICING = {
-   cache_creation: 15.0,
+@@ -162,12 +175,15 @@ export const CLAUDE_FABLE_5_PRICING = {
  };
  
+ // https://docs.anthropic.com/en/docs/about-claude/pricing
 +// Anthropic published rates per million tokens; explicit TTL fields keep cache writes distinct.
-+export const CLAUDE_FABLE_5_2_PRICING = {
-+  input: 8.0,
-+  output: 40.0,
-+  cached: 0.2,
-+  reasoning: 40.0,
-+  cache_creation: 10.0,
+ export const CLAUDE_FABLE_5_2_PRICING = {
+   input: 8.0,
+   output: 40.0,
+   cached: 0.2,
+   reasoning: 40.0,
+   cache_creation: 10.0,
 +  cache_creation_5m: 10.0,
 +  cache_creation_1h: 16.0,
-+};
-+
+ };
+ 
  export const CLAUDE_FABLE_5_1_PRICING = {
-   input: 10.0,
-   output: 50.0,

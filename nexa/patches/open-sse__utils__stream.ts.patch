@@ -1,5 +1,5 @@
 diff --git a/open-sse/utils/stream.ts b/open-sse/utils/stream.ts
-index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbcd0bff48e 100644
+index cf14a45b5fc3bdca72f30357d928a0f4db35be19..e8e20eaffaeea0fc081bc39786a1e5d697551a98 100644
 --- a/open-sse/utils/stream.ts
 +++ b/open-sse/utils/stream.ts
 @@ -1,5 +1,8 @@
@@ -10,7 +10,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
 +import { normalizeGeminiStreamErrorEnvelope } from "../translator/helpers/geminiStreamParts.ts";
  import { appendRequestLog } from "@/lib/usageDb";
  import { mergeUsageEvidence } from "./usageEvidence.ts";
- import { mergeUsageSnapshot, repairClaudeFinalWireUsage } from "./streamUsageMerge.ts";
+ import { mergeUsageSnapshot } from "./streamUsageMerge.ts";
 @@ -28,7 +31,9 @@ import {
    normalizeUsage as normalizeTokenUsage,
    sanitizeUsagePayloadForRequest,
@@ -21,27 +21,19 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
  import {
    parseSSELine,
    parseSSEDataPayload,
-@@ -173,6 +178,7 @@ type StreamLogger = {
- };
-
- type StreamCompletePayload = {
-+  nativeSuggestionSilence?: boolean;
-   status: number;
-   usage: unknown;
-   /** Minimal response body for call log (streaming: usage + note; non-streaming not used) */
-@@ -207,6 +213,8 @@ type StreamCompletePayload = {
+@@ -184,6 +189,8 @@ type StreamLogger = {
  const DEFAULT_STREAM_BUFFER_BYTES = 16384;
-
+ 
  type StreamOptions = {
 +  requireGeminiTerminal?: boolean;
 +  nativeSuggestionRequest?: boolean;
    mode?: string;
    targetFormat?: string;
    sourceFormat?: string;
-@@ -259,11 +267,11 @@ type StreamOptions = {
-   pendingRequestId?: StreamPendingRequestIdentity | null;
+@@ -237,11 +244,11 @@ type StreamOptions = {
+   dropUnrequestedUsageChunk?: boolean; // passthrough only: client sent no include_usage, send no usage-only chunk
  };
-
+ 
 -type TranslateState = ReturnType<typeof initState> & {
 +type TranslateState = Omit<ReturnType<typeof initState>, "usage" | "requestedThinking"> & {
    provider?: string | null;
@@ -52,9 +44,9 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
    cacheEvidence?: "hit" | "miss" | "unreported" | "invalid";
    finishReason?: unknown;
    /** Responses translator: finish_reason seen, response.completed waits for a usage chunk. */
-@@ -569,12 +577,12 @@ function toResponsesCompletedWithToolCalls(parsed: JsonRecord, toolCalls: ToolCa
+@@ -528,12 +535,12 @@ function toResponsesCompletedWithToolCalls(parsed: JsonRecord, toolCalls: ToolCa
  }
-
+ 
  type ClaudeEmptyResponseLifecycle = {
 +  stopReason: string | null;
    hasMessageStart: boolean;
@@ -66,8 +58,8 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
    syntheticContentInjected: boolean;
    warningLogged: boolean;
  };
-@@ -583,12 +591,12 @@ const SYNTHETIC_CLAUDE_EMPTY_RESPONSE_TEXT = "";
-
+@@ -542,12 +549,12 @@ const SYNTHETIC_CLAUDE_EMPTY_RESPONSE_TEXT = "";
+ 
  export function createClaudeEmptyResponseLifecycle(): ClaudeEmptyResponseLifecycle {
    return {
 +    stopReason: null,
@@ -80,10 +72,10 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
      syntheticContentInjected: false,
      warningLogged: false,
    };
-@@ -600,8 +608,13 @@ function getClaudeEventType(payload: unknown): string | null {
+@@ -559,8 +566,13 @@ function getClaudeEventType(payload: unknown): string | null {
    return typeof type === "string" ? type : null;
  }
-
+ 
 +const CLAUDE_EVENT_TYPES = new Set([
 +  "message_start", "message_delta", "message_stop", "content_block_start",
 +  "content_block_delta", "content_block_stop", "ping", "error",
@@ -93,9 +85,9 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
 +  const type = getClaudeEventType(payload);
 +  return type !== null && CLAUDE_EVENT_TYPES.has(type);
  }
-
+ 
  export function updateClaudeEmptyResponseLifecycle(
-@@ -620,7 +633,7 @@ export function updateClaudeEmptyResponseLifecycle(
+@@ -579,7 +591,7 @@ export function updateClaudeEmptyResponseLifecycle(
      case "content_block_stop":
        lifecycle.hasContentBlock = true;
        break;
@@ -104,7 +96,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
        lifecycle.hasMessageDelta = true;
        {
          const delta = (payload as JsonRecord).delta;
-@@ -629,6 +642,7 @@ export function updateClaudeEmptyResponseLifecycle(
+@@ -588,6 +600,7 @@ export function updateClaudeEmptyResponseLifecycle(
          if (typeof reason === "string" && reason) lifecycle.stopReason = reason;
        }
        break;
@@ -112,7 +104,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
      case "message_stop":
        lifecycle.hasMessageStop = true;
        break;
-@@ -650,15 +664,14 @@ function shouldInjectClaudeEmptyResponseBeforeCurrentEvent(
+@@ -609,15 +622,14 @@ function shouldInjectClaudeEmptyResponseBeforeCurrentEvent(
  ): boolean {
    const type = getClaudeEventType(payload);
    if (!type || lifecycle.hasError || lifecycle.hasContentBlock) return false;
@@ -134,8 +126,8 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
 +  if (!hasClaudeAssistantLifecycle(lifecycle)) return false;
    return type === "message_delta" || type === "message_stop";
  }
-
-@@ -837,8 +850,8 @@ const STREAM_MODE = {
+ 
+@@ -796,8 +808,8 @@ const STREAM_MODE = {
  export function createSSEStream(options: StreamOptions = {}) {
    const {
      mode = STREAM_MODE.TRANSLATE,
@@ -146,12 +138,15 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
      clientResponseFormat = null,
      copilotCompatibleReasoning = false,
      suppressThinkClose = false,
-@@ -862,16 +875,12 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -821,6 +833,7 @@ export function createSSEStream(options: StreamOptions = {}) {
      requestToolIdentityMap = null,
      streamBufferBytes = DEFAULT_STREAM_BUFFER_BYTES,
      pendingRequestId = null,
 +    nativeSuggestionRequest = false,
    } = options;
+   let buyerCostMicro: number | null = null;
+   const clientToolUseNames: string[] = []; // tool_use names the Claude client got, session turns only
+@@ -831,12 +844,7 @@ export function createSSEStream(options: StreamOptions = {}) {
    // Request-body-size metric (for monitoring payload size distribution & correlation with TTFT).
    // The size is JSON-serialised byte count; stored as a performance mark detail so monitoring
    // tools can query performance.getEntriesByType("mark") filtered by name.
@@ -165,16 +160,16 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
    if (bodySize > 0) {
      // Cleared immediately: this is a fixed-name mark created on every stream, so
      // leaving it in the global performance timeline would accumulate without bound
-@@ -965,7 +974,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -932,7 +940,7 @@ export function createSSEStream(options: StreamOptions = {}) {
    const allowedToolNames = extractAllowedToolNames(body);
    const noToolsDeclared = allowedToolNames?.size === 0;
    let skipPassthroughEvent = false;
 -  const thinkState = initThinkState(mode === STREAM_MODE.PASSTHROUGH, provider, model);
 +  const thinkState = initThinkState(mode === STREAM_MODE.PASSTHROUGH, provider, model ?? undefined);
-
+ 
    // State for translate mode (accumulatedContent for call log response body)
    const state: TranslateState | null =
-@@ -1009,23 +1018,36 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -985,20 +993,55 @@ export function createSSEStream(options: StreamOptions = {}) {
      providerPayloadCollector.push(payload);
    };
    // Accounting uses native receipt evidence rather than a client projection.
@@ -198,26 +193,45 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
 +  };
    const getClientUsage = () =>
      projectStreamingClientUsage(getAccountingUsage(), targetFormat, sourceFormat);
-   const sanitizePassthroughUsage = (payload: unknown) => {
-     const changed =
-       !hasPriorInputForTrailingUsage(payload, usage) &&
-       sanitizeUsagePayloadForRequest(payload as UsageLike, body, clientResponseFormat);
--    return repairClaudeFinalWireUsage(payload, getAccountingUsage()) || changed;
-+    if (isClaudeEventPayload(payload)) {
-+      const extracted = extractStreamUsage(payload as UsagePayloadLike);
-+      if (extracted) usage = extracted;
-+      mergePassthroughCacheCreationUsage(extracted);
+   // One usage basis per stream, so per-chunk usage does not redo the body work (#20086).
+-  const usageGuard = createUsageGuard(body, clientResponseFormat, () => usage, getAccountingUsage);
++  // Native Claude events carry their own usage: fold it into `usage` after sanitising and
++  // before the final-wire repair reads the accounting receipt. The guard calls the accounting
++  // getter at exactly that point, and only for message_delta, so the fold runs there for that
++  // event and right after the guard for every other Claude event.
++  let pendingClaudeUsageEvent: unknown = null;
++  const foldClaudeEventUsage = () => {
++    const payload = pendingClaudeUsageEvent;
++    pendingClaudeUsageEvent = null;
++    if (!isClaudeEventPayload(payload)) return;
++    const extracted = extractStreamUsage(payload as UsagePayloadLike);
++    if (extracted) usage = extracted;
++    mergePassthroughCacheCreationUsage(extracted);
++  };
++  const baseUsageGuard = createUsageGuard(
++    body,
++    clientResponseFormat,
++    () => usage,
++    () => {
++      foldClaudeEventUsage();
++      return getAccountingUsage();
 +    }
-+    // Input estimation can scan the entire prompt. Only a terminal Claude
-+    // message_delta can consume a repaired receipt; text/tool deltas cannot.
-+    if (getClaudeEventType(payload) === "message_delta") {
-+      return repairClaudeFinalWireUsage(payload, getAccountingUsage()) || changed;
-+    }
-+    return changed;
-   };
++  );
++  const usageGuard = {
++    basis: baseUsageGuard.basis,
++    sanitizePassthrough: (payload: unknown) => {
++      pendingClaudeUsageEvent = payload;
++      try {
++        return baseUsageGuard.sanitizePassthrough(payload);
++      } finally {
++        foldClaudeEventUsage();
++      }
++    },
++  };
    // Passthrough: accumulate content and reasoning separately for call log response body
    let passthroughAccumulatedContent = "";
-@@ -1168,8 +1190,45 @@ export function createSSEStream(options: StreamOptions = {}) {
+   let passthroughAccumulatedReasoning = "";
+@@ -1141,8 +1184,45 @@ export function createSSEStream(options: StreamOptions = {}) {
    let streamTimedOut = false;
    const claudeEmptyResponseLifecycle = createClaudeEmptyResponseLifecycle();
    // #12398: `timing.firstByteAt` doubles as "any upstream chunk ever arrived".
@@ -263,7 +277,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
      shouldAbortEmptyClaudeStream(claudeEmptyResponseLifecycle, timing.firstByteAt !== null);
    // `event:` framing is only part of the SSE protocol for OpenAI Responses API
    // and Claude Messages API passthrough; a plain OpenAI Chat-Completions-format
-@@ -1326,7 +1385,10 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -1300,7 +1380,10 @@ export function createSSEStream(options: StreamOptions = {}) {
        `[STREAM] Empty Claude stream at flush - emitting error (${provider || "provider"}:${model || "unknown"})`
      );
      const errorBody = buildErrorBody(502, msg);
@@ -275,24 +289,24 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
      const errOutput = formatSSE(errorEvent, FORMATS.CLAUDE);
      reqLogger?.appendConvertedChunk?.(errOutput);
      clientPayloadCollector.push(errorEvent);
-@@ -1396,6 +1458,7 @@ export function createSSEStream(options: StreamOptions = {}) {
-
+@@ -1370,6 +1453,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+ 
      if (
        sourceFormat === FORMATS.CLAUDE &&
 +      !completedSilentSuggestion &&
        shouldInjectClaudeEmptyResponseBeforeCurrentEvent(claudeEmptyResponseLifecycle, itemSanitized)
      ) {
        emitClaudeEmptyStreamErrorAndAbort(controller);
-@@ -1422,7 +1485,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -1397,7 +1481,7 @@ export function createSSEStream(options: StreamOptions = {}) {
      // JSON.parse every SSE line will crash on `: x-omniroute-*` comment lines.
      if (!sseCommentsEnabled()) return;
-
+ 
 -    const costUsd = finalUsage
 +    const costUsd = finalUsage && provider && model
        ? await calculateCost(provider, model, normalizeTokenUsage(finalUsage))
        : 0;
      const comment = buildOmniRouteSseMetadataComment({
-@@ -1609,10 +1672,14 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -1588,11 +1672,15 @@ export function createSSEStream(options: StreamOptions = {}) {
      controller: TransformStreamDefaultController<Uint8Array>,
      payload: unknown
    ): boolean => {
@@ -303,13 +317,14 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
 +        : payload
 +    );
      if (!failure) return false;
+     observeBuyerCostMicro(payload);
      failure.internalFailure.streamSnapshot ??= buildStreamFailureSnapshot(providerPayloadCollector);
 -    providerPayloadCollector.push(failure.providerPayload);
 +    collectProviderPayload(failure.providerPayload);
      const output = formatTranslatedStreamError(failure.record, sourceFormat);
      reqLogger?.appendConvertedChunk?.(output);
      forward(controller, encoder.encode(output));
-@@ -1656,9 +1723,9 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -1636,9 +1724,9 @@ export function createSSEStream(options: StreamOptions = {}) {
                  clearPendingRequestFromStream();
                }
                appendRequestLog({
@@ -322,8 +337,8 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                  status: `FAILED ${HTTP_STATUS.GATEWAY_TIMEOUT}`,
                }).catch(() => {});
                const timeoutError = new Error(timeoutMsg);
-@@ -1691,7 +1758,7 @@ export function createSSEStream(options: StreamOptions = {}) {
-
+@@ -1674,7 +1762,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+ 
            // Passthrough mode: normalize and forward
            if (mode === STREAM_MODE.PASSTHROUGH) {
 -            let output: string;
@@ -331,7 +346,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
              let injectedUsage = false;
              let clientPayload: unknown = null;
              let failurePayload: StreamFailurePayload | null = null;
-@@ -1769,7 +1836,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -1752,7 +1840,7 @@ export function createSSEStream(options: StreamOptions = {}) {
              if (trimmed.startsWith("data:")) {
                const providerPayload = parsedPassthroughData ?? parseSSELine(trimmed);
                if (providerPayload) {
@@ -340,7 +355,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                  passthroughUnparsableDataTail = false;
                  if (isTerminalStreamPayload(providerPayload)) passthroughSawTerminalEvent = true;
                  if ((providerPayload as { done?: unknown }).done === true) {
-@@ -1881,7 +1948,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -1864,7 +1952,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                      passthroughResponsesId = responseId;
                    }
                    // Responses SSE: only extract usage, forward payload as-is
@@ -349,7 +364,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                    if (extracted) {
                      usage = {
                        ...mergeUsageSnapshot(usage, extracted),
-@@ -2217,25 +2284,31 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -2202,25 +2290,31 @@ export function createSSEStream(options: StreamOptions = {}) {
                  } else if (isClaudeSSE) {
                    // Claude SSE: extract usage, track content, forward as-is
                    const thinkingSignatureInjected = injectThinkingSignature(parsed, provider);
@@ -400,7 +415,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                    }
                    if (
                      shouldInjectClaudeEmptyResponseBeforeCurrentEvent(
-@@ -2303,7 +2376,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -2289,7 +2383,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                          Object.keys(parsed.choices[0].delta).length === 0 &&
                          !parsed.choices[0]?.finish_reason))
                    ) {
@@ -409,7 +424,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                      if (hasValidUsage(emptyChoicesUsage) && !passthroughForwardedUsageSummary) {
                        usage = resolveTrailingUsageSummary(
                          emptyChoicesUsage,
-@@ -2404,7 +2477,10 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -2391,7 +2485,10 @@ export function createSSEStream(options: StreamOptions = {}) {
                        choices: [
                          {
                            ...parsed.choices[0],
@@ -421,42 +436,42 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                            finish_reason: null,
                          },
                          ...parsed.choices.slice(1),
-@@ -2538,7 +2614,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -2530,7 +2627,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                        reasoningDelta
                      );
-
+ 
 -                  const extracted = extractUsage(parsed);
 +                  const extracted = extractStreamUsage(parsed);
                    if (extracted) {
                      usage = {
                        ...mergeUsageSnapshot(usage, extracted),
-@@ -2648,6 +2724,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -2641,6 +2738,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                }
              }
-
+ 
 +            if (output === undefined) continue;
              output = passthroughEventPrefix.prefixData(output, line);
-
+ 
              if (clientPayload) {
-@@ -2672,7 +2749,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -2665,7 +2763,7 @@ export function createSSEStream(options: StreamOptions = {}) {
            }
-
+ 
            // Translate mode
 -          if (!trimmed) continue;
 +          if (!state || !trimmed) continue;
-
+ 
            if (state?.upstreamError) {
              continue;
-@@ -2710,7 +2787,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -2703,7 +2801,7 @@ export function createSSEStream(options: StreamOptions = {}) {
              reasoningObserver.note(parsed, Date.now());
-
+ 
            if (shouldDropResponsesCommentary && dropCommentary(parsed as JsonRecord)) continue;
 -          observeProviderPayload(parsed);
 +          collectProviderPayload(parsed);
-           if (parsed && parsed.done) {
-             continue;
-           }
-@@ -2773,13 +2850,13 @@ export function createSSEStream(options: StreamOptions = {}) {
+           if (markUpstreamDone(parsed, state)) continue;
+           sanitizeUsagePayloadForRequest(parsed, body, targetFormat, usageGuard.basis);
+           if (parsed.choices?.[0]?.delta?.tool_calls) {
+@@ -2764,13 +2862,13 @@ export function createSSEStream(options: StreamOptions = {}) {
              openAiDelta.reasoning_content.length > 0
                ? openAiDelta.reasoning_content
                : "";
@@ -474,16 +489,16 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                totalContentLength += r.length;
                if (state?.accumulatedReasoning !== undefined)
                  state.accumulatedReasoning = appendBoundedText(state.accumulatedReasoning, r);
-@@ -2865,7 +2942,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -2856,7 +2954,7 @@ export function createSSEStream(options: StreamOptions = {}) {
            }
-
+ 
            // Extract usage
 -          const extracted = extractUsage(parsed);
 +          const extracted = extractStreamUsage(parsed);
            if (extracted) {
              if (!state.usage) {
                state.usage = extracted;
-@@ -2877,11 +2954,17 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -2868,11 +2966,17 @@ export function createSSEStream(options: StreamOptions = {}) {
                  { usage_evidence: mergeUsageEvidence(su, extracted) },
                  mergeCacheCreationFields(su, extracted)
                );
@@ -506,7 +521,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                if (eu.cache_read_input_tokens !== undefined)
                  su.cache_read_input_tokens = eu.cache_read_input_tokens;
                if (eu.cache_creation_input_tokens !== undefined)
-@@ -2892,7 +2975,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -2883,7 +2987,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                  su.cached_tokens = eu.cached_tokens;
                }
                if (eu.cache_evidence !== undefined) su.cache_evidence = eu.cache_evidence;
@@ -514,17 +529,17 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
 +              if ((eu.reasoning_tokens ?? 0) > 0) su.reasoning_tokens = eu.reasoning_tokens;
              }
            }
-
-@@ -2999,7 +3082,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+ 
+@@ -2988,7 +3092,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                  reqLogger?.appendConvertedChunk?.(output);
                  forward(controller, encoder.encode(output));
                },
 -              pushProviderPayload: observeProviderPayload,
 +              pushProviderPayload: collectProviderPayload,
                pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
-               sanitizeUsagePayload: sanitizePassthroughUsage,
+               sanitizeUsagePayload: usageGuard.sanitizePassthrough,
                setPassthroughResponsesId: (value: string) => {
-@@ -3082,7 +3165,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3071,7 +3175,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                }
                let bufferedPayload = parseSSELine(bufferedLine);
                if (bufferedPayload) {
@@ -533,9 +548,9 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                  passthroughUnparsableDataTail = false;
                  bufferedProjectedFailure = projectStreamFailureEvent(bufferedPayload);
                  if (bufferedProjectedFailure) {
-@@ -3096,6 +3179,10 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3085,6 +3189,10 @@ export function createSSEStream(options: StreamOptions = {}) {
                  }
-                 if (sanitizePassthroughUsage(bufferedPayload))
+                 if (usageGuard.sanitizePassthrough(bufferedPayload))
                    output = `data: ${JSON.stringify(bufferedPayload)}\n\n`;
 +                if (isClaudeEventPayload(bufferedPayload)) {
 +                  const extracted = extractStreamUsage(bufferedPayload as UsagePayloadLike);
@@ -544,8 +559,8 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                  mergePassthroughCacheCreationUsage(extractUsage(bufferedPayload));
                  if (
                    shouldInjectClaudeEmptyResponseBeforeCurrentEvent(
-@@ -3247,7 +3334,7 @@ export function createSSEStream(options: StreamOptions = {}) {
-
+@@ -3240,7 +3348,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+ 
              const accR = passthroughAccumulatedReasoning;
              const accC = passthroughAccumulatedContent;
 -            const thinkFlush = flushThink(thinkState, passthroughResponsesId, accR, accC);
@@ -553,7 +568,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
              if (thinkFlush) {
                passthroughAccumulatedReasoning = thinkFlush.reasoning;
                passthroughAccumulatedContent = thinkFlush.content;
-@@ -3264,9 +3351,9 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3257,9 +3365,9 @@ export function createSSEStream(options: StreamOptions = {}) {
                logUsage(provider, usage, model, connectionId, apiKeyInfo);
              } else {
                appendRequestLog({
@@ -566,7 +581,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                  tokens: null,
                  status: "200 OK",
                }).catch(() => {});
-@@ -3365,43 +3452,47 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3363,44 +3471,54 @@ export function createSSEStream(options: StreamOptions = {}) {
                  if (summaryToolCalls.length > 0) {
                    message.tool_calls = summaryToolCalls;
                  }
@@ -584,7 +599,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                  } else if (summaryHasToolCalls && !content.trim() && reasoning.trim()) {
                    message.content = "";
                  }
-
+ 
 -                const responseBody = {
 -                  choices: [
 -                    {
@@ -612,6 +627,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
 -                    passthroughAccumulatedReasoning
 -                  ),
 -                };
+-                const callLogResponseBody = withReportedChatTotal(responseBody, reportedChatTotal);
 +                const responseBody =
 +                  clientResponseFormat === FORMATS.CLAUDE
 +                    ? { ...asRecord(clientPayloadCollector.getSummary()), _streamed: true }
@@ -642,20 +658,27 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
 +                          passthroughAccumulatedReasoning
 +                        ),
 +                      };
++                const callLogResponseBody =
++                  clientResponseFormat === FORMATS.CLAUDE
++                    ? responseBody
++                    : withReportedChatTotal(
++                        responseBody as { usage: { total_tokens: number } },
++                        reportedChatTotal
++                      );
                  outcomeRecorded = true;
                  onComplete({
                    status: 200,
-@@ -3424,7 +3515,8 @@ export function createSSEStream(options: StreamOptions = {}) {
-                   // reasoning-heavy stream (live incident 2026-09-04) -- see
-                   // providerPayloadCollector's own `format:` construction comment above.
+@@ -3417,7 +3535,8 @@ export function createSSEStream(options: StreamOptions = {}) {
+                   // only retained events, which the cap can truncate. It missed a late
+                   // response.completed in the 2026-09-04 incident.
                    providerPayload: providerPayloadCollector.build(
 -                    providerWireFormat === FORMATS.OPENAI_RESPONSES
 +                    providerWireFormat === FORMATS.OPENAI_RESPONSES ||
 +                      providerWireFormat === FORMATS.CLAUDE
                        ? providerPayloadCollector.getSummary()
-                       : { object: "chat.completion", ...responseBody },
+                       : { object: "chat.completion", ...callLogResponseBody },
                      { includeEvents: false }
-@@ -3441,7 +3533,8 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3434,7 +3553,8 @@ export function createSSEStream(options: StreamOptions = {}) {
                    // reasoning as providerPayload above; clientPayloadCollector's own `format:`
                    // construction above gives it the same live, cap-independent reducer.
                    clientPayload: clientPayloadCollector.build(
@@ -665,15 +688,15 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                        ? clientPayloadCollector.getSummary()
                        : responseBody,
                      { includeEvents: false }
-@@ -3456,6 +3549,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3449,6 +3569,7 @@ export function createSSEStream(options: StreamOptions = {}) {
              return;
            }
-
+ 
 +          if (!state) throw new Error("Missing translation state");
            // Translate mode: process remaining buffer
            // Held tail lines first, then the partial buffer below: exactly one
            // of the two ever holds data (the normalizer clears `buffer` when it
-@@ -3489,9 +3583,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3483,9 +3604,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                isDuplicateSequence: (value) => isDuplicateResponsesSequence(value),
                shouldDropCommentary: (parsed) =>
                  shouldDropResponsesCommentary ? dropCommentary(parsed as JsonRecord) : false,
@@ -684,8 +707,8 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                emitFailureAndAbort: (ctrl, parsed) =>
                  emitTranslatedFailureAndAbort(
                    ctrl as TransformStreamDefaultController<Uint8Array>,
-@@ -3532,14 +3624,14 @@ export function createSSEStream(options: StreamOptions = {}) {
-             if (parsed && !parsed.done) {
+@@ -3526,14 +3645,14 @@ export function createSSEStream(options: StreamOptions = {}) {
+             if (parsed && !markUpstreamDone(parsed, state)) {
                if (emitTranslatedFailureAndAbort(controller, parsed)) return;
                if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
 -              observeProviderPayload(parsed);
@@ -701,7 +724,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                if (extracted) {
                  if (!state.usage) {
                    state.usage = extracted;
-@@ -3551,11 +3643,17 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3545,11 +3664,17 @@ export function createSSEStream(options: StreamOptions = {}) {
                      { usage_evidence: mergeUsageEvidence(su, extracted) },
                      mergeCacheCreationFields(su, extracted)
                    );
@@ -724,7 +747,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                    if (eu.cache_read_input_tokens !== undefined)
                      su.cache_read_input_tokens = eu.cache_read_input_tokens;
                    if (eu.cache_creation_input_tokens !== undefined)
-@@ -3566,7 +3664,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3560,7 +3685,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                      su.cached_tokens = eu.cached_tokens;
                    }
                    if (eu.cache_evidence !== undefined) su.cache_evidence = eu.cache_evidence;
@@ -732,8 +755,8 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
 +                  if ((eu.reasoning_tokens ?? 0) > 0) su.reasoning_tokens = eu.reasoning_tokens;
                  }
                }
-
-@@ -3637,6 +3735,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+ 
+@@ -3633,6 +3758,7 @@ export function createSSEStream(options: StreamOptions = {}) {
            // (all-empty `choices: []`) instead of completing with an empty 200.
            if (
              mode === STREAM_MODE.TRANSLATE &&
@@ -741,10 +764,10 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
              rejectEmptyChoicesStream({
                forwardedValuableChunk,
                hasValidUsage: hasValidUsage(state?.usage),
-@@ -3654,6 +3753,17 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3650,6 +3776,17 @@ export function createSSEStream(options: StreamOptions = {}) {
              return;
            }
-
+ 
 +          // Claude's finalizer can synthesize message_stop even when the Gemini
 +          // socket ended between frames. A delegated action must stay resumable
 +          // until the upstream itself confirms STOP, MAX_TOKENS or a refusal.
@@ -758,8 +781,8 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
 +          }
            // Flush remaining events (only once at stream end)
            const flushed = translateResponse(targetFormat, sourceFormat, null, state);
-
-@@ -3735,9 +3845,9 @@ export function createSSEStream(options: StreamOptions = {}) {
+ 
+@@ -3731,9 +3868,9 @@ export function createSSEStream(options: StreamOptions = {}) {
              );
            } else {
              appendRequestLog({
@@ -772,7 +795,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                tokens: null,
                status: "200 OK",
              }).catch(() => {});
-@@ -3820,6 +3930,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3817,6 +3954,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                outcomeRecorded = true;
                onComplete({
                  status: 200,
@@ -780,16 +803,16 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
                  usage: accountingUsage,
                  cacheEvidence: state?.cacheEvidence,
                  responseBody,
-@@ -3837,7 +3948,7 @@ export function createSSEStream(options: StreamOptions = {}) {
+@@ -3835,7 +3973,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                  // reasoning-heavy stream (live incident 2026-09-04) -- see
                  // providerPayloadCollector's own `format:` construction comment above.
                  providerPayload: providerPayloadCollector.build(
 -                  targetFormat === FORMATS.OPENAI_RESPONSES
 +                  targetFormat === FORMATS.OPENAI_RESPONSES || targetFormat === FORMATS.CLAUDE
                      ? providerPayloadCollector.getSummary()
-                     : { object: "chat.completion", ...responseBody },
+                     : { object: "chat.completion", ...callLogResponseBody },
                    { includeEvents: false }
-@@ -3920,7 +4031,9 @@ export function createSSETransformStreamWithLogger(
+@@ -3919,7 +4057,9 @@ export function createSSETransformStreamWithLogger(
    requestToolIdentityMap: Map<string, { namespace: string; name: string }> | null = null,
    clientTools: unknown = null,
    streamBufferBytes: number = DEFAULT_STREAM_BUFFER_BYTES,
@@ -800,7 +823,7 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
  ) {
    return createSSEStream({
      mode: STREAM_MODE.TRANSLATE,
-@@ -3943,6 +4056,8 @@ export function createSSETransformStreamWithLogger(
+@@ -3942,6 +4082,8 @@ export function createSSETransformStreamWithLogger(
      streamBufferBytes,
      clientTools,
      pendingRequestId,
@@ -808,8 +831,8 @@ index 9959cdfb05580010bda1073b6474ddadeb2ed673..03d3db41272fea4cfa3b813890766cbc
 +    requireGeminiTerminal,
    });
  }
-
-@@ -3963,6 +4078,9 @@ export function createPassthroughStreamWithLogger(
+ 
+@@ -3963,6 +4105,9 @@ export function createPassthroughStreamWithLogger(
  ) {
    return createSSEStream({
      mode: STREAM_MODE.PASSTHROUGH,

@@ -2,7 +2,7 @@ diff --git a/src/lib/usage/callContentProvenance.ts b/src/lib/usage/callContentP
 index f21f8af026270a0744efb3199e1c6c422761405f..56ee0a8d4302e11980f98bc21097e339ef077b5d 100644
 --- a/src/lib/usage/callContentProvenance.ts
 +++ b/src/lib/usage/callContentProvenance.ts
-@@ -115,7 +115,14 @@
+@@ -115,7 +115,14 @@ function messageHasContent(message: Record<string, unknown>): boolean | null {
    return false;
  }
  
@@ -18,7 +18,7 @@ index f21f8af026270a0744efb3199e1c6c422761405f..56ee0a8d4302e11980f98bc21097e339
  
  const MEDIA_KEY = /audio|image|video|data|base64|url/i;
  
-@@ -152,7 +159,8 @@
+@@ -152,7 +159,8 @@ function claudeBlocksContent(content: unknown): boolean | null {
    for (const block of content) {
      const blockRecord = asRecord(block);
      if (!blockRecord) continue;

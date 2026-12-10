@@ -1,8 +1,8 @@
 diff --git a/open-sse/translator/request/openai-to-kiro.ts b/open-sse/translator/request/openai-to-kiro.ts
-index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..e3a59cd08c48785b9ee72dd634d6f7a347c2ac53 100644
+index 8914c114351f47dd1bef69bc3a8ecc0d68929c91..c277fc82a07933fb67be8d3c3ef8c1b0d2499488 100644
 --- a/open-sse/translator/request/openai-to-kiro.ts
 +++ b/open-sse/translator/request/openai-to-kiro.ts
-@@ -163,24 +163,58 @@ function hasFollowingToolResult(messages, index: number): boolean {
+@@ -164,6 +164,41 @@ function hasFollowingToolResult(messages, index: number): boolean {
    return false;
  }
  
@@ -41,10 +41,12 @@ index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..e3a59cd08c48785b9ee72dd634d6f7a3
 +  __synthetic?: boolean;
 +};
 +
- /**
-  * Convert OpenAI messages to Kiro format
-  * Rules: system/tool/user -> user role, merge consecutive same roles
-  */
+ // Kiro validates that every toolResults entry answers a toolUse of the assistant turn right
+ // before it. An entry that does not (a truncated history, a duplicate or stray result) is moved
+ // into the message text so its content is kept and only the pairing is dropped.
+@@ -214,19 +249,18 @@ function orphanToolResultText(tr: OrphanToolResult): string {
+ }
+ 
  function convertMessages(messages, tools, model) {
 -  let history = [];
 -  let currentMessage = null;
@@ -67,7 +69,7 @@ index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..e3a59cd08c48785b9ee72dd634d6f7a3
    let toolsAttached = false;
    let toolDocs = "";
    // The actual turn object that ends up carrying `toolDocs` (issue #13652).
-@@ -189,7 +223,7 @@ function convertMessages(messages, tools, model) {
+@@ -235,7 +269,7 @@ function convertMessages(messages, tools, model) {
    // resent multi-turn request) we need to know it was NOT promoted, and embed
    // the doc text directly onto it instead of letting it get re-glued onto
    // whatever the newest turn happens to be.
@@ -76,7 +78,7 @@ index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..e3a59cd08c48785b9ee72dd634d6f7a3
  
    // Only Claude models support images in Kiro. Kiro also routes non-Claude
    // models (deepseek, minimax, glm, qwen3-coder-next) that do not accept image
-@@ -208,18 +242,7 @@ function convertMessages(messages, tools, model) {
+@@ -254,18 +288,7 @@ function convertMessages(messages, tools, model) {
        const text = pendingUserContent.join("\n\n").trim();
        const hasContext = pendingToolResults.length > 0 || pendingImages.length > 0;
        const content = text || (hasContext ? "" : "(empty)");
@@ -96,7 +98,7 @@ index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..e3a59cd08c48785b9ee72dd634d6f7a3
          userInputMessage: {
            content: content,
            modelId: "",
-@@ -251,13 +274,12 @@ function convertMessages(messages, tools, model) {
+@@ -297,13 +320,12 @@ function convertMessages(messages, tools, model) {
          userMsg.userInputMessage.userInputMessageContext.tools = built.specs;
          if (built.docs) {
            toolDocs = built.docs;
@@ -111,7 +113,7 @@ index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..e3a59cd08c48785b9ee72dd634d6f7a3
        pendingUserContent = [];
        pendingToolResults = [];
        pendingImages = [];
-@@ -429,7 +451,7 @@ function convertMessages(messages, tools, model) {
+@@ -488,7 +510,7 @@ function convertMessages(messages, tools, model) {
      } else if (role === "assistant") {
        // Extract text content and tool uses
        let textContent = "";
@@ -120,7 +122,7 @@ index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..e3a59cd08c48785b9ee72dd634d6f7a3
  
        if (Array.isArray(msg.content)) {
          const textBlocks = msg.content.filter((c) => c.type === "text");
-@@ -498,8 +520,11 @@ function convertMessages(messages, tools, model) {
+@@ -557,8 +579,11 @@ function convertMessages(messages, tools, model) {
    // user turn, move that final turn into currentMessage. If it ends with an
    // assistant/tool turn, synthesize a neutral filler ("...") instead of the
    // literal "Continue", which Kiro can read as a real instruction (#5231).
@@ -134,7 +136,7 @@ index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..e3a59cd08c48785b9ee72dd634d6f7a3
    } else {
      currentMessage = {
        userInputMessage: {
-@@ -542,7 +567,7 @@ function convertMessages(messages, tools, model) {
+@@ -601,7 +626,7 @@ function convertMessages(messages, tools, model) {
      currentMessage.userInputMessage.userInputMessageContext.tools = built.specs;
      if (built.docs) {
        toolDocs = built.docs;
@@ -143,7 +145,7 @@ index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..e3a59cd08c48785b9ee72dd634d6f7a3
      }
      toolsAttached = true;
    }
-@@ -557,8 +582,8 @@ function convertMessages(messages, tools, model) {
+@@ -616,8 +641,8 @@ function convertMessages(messages, tools, model) {
    // (issue #13652). Embed it directly onto the carrier turn's own content —
    // still in `history` at this point — and clear `toolDocs` so
    // `buildKiroPayload()` does not also inject it.
@@ -154,13 +156,12 @@ index 498b0d583f9f61d35a7f874b0e769e65ed62f3cd..e3a59cd08c48785b9ee72dd634d6f7a3
      const existingContent = carrierMessage.content || "";
      carrierMessage.content = `# Tool Documentation\n\n${toolDocs}\n\n---\n\n${existingContent}`;
      toolDocs = "";
-@@ -763,18 +788,18 @@ function convertMessages(messages, tools, model) {
+@@ -773,17 +798,18 @@ function convertMessages(messages, tools, model) {
      }
    }
    for (const item of mergedHistory) {
 -    const toolUses = item.assistantResponseMessage?.toolUses as
--      | Array<{ toolUseId?: string }>
--      | undefined;
+-      Array<{ toolUseId?: string }> | undefined;
 +    const assistant = item.assistantResponseMessage;
 +    if (!assistant) continue;
 +    const toolUses = assistant.toolUses;

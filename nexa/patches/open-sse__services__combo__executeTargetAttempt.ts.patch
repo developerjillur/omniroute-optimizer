@@ -1,5 +1,5 @@
 diff --git a/open-sse/services/combo/executeTargetAttempt.ts b/open-sse/services/combo/executeTargetAttempt.ts
-index 25250c3edb1c46dc6b2cba2d198a9cb358afad72..67fda01992d2722d9c816273f08dfcd9004b7bbe 100644
+index 4d591693b1ed94b29be4b64c4968767ccceaf038..d2dbe92ff7d5c462c5fb0e30b4cf2c308c5822d2 100644
 --- a/open-sse/services/combo/executeTargetAttempt.ts
 +++ b/open-sse/services/combo/executeTargetAttempt.ts
 @@ -24,6 +24,7 @@ import { recordComboFailure, clearComboFailureTracking } from "./failureTracker.
@@ -10,7 +10,7 @@ index 25250c3edb1c46dc6b2cba2d198a9cb358afad72..67fda01992d2722d9c816273f08dfcd9
  import {
    expandComboSystemPromptIfPresent,
    resolveTargetFingerprint,
-@@ -268,7 +269,8 @@ export async function executeTargetAttempt(
+@@ -270,7 +271,8 @@ export async function executeTargetAttempt(
        deps.config.zeroLatencyOptimizationsEnabled === true &&
        i > 0 &&
        deps.config.fallbackCompressionMode &&

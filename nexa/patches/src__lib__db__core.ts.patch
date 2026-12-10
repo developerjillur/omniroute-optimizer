@@ -1,22 +1,27 @@
 diff --git a/src/lib/db/core.ts b/src/lib/db/core.ts
-index 7f9870bdd67683e1dca9b79db7b1404a26fbf74e..fc2acd1db9ea192055075c1e9d50632979765c2b 100644
+index 0c8b2f9294a228077374308e2fcfae18981abdd3..5f2fcd8c0b9d18a4761d2b761a4333a8740e16ac 100644
 --- a/src/lib/db/core.ts
 +++ b/src/lib/db/core.ts
-@@ -1,2 +1,3 @@
+@@ -1,3 +1,4 @@
 +import { thrownMessage } from "@omniroute/open-sse/utils/thrownMessage.ts";
  import { ensureUsageEvidenceSchema } from "./usageEvidenceSchema";
  /**
-@@ -1026,5 +1027,5 @@ export function getDbInstance(): SqliteDatabase {
+  * db/core.js — Database infrastructure: schema, singleton, utils, migration.
+@@ -1055,7 +1056,7 @@ export function getDbInstance(): SqliteDatabase {
+         prepare: <Row = unknown>() => noopStatement as PreparedStatement<Row>,
          exec: () => {},
          pragma: () => undefined,
 -        transaction: <T>(fn: (...args: unknown[]) => T) => fn,
 +        transaction: (fn) => fn,
          immediate: (fn: () => void) => fn(),
          backup: async () => {},
-@@ -1799,5 +1800,5 @@ function migrateFromJson(db: SqliteDatabase, jsonPath: string) {
+         checkpoint: () => {},
+@@ -1830,7 +1831,7 @@ function migrateFromJson(db: SqliteDatabase, jsonPath: string) {
+       }
      }
    } catch (err) {
 -    console.error("[DB] Migration from db.json failed:", err.message);
 +    console.error("[DB] Migration from db.json failed:", thrownMessage(err) ?? String(err));
    }
  }
+ 

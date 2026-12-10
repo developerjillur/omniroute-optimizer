@@ -9,9 +9,9 @@ index e581057b99a5ae4d5ec102938e209130f8d77536..182eec8086b10702744b2c4549d12bdb
 +import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
  import { tmpdir } from "node:os";
  import { join } from "node:path";
-
+ 
 @@ -63,10 +63,7 @@ test("runBackupScheduleTick — enabled but current time doesn't match cron: no-
-
+ 
  test("runBackupScheduleTick — enabled + matching time: fires exactly once, updates lastRunAt", async () => {
    await withTmpDataDir(async (dataDir) => {
 -    writeFileSync(
@@ -23,7 +23,7 @@ index e581057b99a5ae4d5ec102938e209130f8d77536..182eec8086b10702744b2c4549d12bdb
        join(dataDir, "backup-schedule.json"),
        JSON.stringify({
 @@ -85,7 +82,14 @@ test("runBackupScheduleTick — enabled + matching time: fires exactly once, upd
-
+ 
      const schedule = JSON.parse(readFileSync(join(dataDir, "backup-schedule.json"), "utf8"));
      assert.ok(schedule.lastRunAt, "lastRunAt should be recorded");
 -    assert.ok(existsSync(join(dataDir, "backups")), "a backup should have been created");
@@ -35,6 +35,6 @@ index e581057b99a5ae4d5ec102938e209130f8d77536..182eec8086b10702744b2c4549d12bdb
 +    assert.deepEqual(JSON.parse(readFileSync(join(saved, "settings.json"), "utf8")), {
 +      enabled: true,
 +    });
-
+ 
      // Second tick within the SAME matching minute must not re-fire — this is the
      // difference between a scheduling library and a naive per-tick cron check:

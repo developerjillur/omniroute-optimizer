@@ -2,10 +2,12 @@ diff --git a/scripts/perf/parse-model-ab-child.ts b/scripts/perf/parse-model-ab-
 index da09c86531c33d927d309a57d0a7390e67eebfe2..635077ca830983a27ababd9d2ba8e1cf3c7d37ea 100644
 --- a/scripts/perf/parse-model-ab-child.ts
 +++ b/scripts/perf/parse-model-ab-child.ts
-@@ -14,5 +14,5 @@ const variant = process.argv[2] ?? "baseline";
+@@ -13,7 +13,7 @@ import { performance } from "node:perf_hooks";
+ const variant = process.argv[2] ?? "baseline";
  const mod =
    variant === "baseline"
 -    ? await import("../../open-sse/services/modelBaseline.ts")
 +    ? await import(new URL("../../open-sse/services/modelBaseline.ts", import.meta.url).href)
      : await import("../../open-sse/services/model.ts");
  const { parseModel } = mod as { parseModel: (s: string) => unknown };
+ 

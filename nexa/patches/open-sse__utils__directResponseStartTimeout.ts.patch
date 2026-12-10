@@ -5,7 +5,7 @@ index c09182c0856de7f23fb60913ca3a535a7fb74195..7bd596813b2e875158deddb992725797
 @@ -1,3 +1,4 @@
 +import { scheduleNetworkDeadline } from "../../src/mitm/_internal/networkDeadline.cjs";
  import { isPrivateHost } from "@/shared/network/privateHost";
-
+ 
  type DirectFetchOptions = RequestInit & { dispatcher?: unknown };
 @@ -278,11 +279,10 @@ export async function directFetchWithBoundedResponseStart(
    // attempt has settled, the timer becomes a no-op instead: the caller

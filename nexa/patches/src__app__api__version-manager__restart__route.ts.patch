@@ -2,10 +2,12 @@ diff --git a/src/app/api/version-manager/restart/route.ts b/src/app/api/version-
 index 268a42f36e370141747c509e35455c8bc8f4f12a..486d250b102ccc4384ae695c2aba4674fe3a7068 100644
 --- a/src/app/api/version-manager/restart/route.ts
 +++ b/src/app/api/version-manager/restart/route.ts
-@@ -10,5 +10,5 @@ import { parseVersionManagerToolRequest } from "../request";
+@@ -9,7 +9,7 @@ import { parseVersionManagerToolRequest } from "../request";
+ 
  export async function POST(request: Request) {
    const parsed = await parseVersionManagerToolRequest(request);
 -  if (!parsed.ok) {
 +  if (parsed.ok === false) {
      return parsed.response;
    }
+ 

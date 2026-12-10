@@ -5,7 +5,7 @@ index 260ca9502daabc0953844d595dcbfd5bfe927777..cf8b304112fe94eb83d3192957a2ebb2
 @@ -26,6 +26,23 @@ function getRequestIdStore(): AsyncLocalStorage<string> {
    return getProcessStore("requestId.store", () => new AsyncLocalStorage<string>());
  }
-
+ 
 +type StreamPreview = { correlationId: string; id: string };
 +
 +function streamPreviewStore() {

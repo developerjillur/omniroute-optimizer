@@ -5,7 +5,7 @@ index 7edb56d7aa43bc50dddf96b3f592da322bac3a44..b3fd5c3cacf84ffc69c2e3e809a88f79
 @@ -68,11 +68,13 @@ beforeEach(() => {
    );
  });
-
+ 
 -afterEach(() => {
 +afterEach(async () => {
    for (const { root, el } of roots.splice(0)) {

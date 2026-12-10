@@ -5,7 +5,7 @@ index 9441a3f24168dca576bb224306d66838407307d1..c41245775f123dc14660eae80554ae2f
 @@ -45,9 +45,9 @@ export function isSudoAvailable(): boolean {
    }
  }
-
+ 
 -export function execFileText(command: string, args: string[]): Promise<string> {
 +export function execFileText(command: string, args: string[], timeout?: number): Promise<string> {
    return new Promise((resolve, reject) => {

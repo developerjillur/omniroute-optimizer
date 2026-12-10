@@ -73,10 +73,8 @@ test("all cost dimensions price mixed TTL and unknown historical writes without 
   await seedMixed(model);
   const source = sourceForModel(model);
   for (const query of [
+    // v3.8.55 folded the model, provider-cost and service-tier views into getDailyCostRows.
     queries.getDailyCostRows,
-    queries.getModelUsageRows,
-    queries.getProviderCostRows,
-    queries.getServiceTierUsageRows,
     queries.getPresetCostModelRows,
   ]) {
     const rows = query(source.unifiedSource, source.unifiedParams);
@@ -120,14 +118,17 @@ test("legacy custom SQL sources without TTL columns remain compatible", () => {
   assert.equal(rowCost({ ...rows[0] }), 2.5);
 });
 
+// getDailyCostRows (v3.8.55) is the one grouped scan behind the cost, model, provider and tier
+// views, so a custom source carries the usage columns it sums: requests, success, latency_ms.
 test("an impossible row split cannot borrow another row's writes during SQL aggregation", () => {
   const source = `(SELECT '2026-10-18T00:00:00.000Z' timestamp, 'openai' provider,
     'fixture-ttl-invalid-source' model, 1000000 tokens_input, 0 tokens_output,
     0 tokens_cache_read, 1000000 tokens_cache_creation,
     600000 tokens_cache_creation_5m, 600000 tokens_cache_creation_1h,
-    0 tokens_reasoning, 'standard' service_tier, 0 stored_cost, 0 is_aggregated
+    0 tokens_reasoning, 'standard' service_tier, 0 stored_cost, 0 is_aggregated,
+    1 requests, 1 success, 0 latency_ms
     UNION ALL SELECT '2026-10-18T00:00:01.000Z', 'openai', 'fixture-ttl-invalid-source',
-    1000000, 0, 0, 1000000, 1000000, 0, 0, 'standard', 0, 0)`;
+    1000000, 0, 0, 1000000, 1000000, 0, 0, 'standard', 0, 0, 1, 1, 0)`;
   const rows = queries.getDailyCostRows(source, {});
   assert.equal(rows.length, 1);
   assert.equal(rows[0].cacheCreation5mTokens, 1_000_000);
@@ -138,7 +139,8 @@ test("an impossible row split cannot borrow another row's writes during SQL aggr
       'fixture-ttl-malformed-total' model, 10 tokens_input, 0 tokens_output,
       0 tokens_cache_read, ${total} tokens_cache_creation,
       0 tokens_cache_creation_5m, 1 tokens_cache_creation_1h,
-      0 tokens_reasoning, 'standard' service_tier, 0 stored_cost, 0 is_aggregated)`;
+      0 tokens_reasoning, 'standard' service_tier, 0 stored_cost, 0 is_aggregated,
+      1 requests, 1 success, 0 latency_ms)`;
     const [row] = queries.getDailyCostRows(malformed, {});
     assert.equal(row.cacheCreation5mTokens, 0, total);
     assert.equal(row.cacheCreation1hTokens, 0, total);

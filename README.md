@@ -2,6 +2,16 @@
 
 Jillur Rahman / NexaLance-এর OmniRoute optimization ও fixing overlay। OmniRoute-এর pristine upstream source অপরিবর্তিত রেখে custom পরিবর্তনগুলো `nexa/` folder-এ রাখা হয়েছে।
 
+## v3.8.55 upgrade (২০২৬-১২-১০)
+
+Overlay এখন upstream `v3.8.55`-এর (`07315b10`) উপর। 789টি patch-এর 111টি target file-এ (214টি অংশ) three-way
+merge হাতে মেলানো হয়েছে; এখন 765টি active patch ও 218টি নতুন file পরিষ্কার tag-এ বসে, এবং 32টি patch প্রমাণসহ
+retired (upstream নিজেই সেই fix এনেছে)। Overlay-এর নিজস্ব regression test 858টির 858টি পাস; full-scope
+TypeScript-এ pristine 8,974, port 8,624, নতুন diagnostic 0। Conflict ছাড়া মিলে যাওয়া file-এ লুকিয়ে থাকা ছয়টি আসল
+ত্রুটি test ও type check ধরেছে এবং সেগুলো ঠিক করা হয়েছে। চারটি model তথ্যে upstream ও overlay ভিন্ন; overlay-এর মান
+রাখা হয়েছে এবং owner-এর সিদ্ধান্তের জন্য তালিকাভুক্ত। CI workflow এখনো নতুন tag-এ আনা হয়নি।
+[পূর্ণ বিবরণ](nexa/docs/UPGRADE-3.8.55-2026-12-10.md)।
+
 ## Service priority ও database maintenance (২০২৬-১২-০৬)
 
 Claude session-এ বারবার `Server error`-এর একটি মূল কারণ ছিল launchd-এর default: `ProcessType`

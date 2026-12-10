@@ -5,7 +5,7 @@ index 8a52c39954afc9e356e409599f7310ca7b286465..f6adcbcbe707a663acd21f22d7741aa7
 @@ -68,42 +68,62 @@ test("speech probe accepts nonempty audio but rejects empty or non-audio respons
    }
  });
-
+ 
 -test("speech model tests dispatch to speech handler and consume returned audio", async () => {
 -  await providers.createProviderNode({
 -    id: "openai-compatible-speech-probe",

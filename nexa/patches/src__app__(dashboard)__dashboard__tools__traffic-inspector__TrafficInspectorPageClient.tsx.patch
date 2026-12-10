@@ -1,5 +1,5 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/traffic-inspector/TrafficInspectorPageClient.tsx b/src/app/(dashboard)/dashboard/tools/traffic-inspector/TrafficInspectorPageClient.tsx
-index ecdb6564cae1851745c26d24788d0dd1395ab97d..9d48fc232aa139415766d81577dc628decf30cf8 100644
+index 1c219950f94d70fe377c453bfa3f931a9cb90140..2c52b6b578bd00b865804490857531eeab53f567 100644
 --- a/src/app/(dashboard)/dashboard/tools/traffic-inspector/TrafficInspectorPageClient.tsx
 +++ b/src/app/(dashboard)/dashboard/tools/traffic-inspector/TrafficInspectorPageClient.tsx
 @@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
@@ -7,23 +7,44 @@ index ecdb6564cae1851745c26d24788d0dd1395ab97d..9d48fc232aa139415766d81577dc628d
  import { PageHeader } from "@omniroute/ui-kit/page-header";
  import Button from "@/shared/components/Button";
 +import type { AgentId } from "@/mitm/types";
- import type { InterceptedRequest } from "@/mitm/inspector/types";
- import { useTrafficStream } from "./hooks/useTrafficStream";
- import { useTrafficFilters } from "./hooks/useTrafficFilters";
-@@ -22,10 +23,12 @@ export function TrafficInspectorPageClient({
-   title,
-   subtitle,
-   purpose,
-+  agentScope,
- }: {
-   title?: string;
-   subtitle?: string;
+ import { LocalOnlyNotice } from "@/shared/components/LocalOnlyNotice";
+ import { useLocalOnlyBlocked } from "@/shared/hooks/useLocalOnlyAccess";
+ import { detectLocalOnlyRejection } from "@/shared/utils/localOnlyAccess";
+@@ -28,6 +29,10 @@ interface TrafficInspectorHeaderProps {
    purpose?: string;
+ }
+ 
++interface TrafficInspectorPageProps extends TrafficInspectorHeaderProps {
 +  agentScope?: AgentId;
- } = {}) {
++}
++
+ function TrafficInspectorHeader({ title, subtitle, purpose }: TrafficInspectorHeaderProps) {
+   return (
+     title && (
+@@ -48,7 +53,7 @@ function TrafficInspectorHeader({ title, subtitle, purpose }: TrafficInspectorHe
+  * is a local-only route. A session that cannot reach them gets the notice instead of an
+  * inspector that stays empty; the workspace, and all of its requests, mounts only otherwise.
+  */
+-export function TrafficInspectorPageClient(props: TrafficInspectorHeaderProps = {}) {
++export function TrafficInspectorPageClient(props: TrafficInspectorPageProps = {}) {
+   const localOnly = useLocalOnlyBlocked(CAPTURE_MODES_API_PATH);
+   if (!localOnly) return <TrafficInspectorWorkspace {...props} />;
+   return (
+@@ -61,7 +66,12 @@ export function TrafficInspectorPageClient(props: TrafficInspectorHeaderProps =
+   );
+ }
+ 
+-function TrafficInspectorWorkspace({ title, subtitle, purpose }: TrafficInspectorHeaderProps) {
++function TrafficInspectorWorkspace({
++  title,
++  subtitle,
++  purpose,
++  agentScope,
++}: TrafficInspectorPageProps) {
    const t = useTranslations("trafficInspector");
    const [containerHeight, setContainerHeight] = useState(600);
-@@ -42,7 +45,9 @@ export function TrafficInspectorPageClient({
+   const listContainerRef = useRef<HTMLDivElement | null>(null);
+@@ -77,7 +87,9 @@ function TrafficInspectorWorkspace({ title, subtitle, purpose }: TrafficInspecto
      toggleLive,
    } = useTrafficFilters();
    const [{ listWidth, collapsed }, { startDrag, toggleCollapse }] = useResizablePanels();
@@ -34,7 +55,7 @@ index ecdb6564cae1851745c26d24788d0dd1395ab97d..9d48fc232aa139415766d81577dc628d
    const recorder = useSessionRecorder();
    const [captureModes, setCaptureModes] = useState<{ systemProxy?: { applied: boolean } } | null>(
      null
-@@ -142,7 +147,10 @@ export function TrafficInspectorPageClient({
+@@ -172,7 +184,10 @@ function TrafficInspectorWorkspace({ title, subtitle, purpose }: TrafficInspecto
            paused={streamState.paused}
            onPause={streamActions.pause}
            onResume={streamActions.resume}
@@ -46,7 +67,7 @@ index ecdb6564cae1851745c26d24788d0dd1395ab97d..9d48fc232aa139415766d81577dc628d
            onExport={exportHar}
            connected={streamState.connected}
            total={streamState.total}
-@@ -185,7 +193,7 @@ export function TrafficInspectorPageClient({
+@@ -215,7 +230,7 @@ function TrafficInspectorWorkspace({ title, subtitle, purpose }: TrafficInspecto
              <div className="flex-1 overflow-hidden">
                <RequestStreamingList
                  requests={streamState.requests}
@@ -55,8 +76,8 @@ index ecdb6564cae1851745c26d24788d0dd1395ab97d..9d48fc232aa139415766d81577dc628d
                  onSelect={setSelectedRequest}
                  containerHeight={containerHeight}
                  onSameContext={setSameContext}
-@@ -216,7 +224,7 @@ export function TrafficInspectorPageClient({
-
+@@ -246,7 +261,7 @@ function TrafficInspectorWorkspace({ title, subtitle, purpose }: TrafficInspecto
+ 
          {/* Detail pane */}
          <div className="flex-1 overflow-hidden">
 -          <DetailsPanel request={selectedRequest} allRequests={streamState.requests} />

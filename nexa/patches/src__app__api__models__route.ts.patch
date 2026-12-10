@@ -5,7 +5,7 @@ index c886f9b1519c191d81e796c015fca0f5d1c91e0f..a805147cd35328f0f146de09174f4292
 @@ -26,6 +26,12 @@ import {
  import { buildAliasMaps } from "@/app/api/v1/models/catalogProviderMaps";
  import { resolveCanonicalProviderId as resolveCanonicalProviderIdFromMaps } from "@/app/api/v1/models/catalogProviderMaps";
-
+ 
 +import { getModelCompatOverrides, isOverrideHiddenForModality } from "@/lib/db/models/compat";
 +import {
 +  mergeDashboardModelRows,
@@ -16,7 +16,7 @@ index c886f9b1519c191d81e796c015fca0f5d1c91e0f..a805147cd35328f0f146de09174f4292
    createCapabilitySnapshot?: typeof createModelCapabilityResolutionSnapshot;
  }
 @@ -79,10 +85,12 @@ export async function handleGetModels(request: Request, dependencies: GetModelsD
-
+ 
      // Get active provider connections to filter available models
      let activeProviders: Set<string> | null = null;
 +    let activeConnections: Awaited<ReturnType<typeof getProviderConnections>> = [];
@@ -48,7 +48,7 @@ index c886f9b1519c191d81e796c015fca0f5d1c91e0f..a805147cd35328f0f146de09174f4292
 @@ -148,11 +157,42 @@ export async function handleGetModels(request: Request, dependencies: GetModelsD
        hidePaid = settings?.hidePaidModels === true;
      } catch {}
-
+ 
 +    const hiddenByProvider = new Map<string, Set<string>>();
 +    const hiddenForProvider = (provider: string, alias: string) => {
 +      const key = `${provider}:${alias}`;
@@ -104,7 +104,7 @@ index c886f9b1519c191d81e796c015fca0f5d1c91e0f..a805147cd35328f0f146de09174f4292
 @@ -224,7 +265,36 @@ export async function handleGetModels(request: Request, dependencies: GetModelsD
        };
      });
-
+ 
 -    return NextResponse.json({ models });
 +    // The active synced catalog also introduces new releases; it is not only a
 +    // suppression list for static models. Preserve operator visibility and rules.

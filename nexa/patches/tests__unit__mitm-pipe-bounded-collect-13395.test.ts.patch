@@ -16,7 +16,7 @@ index 3fde584d7feaa2dbef330b6bb0d7f9acd6cd9933..7ef7ec47522c5df6d15b5e86eb6ccdae
 @@ -211,12 +215,99 @@ test("server.cjs aborts the router fetch and cancels the reader on downstream cl
    assert.match(src, /reader\.cancel\(\)/, "must cancel the upstream reader on close");
  });
-
+ 
 -test("server.cjs caps a single inspector chunk at INGEST_MAX_BODY (#14528)", () => {
 -  const here = path.dirname(url.fileURLToPath(import.meta.url));
 -  const src = fs.readFileSync(path.resolve(here, "../../src/mitm/server.cjs"), "utf8");

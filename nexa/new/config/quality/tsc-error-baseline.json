@@ -1,14 +1,23 @@
 {
-  "_comment": "Full-scope inherited TypeScript backlog for pinned v3.8.54, measured by completed Linux Node 26.7.0 compilers: pristine upstream 8291, applied Nexa source 8240, added diagnostic identities 0. The owner approved a separate maximum 8240 ceiling on 2026-11-18. This budget does not accept functional failures or an incomplete compiler. Final candidate count must stay at or below 8240, with zero added identities, all functional/security/documentation gates and independent core typecheck passing. Earlier release records are preserved in full; --update remains down-only.",
-  "value": 8240,
+  "_comment": "Full-scope inherited TypeScript backlog for pinned v3.8.55, measured on 2026-12-10 by a completed compiler on macOS arm64 with Node 24.15.0 and TypeScript from the release lock: pristine upstream 8974, applied Nexa source 8624, added diagnostic identities 0 (identity = file, code and message, counted with multiplicity). Measured locally, not by the Linux CI job, and not yet accepted by the owner as a ceiling: until he does, treat 8624 as the measured value of this port. Final candidate count must stay at or below it with zero added identities. Earlier release records are preserved in full; --update remains down-only.",
+  "value": 8624,
   "direction": "down",
-  "upstreamBaseVersion": "3.8.54",
-  "upstreamBaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
-  "verifiedUpstreamValue": 8291,
-  "reconciledSourceCommit": "8efd13baef18f9b5cb92a4a6a14adfbc939d917e",
-  "measurementRun": "https://github.com/developerjillur/omniroute-optimizer/actions/runs/44261533921",
-  "ownerAcceptedAt": "2026-11-18",
+  "upstreamBaseVersion": "3.8.55",
+  "upstreamBaseCommit": "07315b10ac3293c54187b125a8041b097937bd19",
+  "verifiedUpstreamValue": 8974,
+  "measurementRun": "local measurement 2026-12-10, see nexa/docs/UPGRADE-3.8.55-2026-12-10.md",
   "previousReleaseBudgets": [
+    {
+      "_comment": "Full-scope inherited TypeScript backlog for pinned v3.8.54, measured by completed Linux Node 26.7.0 compilers: pristine upstream 8291, applied Nexa source 8240, added diagnostic identities 0. The owner approved a separate maximum 8240 ceiling on 2026-11-18. This budget does not accept functional failures or an incomplete compiler. Final candidate count must stay at or below 8240, with zero added identities, all functional/security/documentation gates and independent core typecheck passing. Earlier release records are preserved in full; --update remains down-only.",
+      "value": 8240,
+      "direction": "down",
+      "upstreamBaseVersion": "3.8.54",
+      "upstreamBaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+      "verifiedUpstreamValue": 8291,
+      "reconciledSourceCommit": "8efd13baef18f9b5cb92a4a6a14adfbc939d917e",
+      "measurementRun": "https://github.com/developerjillur/omniroute-optimizer/actions/runs/44261533921",
+      "ownerAcceptedAt": "2026-11-18"
+    },
     {
       "_comment": "Full-scope inherited TypeScript backlog for pinned v3.8.53, initially measured on Linux with Node 26.7.0. Pristine upstream: 7361; applied Nexa source: 7314; newly introduced diagnostic identities: 0. The owner approved a separate v3.8.53 ceiling on 2026-11-10. Final source must remain at or below 7314 with zero added diagnostic identities, a completed compiler, all functional gates and independent core typecheck. Earlier release records are preserved in full. Future measurements can only lower this version budget.",
       "value": 7314,

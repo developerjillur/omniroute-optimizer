@@ -2,30 +2,25 @@ diff --git a/tests/integration/integration-wiring.test.ts b/tests/integration/in
 index f66ce8dce7a97a07cc5bb9b1a46de532075a4163..fcb5e3219b7f132eddca403dbe8d44a1718f3733 100644
 --- a/tests/integration/integration-wiring.test.ts
 +++ b/tests/integration/integration-wiring.test.ts
-@@ -5,8 +5,10 @@
-  * OmniRoute architecture (TypeScript + App Router route.ts files).
+@@ -6,6 +6,8 @@
   */
-
+ 
  import { describe, it } from "node:test";
 +import { SIDEBAR_SECTIONS } from "../../src/shared/constants/sidebarVisibility/sections.ts";
 +import { buildLogExportUrl } from "../../src/shared/utils/logExport.ts";
  import assert from "node:assert/strict";
  import { readFileSync, existsSync, readdirSync } from "node:fs";
  import { join, dirname } from "node:path";
- import { fileURLToPath } from "node:url";
-@@ -220,9 +222,9 @@ describe("API Routes — dashboard and tool consumers", () => {
-     assertRouteMethods("src/app/api/model-combo-mappings/route.ts", ["GET", "POST"]);
+@@ -221,7 +223,7 @@ describe("API Routes — dashboard and tool consumers", () => {
      assertRouteMethods("src/app/api/model-combo-mappings/[id]/route.ts", ["GET", "PUT", "DELETE"]);
    });
-
+ 
 -  it.skip("keeps log APIs wired through the consolidated logs dashboard", () => {
 +  it("connects the log viewers to the request, proxy and console APIs", () => {
      const logsPage = readProjectFile("src/app/(dashboard)/dashboard/logs/page.tsx");
      const requestLogger = readProjectFile("src/shared/components/RequestLoggerV2.tsx");
      const proxyLogger = readProjectFile("src/shared/components/ProxyLogger.tsx");
-     const consoleLogger = readProjectFile("src/shared/components/ConsoleLogViewer.tsx");
-@@ -230,14 +232,20 @@ describe("API Routes — dashboard and tool consumers", () => {
-     assert.ok(logsPage, "logs page should exist");
+@@ -231,12 +233,18 @@ describe("API Routes — dashboard and tool consumers", () => {
      assert.ok(requestLogger, "RequestLoggerV2 should exist");
      assert.ok(proxyLogger, "ProxyLogger should exist");
      assert.ok(consoleLogger, "ConsoleLogViewer should exist");
@@ -50,30 +45,26 @@ index f66ce8dce7a97a07cc5bb9b1a46de532075a4163..fcb5e3219b7f132eddca403dbe8d44a1
      assert.match(requestLogger, /\/api\/usage\/call-logs/);
      assert.match(requestLogger, /\/api\/logs\/\$\{/);
      assert.doesNotMatch(requestLogger, /\/api\/logs\/active/);
-     assert.match(requestLogger, /\/api\/logs\/detail/);
-@@ -392,9 +400,9 @@ describe("Dashboard Wiring — T05 payload rules", () => {
-     "src/app/(dashboard)/dashboard/settings/components/PayloadRulesTab.tsx"
+@@ -393,7 +401,7 @@ describe("Dashboard Wiring — T05 payload rules", () => {
    );
    const openapiSrc = readProjectFile("docs/openapi.yaml");
-
+ 
 -  it.skip("settings page should surface payload rules inside advanced settings", () => {
 +  it("settings page should surface payload rules inside advanced settings", () => {
      assert.ok(settingsPageSrc, "settings page source should exist");
      assert.match(
        settingsPageSrc,
-       /import PayloadRulesTab from "\.\.\/components\/PayloadRulesTab"/
-@@ -477,21 +485,29 @@ describe("DashboardLayout Integration", () => {
-       "DashboardLayout renders the kit shell"
+@@ -478,19 +486,27 @@ describe("DashboardLayout Integration", () => {
      );
    });
-
+ 
 -  it.skip("should include Breadcrumbs in page wrapper", () => {
 -    assert.match(src, /Breadcrumbs/);
 +  it("should include Breadcrumbs in page wrapper", () => {
 +    assert.match(src, /<Breadcrumbs\b/);
    });
  });
-
+ 
  describe("Page Integration — logs page wiring", () => {
 -  const src = readProjectFile("src/app/(dashboard)/dashboard/logs/page.tsx");
 -
@@ -99,5 +90,4 @@ index f66ce8dce7a97a07cc5bb9b1a46de532075a4163..fcb5e3219b7f132eddca403dbe8d44a1
 +    }
    });
  });
-
- describe("Page Integration — settings page wiring", () => {
+ 

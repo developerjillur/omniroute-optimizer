@@ -1,11 +1,11 @@
 diff --git a/docs/reference/ENVIRONMENT.md b/docs/reference/ENVIRONMENT.md
-index 9ac1fc9730d877d5c0b3a7301de2943b4a6b1487..dd788d4a8e040c19771e54f0a55772c31dfac4aa 100644
+index 3e4563ff8bc839d107ec4b338e8a758bd24d397d..7211177c5e2ab1925531a70f23ab2bdfc0fdcbdc 100644
 --- a/docs/reference/ENVIRONMENT.md
 +++ b/docs/reference/ENVIRONMENT.md
-@@ -2030,6 +2030,20 @@ Long-lived SSE consumer that mirrors OmniConductor hub tasks into the local A2A
+@@ -2133,6 +2133,20 @@ Long-lived SSE consumer that mirrors OmniConductor hub tasks into the local A2A
  | `CONDUCTOR_ORCHESTRATOR_TOKEN` | _(empty)_               | `src/lib/conductor/hubProxy.ts`  | Credential for inbound A2A→hub task delegation (`POST /v1/tasks`); falls back to `CONDUCTOR_HUB_TOKEN` when unset. |
  | `CONDUCTOR_SPOKESPERSON_URL`   | `http://127.0.0.1:7920` | `src/lib/conductor/faroProxy.ts` | Base URL of the spokesperson (Faro) service behind the dashboard chat proxy (`/api/conductor/ask`).                |
-
+ 
 +### Local native Bridge routing
 +
 +| Variable | Default | Source File | Description |
@@ -21,5 +21,5 @@ index 9ac1fc9730d877d5c0b3a7301de2943b4a6b1487..dd788d4a8e040c19771e54f0a55772c3
 +| `OMNIROUTE_CLOUD_SYNC_ALLOW_UNVERIFIED` | `false` | `src/lib/cloudSync.ts` | Explicit compatibility opt-in for unsigned cloud responses. Keep disabled when response signatures are required. |
 +
  ### Video Bridge isolated validation
-
+ 
  `scripts/ad-hoc/video-live-isolation.ts --prepare` requires

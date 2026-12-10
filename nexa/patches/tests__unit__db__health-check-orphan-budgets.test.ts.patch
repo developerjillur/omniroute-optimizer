@@ -1,0 +1,14 @@
+diff --git a/tests/unit/db/health-check-orphan-budgets.test.ts b/tests/unit/db/health-check-orphan-budgets.test.ts
+index 2cabc5d4bcac9bf3985ff206d4661ffc2b92e4a7..fe00e5122f70680f0fde6cef0cf607948d6b3ba0 100644
+--- a/tests/unit/db/health-check-orphan-budgets.test.ts
++++ b/tests/unit/db/health-check-orphan-budgets.test.ts
+@@ -54,7 +54,8 @@ function adapt(raw: Database.Database, name: string): SqliteAdapter {
+     prepare: (sql: string) => raw.prepare(sql),
+     exec: (sql: string) => raw.exec(sql),
+     pragma: (p: string, o?: { simple?: boolean }) => raw.pragma(p, o),
+-    transaction: (fn: (...args: unknown[]) => unknown) => raw.transaction(fn),
++    transaction: <T, Args extends unknown[] = unknown[]>(fn: (...args: Args) => T) =>
++      raw.transaction(fn),
+     immediate: (fn: () => void) => raw.transaction(fn).immediate(),
+     backup: async () => undefined,
+     checkpoint: () => undefined,

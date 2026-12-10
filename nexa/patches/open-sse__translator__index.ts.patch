@@ -1,21 +1,8 @@
 diff --git a/open-sse/translator/index.ts b/open-sse/translator/index.ts
-index dca22289dcbb07587b3993dbbad312f1f65168b4..0f23a53b258f15238f03b4e76a23c0337e304b59 100644
+index 762e388391ceec1718be9a929e9dcd2671e47446..374c03a89795328e9576f424304f36c0e36ae665 100644
 --- a/open-sse/translator/index.ts
 +++ b/open-sse/translator/index.ts
-@@ -363,9 +363,9 @@ export function translateRequest(
-   model,
-   body,
-   stream = true,
--  credentials = null,
--  provider = null,
--  reqLogger = null,
-+  credentials: Record<string, unknown> | null = null,
-+  provider: string | null = null,
-+  reqLogger: { logOpenAIRequest?: (body: unknown) => void } | null = null,
-   options?: {
-     normalizeToolCallId?: boolean;
-     preserveDeveloperRole?: boolean;
-@@ -1070,7 +1070,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
+@@ -1082,7 +1082,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
    }
  
    let results = [chunk];
@@ -24,7 +11,7 @@ index dca22289dcbb07587b3993dbbad312f1f65168b4..0f23a53b258f15238f03b4e76a23c033
  
    // Claude Code WebSearch bridge, record half. A native Responses upstream (Codex)
    // reports a server-side search as `web_search_call` items + `url_citation`
-@@ -1082,6 +1082,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
+@@ -1094,6 +1094,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
    // whose size is frozen by the file-size ratchet; the extractor itself is pure and
    // lives in that translator's leaf helpers.
    if (targetFormat === FORMATS.OPENAI_RESPONSES) {
@@ -32,7 +19,7 @@ index dca22289dcbb07587b3993dbbad312f1f65168b4..0f23a53b258f15238f03b4e76a23c033
      accumulateResponsesWebSearchEvidence(state, chunk);
    }
  
-@@ -1115,7 +1116,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
+@@ -1127,7 +1128,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
    if (sourceFormat !== FORMATS.OPENAI) {
      const fromOpenAI = getResponseTranslator(FORMATS.OPENAI, sourceFormat);
      if (fromOpenAI) {

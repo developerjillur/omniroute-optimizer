@@ -1,11 +1,11 @@
 diff --git a/open-sse/utils/proxyDispatcher.ts b/open-sse/utils/proxyDispatcher.ts
-index 69defcc7124059bf35c929a7baad1d5f485d849d..40fb8c47b1b9597aeedc8ae8e4c71aa878751498 100644
+index 44078104eec410ba138ccc79852532dc78642e5e..c4a0b62258d6bc596aeb463c572f592ebfeb9efa 100644
 --- a/open-sse/utils/proxyDispatcher.ts
 +++ b/open-sse/utils/proxyDispatcher.ts
-@@ -198,8 +198,10 @@ function getDefaultDispatcherOptions(env: Record<string, string | undefined> = p
+@@ -202,8 +202,10 @@ function getDefaultDispatcherOptions(env: Record<string, string | undefined> = p
    };
  }
-
+ 
 -function createRoundRobinDirectDispatcher(connectionLimit: number, hostname?: string): Dispatcher {
 -  const baseOptions = getDispatcherOptions(hostname);
 +export function createRoundRobinDirectDispatcher(
@@ -15,12 +15,12 @@ index 69defcc7124059bf35c929a7baad1d5f485d849d..40fb8c47b1b9597aeedc8ae8e4c71aa8
    const perAgentOptions = {
      ...baseOptions,
      connections: 1,
-@@ -215,7 +217,7 @@ export function getDefaultDispatcher(hostname?: string): Dispatcher {
-     if (!dispatcher) {
-       dispatcher = createRoundRobinDirectDispatcher(
-         getDefaultDispatcherConnectionLimit(),
--        hostname
-+        getDispatcherOptions(hostname)
-       );
-       setLocalDefaultCachedDispatcher(dispatcher);
-     }
+@@ -216,7 +218,7 @@ function createRoundRobinDirectDispatcher(connectionLimit: number, hostname?: st
+ export function getDefaultDispatcher(hostname?: string): Dispatcher {
+   const scope = isLocalEgressHostname(hostname) ? "local" : "cloud";
+   return getOrCreateDirectDispatcher(scope, "default", isUpstreamHttp1Only(hostname), () =>
+-    createRoundRobinDirectDispatcher(getDefaultDispatcherConnectionLimit(), hostname)
++    createRoundRobinDirectDispatcher(getDefaultDispatcherConnectionLimit(), getDispatcherOptions(hostname))
+   );
+ }
+ 

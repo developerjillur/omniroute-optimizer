@@ -1,5 +1,5 @@
 diff --git a/src/app/api/v1/chat/completions/route.ts b/src/app/api/v1/chat/completions/route.ts
-index de8b907d9f47257e1801ba0b3e19522739e4b178..83988c2c95d77f0b4d643b74bc02360b7368322a 100644
+index 32b66dd80c14a18e1ea80538953e530cb8e010d5..e3d022eedd29ce2100256714740cbf4faedea297 100644
 --- a/src/app/api/v1/chat/completions/route.ts
 +++ b/src/app/api/v1/chat/completions/route.ts
 @@ -2,7 +2,7 @@ import { z } from "zod";
@@ -10,7 +10,7 @@ index de8b907d9f47257e1801ba0b3e19522739e4b178..83988c2c95d77f0b4d643b74bc02360b
 +import { generateRequestId, startTrackedStream } from "@/shared/utils/requestId";
  import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
  import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
- import {
+ import { resolveRequestAutoControls } from "@omniroute/open-sse/services/autoCombo/requestControls.ts";
 @@ -32,6 +32,11 @@ import {
    readCompressionRequestHeader,
    withCompressionHeaderEcho,
@@ -21,9 +21,9 @@ index de8b907d9f47257e1801ba0b3e19522739e4b178..83988c2c95d77f0b4d643b74bc02360b
 +  wrapReasoningResponse,
 +} from "@/lib/nexa/reasoningElicitation";
  import { resolveModelAliasWithSeedFallbackOnBody } from "@/lib/modelAliasResolver";
- import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
- import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
-@@ -313,6 +318,15 @@ export async function POST(request) {
+ import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
+ import {
+@@ -330,6 +335,15 @@ export async function POST(request) {
      // The parsed body is passed through UNTOUCHED — the actual stream/JSON framing
      // stays decided by chatCore/resolveStreamFlag (legacy streaming default and the
      // per-key `streamDefaultMode: "json"` opt-in are preserved).
@@ -39,27 +39,39 @@ index de8b907d9f47257e1801ba0b3e19522739e4b178..83988c2c95d77f0b4d643b74bc02360b
      const parsedBodyIsRecord = isRecord(parsedBody);
      const acceptHeader = request.headers.get("accept") || "";
      const acceptForcesStream =
-@@ -401,8 +415,11 @@ export async function POST(request) {
+@@ -418,12 +432,19 @@ export async function POST(request) {
        // Wrap the real handler response, not the synthetic early-keepalive response. If the
        // client cancels while handleChat is still pending, earlyStreamKeepalive will cancel the
        // eventual handler body; only that confirmed cleanup releases heavyweight capacity.
-+      const stream = startTrackedStream(reqId, () =>
-+        handleChat(request, null, parsedBody, reqId, routeDeadlineSignal)
-+      );
-       const handlerResponse = releaseChatAdmissionAfterHandler(
--        handleChat(request, null, parsedBody, reqId, routeDeadlineSignal),
-+        stream.response,
-         admission.lease,
-         { signal: routeDeadlineSignal }
-       );
-@@ -413,13 +430,13 @@ export async function POST(request) {
-         startupFrame: OPENAI_STARTUP_FRAME,
-         errorFrame: OPENAI_CHAT_ERROR_FRAME,
-         correlationId: reqId,
--        extraHeaders: { "X-Correlation-Id": reqId },
-+        extraHeaders: { "X-Correlation-Id": reqId, "X-OmniRoute-Request-Id": stream.id },
-         deadlineController: routeDeadlineController,
-       });
+-      const dispatch = () =>
+-        releaseChatAdmissionAfterHandler(
+-          handleChat(request, null, parsedBody, reqId, routeDeadlineSignal),
+-          admission.lease,
+-          { signal: routeDeadlineSignal }
++      // The tracked stream is started inside dispatch: the required-key transport runs dispatch
++      // in its own authorization context. The id header is added to the shared headers object
++      // before the keepalive response reads it (dispatch runs first on every path).
++      const extraHeaders: Record<string, string> = { "X-Correlation-Id": reqId };
++      const dispatch = () => {
++        const stream = startTrackedStream(reqId, () =>
++          handleChat(request, null, parsedBody, reqId, routeDeadlineSignal)
+         );
++        extraHeaders["X-OmniRoute-Request-Id"] = stream.id;
++        return releaseChatAdmissionAfterHandler(stream.response, admission.lease, {
++          signal: routeDeadlineSignal,
++        });
++      };
+       // Let the chaos budget check finish before committing HTTP 200 to a keepalive stream.
+       const streamedResponse = hasStrictChaosBudget(parsedBody?.model, request.headers)
+         ? await dispatchWithRequiredApiKeyAuthorization(
+@@ -438,13 +459,13 @@ export async function POST(request) {
+             startupFrame: OPENAI_STARTUP_FRAME,
+             errorFrame: OPENAI_CHAT_ERROR_FRAME,
+             correlationId: reqId,
+-            extraHeaders: { "X-Correlation-Id": reqId },
++            extraHeaders,
+             deadlineController: routeDeadlineController,
+           });
 -      return withCompressionHeaderEcho(
 -        applyFallbackHeaders(streamedResponse),
 -        compressionRequestHeader
@@ -69,9 +81,9 @@ index de8b907d9f47257e1801ba0b3e19522739e4b178..83988c2c95d77f0b4d643b74bc02360b
 +        : streamedResponse;
 +      return withCompressionHeaderEcho(applyFallbackHeaders(streamedFinal), compressionRequestHeader);
      }
-
+ 
      const handlerResponse = await handleChat(request, null, parsedBody, reqId);
-@@ -429,8 +446,11 @@ export async function POST(request) {
+@@ -454,8 +475,11 @@ export async function POST(request) {
        response: handlerResponse,
        endpoint: "chat/completions",
      });

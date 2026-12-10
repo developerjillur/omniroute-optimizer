@@ -18,6 +18,6 @@ index 899b9c42b4f78369a21504345cac9f92c604bfc2..3ee3fb8b768f2cc8514e4d10ab13ee42
    // isShuttingDown=true and stops the child cleanly without respawning.
 -  const supervisorPid = readPidFile("supervisor");
 +  const supervisorPid = readPidFile("supervisor", deps.pidIdentity);
-
+ 
    if (pid && isPidRunning(pid)) {
      console.log(t("stop.stopping", { pid }));

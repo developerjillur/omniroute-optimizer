@@ -1,8 +1,8 @@
 diff --git a/bin/omniroute.mjs b/bin/omniroute.mjs
-index 45b0bf417a7a677c30064672d68d4c276daea1ed..47f60d3d4cb04cb1521b884a3b02d19480d4baf1 100644
+index eadb1a04e5335d05fd6c518d031e46b7b0ccfab2..237e342ae2c9087a5cfe22a39e77b60c5de0f3ce 100644
 --- a/bin/omniroute.mjs
 +++ b/bin/omniroute.mjs
-@@ -115,6 +115,9 @@
+@@ -103,6 +103,9 @@ if (isStdoutData(process.argv)) {
  // Register tsx so dynamic imports of .ts source files (referenced as .js per
  // TypeScript conventions) resolve correctly. The build never emits .js for
  // src/lib/cli-helper/, so tsx handles the .ts → .js resolution at runtime.
@@ -12,7 +12,7 @@ index 45b0bf417a7a677c30064672d68d4c276daea1ed..47f60d3d4cb04cb1521b884a3b02d194
  await import("tsx/esm");
  await import("../open-sse/utils/setupPolyfill.ts");
  
-@@ -244,8 +247,19 @@
+@@ -232,8 +235,19 @@ function loadEnvFile() {
      }
    }
  
@@ -33,13 +33,13 @@ index 45b0bf417a7a677c30064672d68d4c276daea1ed..47f60d3d4cb04cb1521b884a3b02d194
    }
  
    for (const [key, { winner, loser }] of shadowed) {
-@@ -295,6 +309,9 @@
- }
+@@ -284,6 +298,9 @@ function loadEnvFile() {
  
  loadEnvFile();
-+
+ 
 +const { pinPackageMigrations } = await import("./cli/utils/packageMigrations.mjs");
 +pinPackageMigrations(ROOT);
- 
++
  // Next.js has no android branch in getCacheDirectory(): if ~/.cache (and tmp)
  // do not already exist it aborts the instrumentation hook, and every request
+ // then returns a silent HTTP 500 even though the CLI still looks "running".

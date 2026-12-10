@@ -1,5 +1,5 @@
 diff --git a/open-sse/handlers/sseParser/geminiResponse.ts b/open-sse/handlers/sseParser/geminiResponse.ts
-index 54ade75296ed19fd9f59c30aa99f508c91308e26..f88f8a0793e548a50baa867bceae863c4fbb5153 100644
+index 8eee313e15639dab51a62aaa2f7b62c2cc0e8003..500c1a1acd6f95a0c1d8513e0ae892d4ebe57202 100644
 --- a/open-sse/handlers/sseParser/geminiResponse.ts
 +++ b/open-sse/handlers/sseParser/geminiResponse.ts
 @@ -1,6 +1,7 @@
@@ -20,7 +20,7 @@ index 54ade75296ed19fd9f59c30aa99f508c91308e26..f88f8a0793e548a50baa867bceae863c
    textContent: string;
    finishReason: string;
    sawFinishReason: boolean;
-@@ -73,11 +77,10 @@ function applyCandidatePart(part: Record<string, unknown>, acc: GeminiSSEAccumul
+@@ -87,11 +91,10 @@ function applyCandidatePart(part: Record<string, unknown>, acc: GeminiSSEAccumul
    // Native function calls (Gemini 3.x / Antigravity)
    const fc = part.functionCall as Record<string, unknown> | undefined;
    if (fc && typeof fc.name === "string") {
@@ -35,7 +35,7 @@ index 54ade75296ed19fd9f59c30aa99f508c91308e26..f88f8a0793e548a50baa867bceae863c
        index: acc.toolCalls.length,
        type: "function",
        function: {
-@@ -125,7 +128,7 @@ function applyFinishReason(
+@@ -132,7 +135,7 @@ function applyFinishReason(
    candidate: Record<string, unknown> | undefined,
    acc: GeminiSSEAccumulator
  ): void {
@@ -44,7 +44,7 @@ index 54ade75296ed19fd9f59c30aa99f508c91308e26..f88f8a0793e548a50baa867bceae863c
    acc.sawFinishReason = true;
    acc.finishReason = normalizeOpenAICompatibleFinishReasonString(
      String(candidate.finishReason).toLowerCase()
-@@ -270,9 +273,12 @@ function applyUsageMetadata(parsed: Record<string, unknown>, acc: GeminiSSEAccum
+@@ -277,9 +280,12 @@ function applyUsageMetadata(parsed: Record<string, unknown>, acc: GeminiSSEAccum
  function applyGeminiSSEDataLine(payload: string, acc: GeminiSSEAccumulator): void {
    try {
      const parsed = JSON.parse(payload) as Record<string, unknown>;
@@ -58,7 +58,7 @@ index 54ade75296ed19fd9f59c30aa99f508c91308e26..f88f8a0793e548a50baa867bceae863c
        acc.textContent += markdown;
        acc.sawContent = true;
      }
-@@ -283,8 +289,10 @@ function applyGeminiSSEDataLine(payload: string, acc: GeminiSSEAccumulator): voi
+@@ -290,8 +296,10 @@ function applyGeminiSSEDataLine(payload: string, acc: GeminiSSEAccumulator): voi
        ? (candidates[0] as Record<string, unknown> | undefined)
        : undefined;
  
@@ -71,7 +71,7 @@ index 54ade75296ed19fd9f59c30aa99f508c91308e26..f88f8a0793e548a50baa867bceae863c
      applyUsageMetadata(parsed, acc);
    } catch {
      // Ignore malformed lines
-@@ -302,7 +310,7 @@ function buildChatCompletionFromAccumulator(
+@@ -309,7 +317,7 @@ function buildChatCompletionFromAccumulator(
    };
  
    let finishReason = acc.finishReason;
@@ -80,7 +80,7 @@ index 54ade75296ed19fd9f59c30aa99f508c91308e26..f88f8a0793e548a50baa867bceae863c
      message.tool_calls = acc.toolCalls;
      finishReason = "tool_calls";
    }
-@@ -346,10 +354,12 @@ function buildChatCompletionFromAccumulator(
+@@ -353,10 +361,12 @@ function buildChatCompletionFromAccumulator(
   */
  export function parseSSEToGeminiResponse(
    rawSSE: string,
@@ -94,8 +94,8 @@ index 54ade75296ed19fd9f59c30aa99f508c91308e26..f88f8a0793e548a50baa867bceae863c
      textContent: "",
      finishReason: "stop",
      sawFinishReason: false,
-@@ -367,7 +377,11 @@ export function parseSSEToGeminiResponse(
-     applyGeminiSSEDataLine(payload, acc);
+@@ -382,7 +392,11 @@ export function parseSSEToGeminiResponse(
+     acc.textContent = joinedToolCall.prefix.trim() ? joinedToolCall.prefix.trimEnd() : "";
    }
  
 -  if (!acc.sawContent && acc.toolCalls.length === 0) return null;

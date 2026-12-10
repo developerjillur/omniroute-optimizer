@@ -1,5 +1,5 @@
 diff --git a/src/lib/db/compression.ts b/src/lib/db/compression.ts
-index 8fc9968fb8d97a1773d4604dbb5378f558057187..ac9ba0185ff358dec29c52da15677c000668c731 100644
+index 7b7f9e634fa7af7b2d138a7977b9b8c7bbfd187e..1f788ce1755cc4829cacf7db08e19cd52ab97492 100644
 --- a/src/lib/db/compression.ts
 +++ b/src/lib/db/compression.ts
 @@ -37,6 +37,7 @@ import {
@@ -10,10 +10,10 @@ index 8fc9968fb8d97a1773d4604dbb5378f558057187..ac9ba0185ff358dec29c52da15677c00
  import {
    isPreserveSystemPromptMode,
    normalizePreserveSystemPromptMode,
-@@ -326,43 +327,27 @@ function normalizeContextEditingConfig(value: unknown): ContextEditingConfig {
+@@ -326,44 +327,28 @@ function normalizeContextEditingConfig(value: unknown): ContextEditingConfig {
    };
  }
-
+ 
 -// Engines allowed in the global stackedPipeline setting. MUST stay in sync with the
 -// compression-combo KNOWN_ENGINE_IDS (src/lib/db/compressionCombos.ts) and with
 -// stackedPipelineStepSchema / ENGINE_CATALOG — otherwise the global setting silently
@@ -29,6 +29,7 @@ index 8fc9968fb8d97a1773d4604dbb5378f558057187..ac9ba0185ff358dec29c52da15677c00
 -  "session-dedup",
 -  "ccr",
 -  "llmlingua",
+-  "lean-ctx",
 -  "relevance",
 -  "omniglyph",
 -]);
@@ -61,10 +62,11 @@ index 8fc9968fb8d97a1773d4604dbb5378f558057187..ac9ba0185ff358dec29c52da15677c00
 -    });
 +    if (!step.success) continue;
 +    // Saved config can carry engine-specific fields from earlier versions.
++    const parsedStep = step.data as CompressionPipelineStep;
 +    pipeline.push(
 +      record.config && typeof record.config === "object"
-+        ? { ...step.data, config: toRecord(record.config) }
-+        : step.data
++        ? { ...parsedStep, config: toRecord(record.config) }
++        : parsedStep
 +    );
    }
    return pipeline.length > 0 ? pipeline : (DEFAULT_COMPRESSION_CONFIG.stackedPipeline ?? []);

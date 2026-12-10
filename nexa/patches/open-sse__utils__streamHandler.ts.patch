@@ -1,16 +1,16 @@
 diff --git a/open-sse/utils/streamHandler.ts b/open-sse/utils/streamHandler.ts
-index f56d6b8104013f9a58327bfbfb4f84c2214a0758..e781eeeba205a34795639ef265585f1d3cf6645d 100644
+index b44e470a45c1953fb6c639efa400abca41320f3f..7201cb72fb7ecef1303f39513c7fd2e3dce190a7 100644
 --- a/open-sse/utils/streamHandler.ts
 +++ b/open-sse/utils/streamHandler.ts
-@@ -17,6 +17,7 @@ import {
+@@ -18,6 +18,7 @@ import {
    withResponsesFailureContext,
    type ResponsesStreamContext,
  } from "./responsesSequence.ts";
 +import { createAnthropicThinkingProgressWatcher } from "./anthropicStreamProgress.ts";
-
+ 
  // Stream handler with disconnect detection - shared for all providers
-
-@@ -584,13 +585,33 @@ type SilentCloseOutcome = { kind: "truncated" } | { kind: "error"; reason: strin
+ 
+@@ -651,13 +652,33 @@ type SilentCloseOutcome = { kind: "truncated" } | { kind: "error"; reason: strin
  function resolveSilentCloseOutcome(input: {
    bytesWereForwarded: boolean;
    clientTerminalSeen: boolean;
@@ -21,7 +21,7 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..e781eeeba205a34795639ef265585f1d
 +  allowEmptyCompletion?: boolean;
  }): SilentCloseOutcome | null {
    if (!input.bytesWereForwarded) return null;
-
+ 
 -  if (!input.clientTerminalSeen) {
 +  const watcher = input.contentWatcher;
 +  const nativeClaude = input.clientResponseFormat === FORMATS.CLAUDE;
@@ -45,10 +45,10 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..e781eeeba205a34795639ef265585f1d
      if (input.clientResponseFormat === FORMATS.CLAUDE && input.contentWatcher.sawContent()) {
        // #7699 — upstream dropped after content reached the client on a Claude
        // stream. Keep the partial response: emit a clean max_tokens completion
-@@ -622,12 +643,12 @@ function resolveSilentCloseOutcome(input: {
+@@ -689,12 +710,12 @@ function resolveSilentCloseOutcome(input: {
      }
    }
-
+ 
 -  const watcher = input.contentWatcher;
 -  if (watcher.sawError()) return null;
 -  if (watcher.sawSseFrame() && !watcher.sawContent() && !watcher.sawLegitEmptyTerminal()) {
@@ -62,7 +62,7 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..e781eeeba205a34795639ef265585f1d
        return { kind: "error", reason: "Provider returned empty content" };
      }
    }
-@@ -640,18 +661,19 @@ export function createDisconnectAwareStream(
+@@ -707,18 +728,19 @@ export function createDisconnectAwareStream(
    streamController,
    options: {
      highWaterMark?: number;
@@ -85,8 +85,8 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..e781eeeba205a34795639ef265585f1d
 -  const toolHandoffDecoder = new TextDecoder();
    let clientTerminalSeen = false;
    let bytesWereForwarded = false;
-   const completionDrain = createCompletionDrain(reader, writer, streamController, () =>
-@@ -664,16 +686,17 @@ export function createDisconnectAwareStream(
+   // The client terminal frame withheld while the stream has produced nothing
+@@ -754,17 +776,18 @@ export function createDisconnectAwareStream(
      bytesWereForwarded = true;
      // Runs past clientTerminalSeen: the frame that carries the terminal marker
      // can carry the only content too, and #8649 needs the whole stream scanned.
@@ -100,14 +100,15 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..e781eeeba205a34795639ef265585f1d
      ) {
        streamController.markCompletedToolHandoffSeen?.();
      }
-     if (clientTerminalSeen) return;
-
+     if (clientTerminalSeen) return true;
+ 
+     const boundaryBefore = terminalWatcher.atBoundary();
 -    clientTerminalSeen = terminalWatcher.note(terminalDecoder.decode(chunk, { stream: true }));
 +    clientTerminalSeen = terminalWatcher.note(text);
-     if (clientTerminalSeen) {
-       streamController.markClientTerminalSeen?.();
-     }
-@@ -708,9 +731,11 @@ export function createDisconnectAwareStream(
+     if (!clientTerminalSeen) return true;
+     // Hold only a self-contained event — both ends on an event boundary — so no
+     // other byte is ever delayed or reordered, and only while the stream still
+@@ -869,9 +892,11 @@ export function createDisconnectAwareStream(
              const silentClose = resolveSilentCloseOutcome({
                bytesWereForwarded,
                clientTerminalSeen,
@@ -117,17 +118,17 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..e781eeeba205a34795639ef265585f1d
                permitsEmptyTurn: options.permitsEmptyTurn,
 +              allowEmptyCompletion: options.allowEmptyCompletion?.() === true,
              });
-
+ 
              if (silentClose?.kind === "truncated") {
-@@ -720,6 +745,7 @@ export function createDisconnectAwareStream(
-               // Anthropic SDK / Claude Code don't report a mid-response break.
-               streamController.handleComplete();
-               try {
+@@ -884,6 +909,7 @@ export function createDisconnectAwareStream(
+                 // Defensive: a truncation verdict requires a MISSING terminal, so
+                 // nothing can be held here. Kept so no withheld byte can be lost.
+                 flushHeldTerminal(controller);
 +                if (!terminalWatcher.atBoundary()) controller.enqueue(SSE_EVENT_BOUNDARY);
                  for (const chunk of buildGracefulTruncationChunks(
                    streamController.clientResponseFormat
                  )) {
-@@ -873,9 +899,12 @@ export function pipeWithDisconnect(
+@@ -1051,9 +1077,12 @@ export function pipeWithDisconnect(
      stallTimeoutMs?: number;
      activeTimeoutMs?: number;
      contentStallTimeoutMs?: number;
@@ -140,7 +141,7 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..e781eeeba205a34795639ef265585f1d
    const stallTimeoutMs = opts.stallTimeoutMs ?? DEFAULT_STREAM_STALL_TIMEOUT_MS;
    const activeTimeoutMs = opts.activeTimeoutMs ?? STREAM_ACTIVE_TIMEOUT_MS;
    const stallEnabled = Number.isFinite(stallTimeoutMs) && stallTimeoutMs > 0;
-@@ -896,6 +925,7 @@ export function pipeWithDisconnect(
+@@ -1074,6 +1103,7 @@ export function pipeWithDisconnect(
        streamController,
        {
          highWaterMark: opts.highWaterMark,
@@ -148,7 +149,7 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..e781eeeba205a34795639ef265585f1d
          permitsEmptyTurn: () => hasTrustedEmptyTurn(providerResponse),
          emptyTurnDiagnostics: () => getEmptyTurnDiagnostics(providerResponse),
        }
-@@ -979,6 +1009,9 @@ export function pipeWithDisconnect(
+@@ -1159,6 +1189,9 @@ export function pipeWithDisconnect(
    let contentStallTimer: ReturnType<typeof setTimeout> | null = null;
    let contentStallFired = false;
    const upstreamContentWatcher = createStreamContentWatcher();
@@ -158,7 +159,7 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..e781eeeba205a34795639ef265585f1d
    const upstreamContentDecoder = new TextDecoder();
    // Stall diagnostics: what the upstream had sent when the content watchdog
    // trips. Counters live at this tap because it is the only point seeing raw
-@@ -1166,7 +1199,8 @@ export function pipeWithDisconnect(
+@@ -1346,7 +1379,8 @@ export function pipeWithDisconnect(
            clearContentStall();
          } else if (
            upstreamContentWatcher.reasoningProgress() > reasoningBefore ||
@@ -168,7 +169,7 @@ index f56d6b8104013f9a58327bfbfb4f84c2214a0758..e781eeeba205a34795639ef265585f1d
          ) {
            clearContentStall();
            armContentStall();
-@@ -1189,6 +1223,7 @@ export function pipeWithDisconnect(
+@@ -1369,6 +1403,7 @@ export function pipeWithDisconnect(
      wrappedController,
      {
        highWaterMark: opts.highWaterMark,

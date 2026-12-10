@@ -2,10 +2,12 @@ diff --git a/src/lib/tailscaleTunnel.ts b/src/lib/tailscaleTunnel.ts
 index 94cc745cec99803ee9877f2d6d7c82a063f0129b..318e5a9bf5767ab5c4e210e4d92e5a4af54a321c 100644
 --- a/src/lib/tailscaleTunnel.ts
 +++ b/src/lib/tailscaleTunnel.ts
-@@ -8,5 +8,5 @@ import { getSettings, updateSettings } from "@/lib/db/settings";
+@@ -7,7 +7,7 @@ import { promisify } from "util";
+ import { getSettings, updateSettings } from "@/lib/db/settings";
  import { resolveDataDir } from "@/lib/dataPaths";
  import { getRuntimePorts } from "@/lib/runtime/ports";
 -import { getCachedPassword, setCachedPassword } from "@/mitm/manager";
 +import { getCachedPassword, setCachedPassword } from "@/mitm/passwordCache";
  import { execFileWithPassword } from "@/mitm/systemCommands";
  import { getConsistentMachineId } from "@/shared/utils/machineId";
+ 

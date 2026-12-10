@@ -5,7 +5,7 @@ index a287d62b82300569baafb9000db226b7cbc44b7d..7626a903c5693e7d0f86667fb8292568
 @@ -13,6 +13,31 @@ import {
    shouldFailover,
  } from "@/lib/routing/adaptiveRouting";
-
+ 
 +test("routing preview ranks the submitted candidates without running a provider request", async () => {
 +  const { makeManagementSessionRequest } = await import("../helpers/managementSession.ts");
 +  const candidate = {

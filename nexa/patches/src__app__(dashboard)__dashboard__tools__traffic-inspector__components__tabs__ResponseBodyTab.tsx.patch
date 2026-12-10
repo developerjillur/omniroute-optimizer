@@ -3,12 +3,12 @@ index 656655b712803a7f6d6155c6cfbd1b6050c0acf0..0b775760bbb9fd904b65264618e6560a
 --- a/src/app/(dashboard)/dashboard/tools/traffic-inspector/components/tabs/ResponseBodyTab.tsx
 +++ b/src/app/(dashboard)/dashboard/tools/traffic-inspector/components/tabs/ResponseBodyTab.tsx
 @@ -23,7 +23,7 @@ export function ResponseBodyTab({ request }: ResponseBodyTabProps) {
-
+ 
    const isSSE = body.startsWith("data:") || body.includes("\ndata:");
    const events = isSSE ? parseSseStream(body) : [];
 -  const merged = isSSE && !showRaw ? mergeStream(events) : null;
 +  const merged = events.length > 0 && !showRaw ? mergeStream(events) : null;
-
+ 
    let parsed: unknown = null;
    if (!isSSE) {
 @@ -53,19 +53,10 @@ export function ResponseBodyTab({ request }: ResponseBodyTabProps) {

@@ -6,23 +6,23 @@ index f5af9fc8d7330d7e46a4bb8021857db93b0e52d8..ea9a19638b45d46a7b01d72420cf434f
  import assert from "node:assert/strict";
  import test from "node:test";
 +import { hideInstalledAntigravityApp } from "../helpers/antigravityAppFixture.ts";
-
+ 
  import {
    normalizeAntigravityClientProfile,
 @@ -102,14 +103,15 @@ function applyProfile(profile: AntigravityClientProfile): Record<string, string>
    return headers;
  }
-
+ 
 -test("content header application emits IDE and CLI identities and strips fake headers", () => {
 -  seedAntigravityIdeVersionCache("2.1.1");
 +test("content header application emits IDE and CLI identities and strips fake headers", (t) => {
 +  t.after(hideInstalledAntigravityApp());
 +  seedAntigravityIdeVersionCache("3.1.1");
    seedAntigravityCliVersionCache("1.1.1");
-
+ 
    const ideHeaders = applyProfile("ide");
    const cliHeaders = applyProfile("cli");
-
+ 
 -  assert.match(ideHeaders["User-Agent"], /^antigravity\/ide\/2\.1\.1 /);
 +  assert.match(ideHeaders["User-Agent"], /^antigravity\/ide\/3\.1\.1 /);
    assert.match(ideHeaders["User-Agent"], / darwin\/arm64$| windows\/amd64$| linux\/[^ ]+$/);

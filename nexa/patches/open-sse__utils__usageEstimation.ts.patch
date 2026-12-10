@@ -1,5 +1,5 @@
 diff --git a/open-sse/utils/usageEstimation.ts b/open-sse/utils/usageEstimation.ts
-index 9a4ddccbfd4db7464bab2be4d2c9892b30181bec..f8d97486b3059d175c2d6890f89af23a493a1cd0 100644
+index 170f38579358b3089f26c5676cce18a2abfe9ca7..e4e2a8d49bb9625c70d8ddb1f01a8e7b4ba979f4 100644
 --- a/open-sse/utils/usageEstimation.ts
 +++ b/open-sse/utils/usageEstimation.ts
 @@ -1,3 +1,8 @@
@@ -10,11 +10,11 @@ index 9a4ddccbfd4db7464bab2be4d2c9892b30181bec..f8d97486b3059d175c2d6890f89af23a
 +
  // Heuristic token estimation constants
  const CHARS_PER_TOKEN_SCHEMA = 6; // ~6 chars/token for JSON schemas (more verbose per token)
-
+ 
 @@ -15,23 +20,18 @@ const CHARS_PER_TOKEN_SCHEMA = 6; // ~6 chars/token for JSON schemas (more verbo
  function estimateTokenCount(text: unknown) {
    if (!text || typeof text !== "string") return 0;
-
+ 
 -  // Count CJK ideographs separately — each is roughly 1 token
 -  const cjkMatches = text.match(/[\u3000-\u9fff\uf900-\ufaff\u{20000}-\u{2fa1f}]/gu);
 -  const cjkCount = cjkMatches ? cjkMatches.length : 0;
@@ -37,50 +37,49 @@ index 9a4ddccbfd4db7464bab2be4d2c9892b30181bec..f8d97486b3059d175c2d6890f89af23a
 +  const cjk = countMatches(text, /[\u3000-\u9fff\uf900-\ufaff\u{20000}-\u{2fa1f}]/gu);
 +  return cjk + Math.ceil((wordsAndPunctuation + camelCaseBreaks) * 1.3);
 +}
-
+ 
 -  return cjkCount + estimatedNonCJK;
 +function countMatches(text: string, pattern: RegExp): number {
 +  let count = 0;
 +  while (pattern.test(text)) count++;
 +  return count;
  }
-
- /**
-@@ -45,21 +45,23 @@ export function estimateInputTokens(body: unknown) {
-   const record = body as Record<string, unknown>;
-
-   try {
--    let toolTokens = 0;
--    let messageTokens = 0;
--
--    // Separate tool definitions from the rest of the body
--    if (record.tools && Array.isArray(record.tools)) {
--      const toolStr = JSON.stringify(record.tools);
--      toolTokens = Math.ceil(toolStr.length / CHARS_PER_TOKEN_SCHEMA);
--      // Estimate messages without tools
--      const { tools, ...bodyWithoutTools } = record;
+ 
+ // KEA-9197: chat-style requests are estimated from the prompt content, not the serialized
+@@ -94,6 +94,15 @@ function estimatePart(part: unknown): number {
+   const toolTokens = estimateToolPart(part);
+   if (toolTokens !== null) return toolTokens;
+   if (isNonTextPart(part)) return NON_TEXT_PART_TOKENS;
++  // Inline base64 media in a shape isNonTextPart does not name (video/audio data URLs, snake_case
++  // inline_data): a flat budget, never the length of the encoded payload.
++  if (
++    isInlineBase64ImageBlock(part) ||
++    isInlineBase64DocumentBlock(part) ||
++    isInlineAudioVideoBlock(part)
++  ) {
++    return NON_TEXT_PART_TOKENS;
++  }
+   // Unknown part shape: keep the previous whole-JSON estimate rather than dropping it.
+   return estimateJsonOrText(part);
+ }
+@@ -225,8 +234,19 @@ export function estimateInputTokens(body: unknown) {
+     const toolTokens = estimateToolDefinitions(record);
+     let messageTokens = estimatePromptContent(record);
+     if (messageTokens === null) {
++      // Unknown body shape: whole-JSON estimate, but inline media is a flat per-part budget
++      // and never the length of its base64 payload.
++      let mediaTokens = 0;
++      const omitInlineMedia = (_key: string, value: unknown) => {
++        if (!value || typeof value !== "object" || Array.isArray(value)) return value;
++        const part = value as Record<string, unknown>;
++        if (isInlineBase64ImageBlock(part)) mediaTokens += IMAGE_TOKEN_ESTIMATE;
++        else if (isInlineBase64DocumentBlock(part) || isInlineAudioVideoBlock(part)) mediaTokens += DOCUMENT_TOKEN_ESTIMATE;
++        else return value;
++        return null;
++      };
+       const { tools, functions, ...bodyWithoutTools } = record;
 -      messageTokens = estimateTokenCount(JSON.stringify(bodyWithoutTools));
--    } else {
--      messageTokens = estimateTokenCount(JSON.stringify(record));
-+    let mediaTokens = 0;
-+    const omitInlineMedia = (_key: string, value: unknown) => {
-+      if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-+      const part = value as Record<string, unknown>;
-+      if (isInlineBase64ImageBlock(part)) mediaTokens += IMAGE_TOKEN_ESTIMATE;
-+      else if (isInlineBase64DocumentBlock(part) || isInlineAudioVideoBlock(part)) mediaTokens += DOCUMENT_TOKEN_ESTIMATE;
-+      else return value;
-+      return null;
-+    };
-+    if (Array.isArray(record.tools)) {
-+      const { tools, ...conversation } = record;
-+      const schemaTokens = Math.ceil(JSON.stringify(tools).length / CHARS_PER_TOKEN_SCHEMA);
-+      const messageTokens = estimateTokenCount(JSON.stringify(conversation, omitInlineMedia));
-+      return schemaTokens + messageTokens + mediaTokens;
++      messageTokens = estimateTokenCount(JSON.stringify(bodyWithoutTools, omitInlineMedia)) + mediaTokens;
      }
--
--    return messageTokens + toolTokens;
-+    const messageTokens = estimateTokenCount(JSON.stringify(record, omitInlineMedia));
-+    return messageTokens + mediaTokens;
-   } catch {
-     // Fallback if stringify fails
-     return 0;
+ 
+     const result = messageTokens + toolTokens;

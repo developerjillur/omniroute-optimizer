@@ -5,15 +5,15 @@ index b511192b7c3136d51efcdfefdd05409d5fdc7f17..0c895936e10bc730abc5a53fe87e385e
 @@ -5,6 +5,7 @@ import fs from "node:fs";
  import os from "node:os";
  import path from "node:path";
-
+ 
 +const { classifyPidIdentity } = await import("../../bin/cli/utils/pid.mjs");
  const { killByPort } = await import("../../bin/cli/commands/stop.mjs");
-
+ 
  // The port fallback of `omniroute stop` signals whatever listens on the port. A listener whose
 @@ -38,11 +39,23 @@ async function startChild(kind: "stranger" | "omniroute" = "stranger") {
    return child;
  }
-
+ 
 -function portDeps(listenerPids: number[]) {
 +function portDeps(children: Awaited<ReturnType<typeof startChild>>[]) {
 +  const listenerPids = children.map((child) => child.pid!);

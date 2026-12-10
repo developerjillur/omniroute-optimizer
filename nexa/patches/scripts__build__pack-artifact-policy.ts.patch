@@ -1,9 +1,9 @@
 diff --git a/scripts/build/pack-artifact-policy.ts b/scripts/build/pack-artifact-policy.ts
-index c5d856a84e16e7bc5d6b858ddb653635a2885a23..2d7db303d0bc39188ea9f10d875b69c2b74702b4 100644
+index 05f39007f20f54c8b24ce133089c12b00facddc9..533474de469ec801d72cc517a7bae3ebc7833d91 100644
 --- a/scripts/build/pack-artifact-policy.ts
 +++ b/scripts/build/pack-artifact-policy.ts
-@@ -276,9 +276,12 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
-   "bin/cli/data-dir.mjs",
+@@ -292,9 +292,12 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
+   "scripts/build/fixPlaywrightAndroid.mjs",
    // GHSA-2pg2-xm9r-8544: private-by-default DATA_DIR / .env modes, called on every boot.
    "bin/cli/privateDataDir.mjs",
 +  "bin/cli/utils/dependencySecurity.mjs",
@@ -14,4 +14,4 @@ index c5d856a84e16e7bc5d6b858ddb653635a2885a23..2d7db303d0bc39188ea9f10d875b69c2
 +  "bin/cli/utils/packageMigrations.mjs",
    "bin/cli/utils/parseEnvValue.mjs",
    "bin/cli/utils/storageKeyProvision.mjs",
-   // The allowlist of keys a working-directory .env may set; read on every CLI boot.
+   // `isStdoutData` — decides the stderr console redirect on every CLI boot.

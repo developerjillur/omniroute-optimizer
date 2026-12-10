@@ -1,17 +1,17 @@
 diff --git a/open-sse/services/connectionProxyFetch.ts b/open-sse/services/connectionProxyFetch.ts
-index b9a31c7c2fe9e1cd738f3847a03929d6a852323e..47aaeb070c63a87ab7fc6d2d5f9d9dbdd0945e29 100644
+index 708465caacbba491d32e85fff33d6054f48a458c..3a84ef6e0b00f2cbd96abe05610b3d0d54c1b5c0 100644
 --- a/open-sse/services/connectionProxyFetch.ts
 +++ b/open-sse/services/connectionProxyFetch.ts
-@@ -23,7 +23,7 @@ export interface ProxyResolver {
-
+@@ -25,7 +25,7 @@ export interface ProxyResolver {
+ 
  interface ConnectionProxyFetchDeps {
    resolveProxyForConnection?: ProxyResolver["resolveProxyForConnection"];
 -  fetchFn?: typeof globalThis.fetch;
 +  fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;
+   /** Optional async gate run immediately before the fetch is dispatched. */
+   beforeFetch?: () => Promise<void>;
  }
-
- async function defaultResolveProxyForConnection(
-@@ -69,7 +69,8 @@ export async function fetchWithConnectionProxy(
+@@ -95,7 +95,8 @@ export async function fetchWithConnectionProxy(
    init?: RequestInit,
    deps: ConnectionProxyFetchDeps = {}
  ): Promise<Response | null> {
@@ -21,7 +21,7 @@ index b9a31c7c2fe9e1cd738f3847a03929d6a852323e..47aaeb070c63a87ab7fc6d2d5f9d9dbd
    const { runWithProxyContext } = await import("../utils/proxyFetch.ts");
    const { sanitizeErrorMessage } = await import("../utils/error.ts");
    // Importing the proxy transport replaces globalThis.fetch with its own
-@@ -78,8 +79,8 @@ export async function fetchWithConnectionProxy(
+@@ -104,8 +105,8 @@ export async function fetchWithConnectionProxy(
    // request of the same quota reading keeps using it instead of the
    // interceptor. In production the global fetch is already the interceptor
    // (installed once at startup), so this is a no-op there.

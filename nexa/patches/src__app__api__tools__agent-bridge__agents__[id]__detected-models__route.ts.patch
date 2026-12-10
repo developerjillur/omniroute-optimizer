@@ -7,7 +7,7 @@ index 27edab6efdc8f64902237b5bf2b3d61183aa3d20..0d4c262c13e59a255e224bbb873ffb80
  import { createErrorResponse } from "@/lib/api/errorResponse";
  import { globalTrafficBuffer } from "@/mitm/inspector/buffer";
 -import type { AgentId } from "@/mitm/types";
-
+ 
 -const VALID_IDS = new Set<AgentId>([
 +const VALID_IDS = new Set<string>([
    "antigravity",
@@ -19,17 +19,17 @@ index 27edab6efdc8f64902237b5bf2b3d61183aa3d20..0d4c262c13e59a255e224bbb873ffb80
    "jules",
 +  "ghe-copilot",
  ]);
-
+ 
  type Params = { params: Promise<{ id: string }> };
 @@ -30,17 +30,15 @@ type Params = { params: Promise<{ id: string }> };
  export async function GET(_request: Request, { params }: Params): Promise<Response> {
    const { id } = await params;
-
+ 
 -  if (!VALID_IDS.has(id as AgentId)) {
 +  if (!VALID_IDS.has(id)) {
      return createErrorResponse({ status: 404, message: `Unknown agent id: ${id}` });
    }
-
+ 
    try {
 -    const agentId = id as AgentId;
 -
@@ -39,11 +39,11 @@ index 27edab6efdc8f64902237b5bf2b3d61183aa3d20..0d4c262c13e59a255e224bbb873ffb80
 -      (req) => req.source === "agent-bridge" && req.agent === agentId
 +      (req) => req.source === "agent-bridge" && req.agent === id
      );
-
+ 
      // Extract unique source models (filter out nulls/undefined)
 @@ -55,7 +53,7 @@ export async function GET(_request: Request, { params }: Params): Promise<Respon
      const models = Array.from(uniqueModels).sort();
-
+ 
      return Response.json({
 -      agentId,
 +      agentId: id,

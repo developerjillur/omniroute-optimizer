@@ -1,11 +1,11 @@
 diff --git a/src/app/api/providers/[id]/sync-models/route.ts b/src/app/api/providers/[id]/sync-models/route.ts
-index 8bee27c919ba62e9e695e88e4bcf0ecb2c4961f0..539627c36bc42e62194e3dab5735f373a2b34293 100644
+index d2d01c7024b82b7e49f3ff791b66a1eb6cd3110d..34c184f9bc1fc408b31af73b48be1d902ef2f8b9 100644
 --- a/src/app/api/providers/[id]/sync-models/route.ts
 +++ b/src/app/api/providers/[id]/sync-models/route.ts
-@@ -660,7 +660,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
+@@ -675,7 +675,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
        );
      }
-
+ 
 -    const allFetchedModels = modelsData.models || [];
 +    const allFetchedModels = modelsData.models ?? [];
 +    if (!Array.isArray(allFetchedModels)) {

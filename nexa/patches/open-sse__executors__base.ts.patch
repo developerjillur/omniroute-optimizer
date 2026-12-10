@@ -1,11 +1,12 @@
 diff --git a/open-sse/executors/base.ts b/open-sse/executors/base.ts
-index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a15336d22c 100644
+index 03cb94641f0e681bc557805c646d8eca5df79019..e0905d2805e81435a7fd7e0bb2cf6d9f08355223 100644
 --- a/open-sse/executors/base.ts
 +++ b/open-sse/executors/base.ts
-@@ -1,11 +1,18 @@
+@@ -1,12 +1,19 @@
 +import { scheduleNetworkDeadline } from "../../src/mitm/_internal/networkDeadline.cjs";
 +import { isAmbiguousDelivery } from "../utils/ambiguousDelivery.ts";
 +import { modelRequiresPreservedThinkingPrefix } from "../config/claudeCodeCompatibleIdentity.ts";
+ import type { ModelAvailabilityDispatch } from "../utils/modelAvailabilityTypes.ts";
  import {
    observeProviderHttpSend,
    selectHttpResponse,
@@ -20,8 +21,8 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
 +import { isClaudeCodeOriginatedHeaders } from "../config/codexIdentity.ts";
  import { getRegistryEntry, requireCompatibleBaseUrl } from "../config/providerRegistry.ts";
  import { resolveFetchStartTimeout } from "../utils/fetchStartTimeoutPolicy.ts";
- import {
-@@ -100,6 +107,22 @@ import {
+ import { waitForRetry } from "../utils/sleep.ts";
+@@ -107,6 +114,22 @@ import {
    stripTrailingAssistantTurns,
  } from "../services/assistantPrefill.ts";
  import { randomUUID } from "node:crypto";
@@ -44,33 +45,33 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
  import {
    getClaudeCodeVersion,
    CLAUDE_CODE_STAINLESS_VERSION,
-@@ -248,6 +271,7 @@ export type ExecuteInput = {
+@@ -266,6 +289,7 @@ export type ExecuteInput = {
  };
-
+ 
  export type CountTokensInput = {
 +  clientHeaders?: Record<string, string> | null;
    body: Record<string, unknown>;
    credentials: ProviderCredentials;
    log?: ExecutorLog | null;
-@@ -385,7 +409,7 @@ export class BaseExecutor {
+@@ -403,7 +427,7 @@ export class BaseExecutor {
    }
-
+ 
    getCountTokensTimeoutMs() {
 -    return this.getTimeoutMs();
 +    return getProviderTokenCountTimeoutMs(this.getTimeoutMs());
    }
-
+ 
    /**
-@@ -700,13 +724,13 @@ export class BaseExecutor {
+@@ -718,13 +742,13 @@ export class BaseExecutor {
      return query ? `${normalizedPath}?${query}` : normalizedPath;
    }
-
+ 
 -  async countTokens({ model, body, credentials, signal, log }: CountTokensInput) {
 +  async countTokens({ model, body, credentials, signal, log, clientHeaders }: CountTokensInput) {
      const url = this.buildCountTokensUrl(model, credentials);
      if (!url) return null;
      this.assertOutboundUrlAllowed(url); // GHSA-4f49
-
+ 
 -    const headers = this.buildHeaders(credentials, false);
 -    const requestBody =
 +    const headers = this.buildHeaders(credentials, false, clientHeaders, model, undefined, body);
@@ -78,10 +79,10 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
        body && typeof body === "object"
          ? {
              ...body,
-@@ -714,6 +738,24 @@ export class BaseExecutor {
+@@ -732,6 +756,24 @@ export class BaseExecutor {
            }
          : { model };
-
+ 
 +    if (this.provider === "claude") {
 +      const replay = sanitizeAnthropicThinkingReplay(requestBody);
 +      if (replay !== requestBody) requestBody.messages = replay.messages;
@@ -103,9 +104,9 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
      let timeoutId: ReturnType<typeof setTimeout> | null = null;
      let activeSignal = signal || null;
      let controller: AbortController | null = null;
-@@ -779,6 +821,30 @@ export class BaseExecutor {
-       contextEditing,
+@@ -799,6 +841,30 @@ export class BaseExecutor {
      } = input;
+     signal?.throwIfAborted();
      assertValidationCredentials(input.validationDispatch, credentials);
 +    const isClaudeCodeClient =
 +      clientHeaders?.["x-app"] === "cli" || isClaudeCodeOriginatedHeaders(clientHeaders);
@@ -134,8 +135,8 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
      const fallbackCount = this.getFallbackCount();
      let lastError: unknown = null;
      let lastStatus = 0;
-@@ -948,7 +1014,7 @@ export class BaseExecutor {
-
+@@ -975,7 +1041,7 @@ export class BaseExecutor {
+ 
        const rawTransformedBody = await this.transformRequest(
          model,
 -        body,
@@ -143,7 +144,7 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
          stream,
          requestCredentials
        );
-@@ -956,7 +1022,8 @@ export class BaseExecutor {
+@@ -983,7 +1049,8 @@ export class BaseExecutor {
          rawTransformedBody,
          this.provider,
          model,
@@ -153,7 +154,7 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
        );
        // Learned max_tokens ceiling (recorded from an earlier 400 advertising
        // one): pre-clamp with zero extra round-trips. No-op when nothing was
-@@ -1011,6 +1078,7 @@ export class BaseExecutor {
+@@ -1027,6 +1094,7 @@ export class BaseExecutor {
        const fetchStartTimeoutPolicy = resolveFetchStartTimeout({
          baseTimeoutMs: this.getTimeoutMs(),
          stream,
@@ -161,7 +162,7 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
          // Providers with non-incremental upstreams (whole generation buffered
          // behind the gateway, e.g. opencode-go's Console Go GLM tier) can take
          // minutes before first bytes; the registry overrides the 110s cap.
-@@ -1031,15 +1099,15 @@ export class BaseExecutor {
+@@ -1048,15 +1116,15 @@ export class BaseExecutor {
            // and fallback URLs are validated too, before any bytes leave the host.
            this.assertOutboundUrlAllowed(requestUrl);
            const timeoutController = fetchStartTimeoutMs > 0 ? new AbortController() : null;
@@ -178,9 +179,9 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
 -            }, fetchStartTimeoutMs);
 +            });
            }
-
+ 
            const timeoutSignal = timeoutController?.signal ?? null;
-@@ -1077,17 +1145,10 @@ export class BaseExecutor {
+@@ -1100,17 +1168,10 @@ export class BaseExecutor {
                  )
              )(requestUrl, optionsWithSignal);
            } finally {
@@ -188,7 +189,7 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
 +            cancelDeadline?.();
            }
          };
-
+ 
 -        const isClaudeCodeClient =
 -          clientHeaders?.["x-app"] === "cli" ||
 -          (clientHeaders?.["user-agent"] &&
@@ -199,7 +200,7 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
          // Anthropic's user:sessions:claude_code OAuth scope expects CLI-shaped
          // traffic. Apply the cloak whenever we have an OAuth token, regardless
          // of upstream client.
-@@ -1104,16 +1165,20 @@ export class BaseExecutor {
+@@ -1127,16 +1188,20 @@ export class BaseExecutor {
          ) {
            const tb = transformedBody as Record<string, unknown>;
            detachClaudeCodeRewriteTargets(tb);
@@ -221,12 +222,12 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
 -          obfuscateInBody(tb);
 +          // Native clients supply code and exact tool descriptions; preserve those bytes.
 +          if (!isClaudeCodeClient) obfuscateInBody(tb);
-
+ 
            // NOTE (issue #2260): This is the native `claude` provider OAuth path.
            // It is intentionally NOT routed through applyCcBridgeTransformPipeline.
-@@ -1204,22 +1269,38 @@ export class BaseExecutor {
-             // must opt in with x-omniroute-thinking; force-injecting adaptive thinking
-             // leaks non-standard reasoning replay fields back into those clients.
+@@ -1231,22 +1296,38 @@ export class BaseExecutor {
+                 ? (tb.output_config as Record<string, unknown> | undefined)?.format
+                 : undefined;
              const isHaiku = typeof tb.model === "string" && tb.model.includes("haiku");
 +            const effortCapableHaiku = isClaudeHaiku55(tb.model);
 +            // Claude 4.5 and earlier accept manual thinking, not adaptive thinking.
@@ -268,7 +269,7 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
                tb.thinking = { type: "adaptive" };
                tb.context_management = {
                  edits: [{ type: "clear_thinking_20251015", keep: "all" }],
-@@ -1230,7 +1311,11 @@ export class BaseExecutor {
+@@ -1257,7 +1338,11 @@ export class BaseExecutor {
              // When an operator budget (custom/adaptive mode) produced an enabled block
              // upstream, remap it to adaptive + output_config.effort here.
              const th = tb.thinking as Record<string, unknown> | undefined;
@@ -281,10 +282,10 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
                const b = typeof th.budget_tokens === "number" ? th.budget_tokens : 0;
                tb.thinking = { type: "adaptive" };
                tb.output_config = {
-@@ -1258,10 +1343,9 @@ export class BaseExecutor {
+@@ -1292,10 +1377,9 @@ export class BaseExecutor {
            let deviceId: string;
            let accountUUID: string;
-
+ 
 -          // For any Claude OAuth request, ignore client-supplied metadata.user_id /
 -          // X-Claude-Code-Session-Id and synthesize per-account: the CC device_id from
 -          // ~/.claude.json is shared across every account on one machine, which lets
@@ -295,7 +296,7 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
            const cloakIdentity = isClaudeCodeClient || hasClaudeOAuthToken;
            const upstreamUserId = cloakIdentity ? null : parseUpstreamMetadataUserId(tb);
            if (upstreamUserId) {
-@@ -1275,7 +1359,16 @@ export class BaseExecutor {
+@@ -1309,7 +1393,16 @@ export class BaseExecutor {
                : passthroughUpstreamSessionId(
                    clientHeaders as Record<string, string | undefined> | undefined
                  );
@@ -313,7 +314,7 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
              deviceId = resolveCliUserID(psd, seed);
              accountUUID = resolveAccountUUID(psd, seed, activeCredentials?.accessToken);
              identitySource = headerSid
-@@ -1302,7 +1395,9 @@ export class BaseExecutor {
+@@ -1336,7 +1429,9 @@ export class BaseExecutor {
            stripClaudeSystemPrefixBlocks(sysBlocks, SENTINEL);
            sysBlocks.unshift({ type: "text", text: billingLine }, { type: "text", text: SENTINEL });
            tb.system = sysBlocks;
@@ -321,10 +322,10 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
 +          // Native clients choose TTL per request (including beta negotiation).
 +          // Preserve implicit 5m and explicit 1h markers instead of upgrading them.
 +          if (!isClaudeCodeClient) normalizeCacheControlTtl(tb);
-
+ 
            // Run the configurable system-transforms pipeline for the native
            // `claude` provider (issue #2260 / comment 4459544580). The default
-@@ -1312,7 +1407,9 @@ export class BaseExecutor {
+@@ -1346,7 +1441,9 @@ export class BaseExecutor {
            // `inject_billing_header` — billing + sentinel are already
            // prepended above. Users can extend the pipeline via Settings UI.
            {
@@ -335,7 +336,7 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
              if (transformResult.appliedOpKinds.length > 0) {
                console.log(
                  `[SystemTransforms] claude-native: ${transformResult.appliedOpKinds.join(", ")}`
-@@ -1370,7 +1467,8 @@ export class BaseExecutor {
+@@ -1404,7 +1501,8 @@ export class BaseExecutor {
                  // model that does not qualify (e.g. Haiku), which Anthropic rejects (#10119).
                  model,
                  // Gate skills-2025-10-02 on presence of code_execution tool in transformed body (#14200):
@@ -345,10 +346,10 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
                ),
                "anthropic-dangerous-direct-browser-access": "true",
                "x-app": "cli",
-@@ -1533,6 +1631,19 @@ export class BaseExecutor {
-           connectionOptedIn: ccRequestDefaults.redactThinking === true,
-           claudeOAuth: this.provider === "claude" && hasClaudeOAuthToken,
+@@ -1569,6 +1667,19 @@ export class BaseExecutor {
          });
+         reapplyStrippedFields(transformedBody, strippedFields);
+         if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
 +        if (nativeThreadFields) {
 +          restoreNativeClaudeThreadFields(
 +            transformedBody as Record<string, unknown>,
@@ -363,11 +364,11 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
 +          transformedBody = sanitizeAnthropicThinkingReplay(transformedBody);
 +        }
          stripInternalBodyFields(transformedBody);
-
-         const shouldFingerprint =
-@@ -1556,6 +1667,14 @@ export class BaseExecutor {
+         const azureTokenLimitAttempt = azureTokenLimit?.prepare(url, transformedBody);
+ 
+@@ -1593,6 +1704,14 @@ export class BaseExecutor {
          }
-
+ 
          mergeUpstreamExtraHeaders(finalHeaders, upstreamExtraHeaders);
 +        if (nativeThreadFields) {
 +          const negotiatedBeta = preservedNativeBeta;
@@ -377,18 +378,18 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
 +            finalHeaders["anthropic-beta"] = negotiatedBeta;
 +          }
 +        }
+         if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeIdentityHeaders(finalHeaders);
          if (this.provider === "cline" || this.provider === "clinepass") {
            applyClineProtocolHeaders(finalHeaders, {
-             taskId: headers["X-Task-ID"],
-@@ -1638,6 +1757,7 @@ export class BaseExecutor {
-
+@@ -1682,6 +1801,7 @@ export class BaseExecutor {
+ 
          // Context Editing 400-fallback for Claude-compatible relays.
          if (
 +          !nativeThreadFields &&
            response.status === HTTP_STATUS.BAD_REQUEST &&
            contextEditing?.enabled &&
            !contextEditingDisabled &&
-@@ -1670,6 +1790,7 @@ export class BaseExecutor {
+@@ -1714,6 +1834,7 @@ export class BaseExecutor {
          // nested budget in the live transformedBody, and retry the same URL once.
          // Subsequent requests never pay this 400→retry round-trip.
          if (
@@ -396,7 +397,7 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
            response.status === HTTP_STATUS.BAD_REQUEST &&
            thinkingBudgetClampedMax === null &&
            transformedBody &&
-@@ -1715,6 +1836,7 @@ export class BaseExecutor {
+@@ -1763,6 +1884,7 @@ export class BaseExecutor {
          // → getLearnedReasoningEffort), clamp the live transformedBody by
          // re-running the sanitizer, and retry the same URL once.
          if (
@@ -404,9 +405,9 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
            (response.status === HTTP_STATUS.BAD_REQUEST ||
              response.status === HTTP_STATUS.UNPROCESSABLE_ENTITY) &&
            !reasoningEffortClamped &&
-@@ -1766,21 +1888,23 @@ export class BaseExecutor {
+@@ -1827,23 +1949,25 @@ export class BaseExecutor {
          }
-
+ 
          // Generic reactive 400 field-downgrade; each field is stripped at most once.
 -        response = await applyFieldDowngradeRecovery({
 -          response,
@@ -418,7 +419,9 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
 -          fetchFn: fetchWithStartTimeout,
 -          serializeBody: serializeRetryBody,
 -          strippedFields,
--          protectedFields: forcedCodexTier ? ["service_tier"] : undefined,
+-          protectedFields: forcedCodexTier
+-            ? ["service_tier"]
+-            : azureTokenLimitAttempt?.protectedFields,
 -          log,
 -        });
 +        if (!nativeThreadFields) {
@@ -432,20 +435,22 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
 +            fetchFn: fetchWithStartTimeout,
 +            serializeBody: serializeRetryBody,
 +            strippedFields,
-+            protectedFields: forcedCodexTier ? ["service_tier"] : undefined,
++            protectedFields: forcedCodexTier
++              ? ["service_tier"]
++              : azureTokenLimitAttempt?.protectedFields,
 +            log,
 +          });
 +        }
-
+ 
 -        if (!advisorResultsReplaced) {
 +        if (!nativeThreadFields && !advisorResultsReplaced) {
            const advisorRecovery = await applyAdvisorUndecryptableRecovery({
              response,
              url,
-@@ -1880,9 +2004,22 @@ export class BaseExecutor {
+@@ -1944,9 +2068,22 @@ export class BaseExecutor {
            continue;
          }
-
+ 
 +        const upstreamHttpSelection = selectHttpResponse(response);
 +        if (nativeThreadSessionId && activeCredentials?.connectionId) {
 +          const connectionId = activeCredentials.connectionId;
@@ -466,7 +471,7 @@ index 505e03eb9addb70425156c6ee8ad56c78cde5b31..b1413c972bc18a1e34f05e97a9e0b2a1
            url,
            headers: finalHeaders,
            transformedBody: serializedBody,
-@@ -1895,7 +2032,7 @@ export class BaseExecutor {
+@@ -1960,7 +2097,7 @@ export class BaseExecutor {
            log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${url}`);
          }
          lastError = err;

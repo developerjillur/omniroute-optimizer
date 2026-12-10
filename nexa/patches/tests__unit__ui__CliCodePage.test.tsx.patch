@@ -8,13 +8,13 @@ index ca922069fcb89a3f51515c29326c09c1777670eb..9fb4d84f0e40be3872154969e7cbc93f
  // "namespace.key" strings, which no longer matches most assertions below (they check
 -// literal English copy such as "Claude Code profiles").
 +// literal English copy such as "Claude Terminal routing").
-
+ 
  // Mock CLI components so tests don't pull in their heavy dependencies
  vi.mock("@/shared/components/cli", () => ({
 @@ -277,14 +277,15 @@ describe("CliCodePageClient", () => {
-
+ 
      const container = await renderPage();
-
+ 
 -    expect(container.textContent).toContain("CLI profile auto-sync");
 +    expect(container.textContent).toContain("Terminal routing and profile sync");
      expect(container.textContent).toContain("Codex profiles");
@@ -22,11 +22,11 @@ index ca922069fcb89a3f51515c29326c09c1777670eb..9fb4d84f0e40be3872154969e7cbc93f
 +    expect(container.textContent).toContain("Claude Terminal routing");
 +    expect(container.textContent).toContain("The native app and its Agent Bridge stay unchanged.");
      expect(container.textContent).not.toContain("HTTP");
-
+ 
      const codexToggle = container.querySelector('[role="switch"][aria-label="Codex profiles"]');
      const claudeToggle = container.querySelector(
 -      '[role="switch"][aria-label="Claude Code profiles"]'
 +      '[role="switch"][aria-label="Claude Terminal routing"]'
      );
-
+ 
      expect(codexToggle?.getAttribute("aria-checked")).toBe("true");

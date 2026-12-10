@@ -1,8 +1,8 @@
 diff --git a/electron/main.js b/electron/main.js
-index 53740664fea5c78bc07df875263a9d4840102f52..dad3bf5f9c79eb73c606a6a187da6103a2dade06 100644
+index 6b1c37012a7cfcfec07a961e50d72ae24daa0cbc..8e26e919691cb82b89efb74d1fa3246568c9f5c2 100644
 --- a/electron/main.js
 +++ b/electron/main.js
-@@ -440,6 +440,10 @@ function createWindow({ showWhenReady = true } = {}) {
+@@ -484,6 +484,10 @@ function createWindow({ showWhenReady = true } = {}) {
        preload: path.join(__dirname, "preload.js"),
        contextIsolation: true,
        nodeIntegration: false,

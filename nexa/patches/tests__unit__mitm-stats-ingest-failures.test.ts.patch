@@ -1,16 +1,16 @@
 diff --git a/tests/unit/mitm-stats-ingest-failures.test.ts b/tests/unit/mitm-stats-ingest-failures.test.ts
-index ba5e939a98706424c175c1d7af55bb375e60e4fd..2542f8ef1b6204aa24e3f53e8f8a0db3b9704714 100644
+index 7a5b1d7c96bb5be06798685447342095d4364b93..afd1eef40c0c8dfc32038c5dd53c467d193efd07 100644
 --- a/tests/unit/mitm-stats-ingest-failures.test.ts
 +++ b/tests/unit/mitm-stats-ingest-failures.test.ts
-@@ -24,6 +24,7 @@ const INGEST_PATH = "/api/tools/traffic-inspector/internal/ingest";
-
+@@ -25,6 +25,7 @@ const INGEST_PATH = "/api/tools/traffic-inspector/internal/ingest";
+ 
  let ingestStatus = 403;
  let ingestPosts = 0;
 +const captures: Array<{id:string;timestamp:string;status:number|"in-flight";sourceModel:string;mappedModel:string}> = [];
  let child: ChildProcess | null = null;
- // Keep the client socket open between requests. Otherwise the proxy's socket-close stats write
- // would publish the count and hide a missing write after the failed post.
-@@ -32,9 +33,11 @@ const clientAgent = new https.Agent({ keepAlive: true, maxSockets: 1 });
+ let childClosed: Promise<void> | null = null;
+ let proxyPort: number | null = null;
+@@ -35,9 +36,11 @@ const clientAgent = new https.Agent({ keepAlive: true, maxSockets: 1 });
  // Loopback stand-in for the OmniRoute router: the ingest endpoint answers with `ingestStatus`,
  // every chat route answers 500 (the proxy only needs some answer to finish the request).
  const router = http.createServer((req, res) => {
@@ -23,7 +23,7 @@ index ba5e939a98706424c175c1d7af55bb375e60e4fd..2542f8ef1b6204aa24e3f53e8f8a0db3
        ingestPosts += 1;
        res.writeHead(ingestStatus).end("{}");
      } else {
-@@ -149,6 +152,12 @@ test("accepted inspector posts do not raise the count", async () => {
+@@ -188,6 +191,12 @@ test("accepted inspector posts do not raise the count", async () => {
    await sendIntercepted(proxyPort);
    await waitFor(() => ingestPosts === before + 2, 5_000);
    assert.equal(ingestPosts, before + 2);

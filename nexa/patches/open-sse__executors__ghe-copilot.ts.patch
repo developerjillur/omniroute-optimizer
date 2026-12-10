@@ -1,8 +1,8 @@
 diff --git a/open-sse/executors/ghe-copilot.ts b/open-sse/executors/ghe-copilot.ts
-index b9ef1f583ad8d4b956ad49438307e252b0a74656..841f5438d16ef62c48f497d9abdbd4f48b5fd30a 100644
+index d826690d686e12d6747fd6d491a5d940cf2265d9..c4bd43553f869050acfc530f9a4410d214d203b8 100644
 --- a/open-sse/executors/ghe-copilot.ts
 +++ b/open-sse/executors/ghe-copilot.ts
-@@ -183,12 +183,12 @@ export class GheCopilotExecutor extends GithubExecutor {
+@@ -211,12 +211,12 @@ export class GheCopilotExecutor extends GithubExecutor {
    }
  
    override async refreshCopilotToken(
@@ -18,7 +18,7 @@ index b9ef1f583ad8d4b956ad49438307e252b0a74656..841f5438d16ef62c48f497d9abdbd4f4
  
      try {
        const baseUrl = gheUrl.replace(/\/chat\/completions\/?$/, "").replace(/\/responses\/?$/, "");
-@@ -223,7 +223,7 @@ export class GheCopilotExecutor extends GithubExecutor {
+@@ -255,7 +255,7 @@ export class GheCopilotExecutor extends GithubExecutor {
  
    override async refreshGitHubToken(
      refreshToken: string,
@@ -27,7 +27,7 @@ index b9ef1f583ad8d4b956ad49438307e252b0a74656..841f5438d16ef62c48f497d9abdbd4f4
      credentials?: ProviderCredentials | null
    ): Promise<{
      accessToken: string;
-@@ -238,6 +238,7 @@ export class GheCopilotExecutor extends GithubExecutor {
+@@ -270,6 +270,7 @@ export class GheCopilotExecutor extends GithubExecutor {
        const baseUrl = gheUrl.replace(/\/chat\/completions\/?$/, "").replace(/\/responses\/?$/, "");
        const tokenUrl = `${baseUrl}/login/oauth/access_token`;
  

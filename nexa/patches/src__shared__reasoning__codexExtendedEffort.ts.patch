@@ -9,7 +9,7 @@ index 8eb79dce07553b731832f4f25b1d925659589eb0..00e12d9d9548fc53518333ec9b00c751
 +  getCodexAliasEffortCap,
 +  splitCodexReasoningSuffix,
  } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
-
+ 
  // Which Codex models accept the `max` / `ultra` reasoning tiers, read from the
 @@ -42,3 +44,9 @@ export function codexModelFamilySupportsExtendedEffort(
    }

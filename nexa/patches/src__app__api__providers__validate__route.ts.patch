@@ -1,13 +1,13 @@
 diff --git a/src/app/api/providers/validate/route.ts b/src/app/api/providers/validate/route.ts
-index 8e9dc4be491775e1b82b142061163a9a1d5a873d..a6933bb0e6edeb4cd30deab47147302c210fe4c7 100644
+index fd78b1508f3ac483cf30d4f7d6e9fab3116ed7a2..f6abe10bda99b8136bf354649a3c3834aa907a28 100644
 --- a/src/app/api/providers/validate/route.ts
 +++ b/src/app/api/providers/validate/route.ts
-@@ -123,7 +123,7 @@ export async function POST(request) {
+@@ -127,7 +127,7 @@ export async function POST(request) {
      }
-
+ 
      const registryProxy = await resolveProxyForProvider(provider);
 -    let proxyToUse = registryProxy;
 +    let proxyToUse: Awaited<ReturnType<typeof getProxyForLevel>> = registryProxy;
-
+ 
      if (!proxyToUse) {
        const providerProxy = await getProxyForLevel("provider", provider);

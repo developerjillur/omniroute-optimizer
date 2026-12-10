@@ -1,13 +1,13 @@
 diff --git a/open-sse/utils/proxyFetchDirectTransport.ts b/open-sse/utils/proxyFetchDirectTransport.ts
-index 86c82f7e267271b4ce30a090360675b9ca089cfd..bbb3097c4e61623d6d040340a9ae5aac580f2911 100644
+index ddff8283a05fc810fc540ed788891090a302371d..f83f9793fd9048b2329e6f19789c812952e8b5e8 100644
 --- a/open-sse/utils/proxyFetchDirectTransport.ts
 +++ b/open-sse/utils/proxyFetchDirectTransport.ts
 @@ -1,3 +1,4 @@
 +import { markAmbiguousDelivery } from "./ambiguousDelivery.ts";
- import { fetch as undiciFetch } from "undici";
  import {
    getGuardedDispatcher,
-@@ -12,6 +13,11 @@ import {
+   isConnectGuardRefusal,
+@@ -11,6 +12,11 @@ import {
    getRetryDispatcher,
    isLocalEgressHostname,
  } from "./proxyDispatcher.ts";
@@ -28,16 +28,16 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..bbb3097c4e61623d6d040340a9ae5aac
    isAmbiguousFailureReplaySafe,
    requestHasNonReplayableBody,
    tagProxyUnreachable,
-@@ -36,7 +44,7 @@ import {
- import { isTlsSendEligible, tryTlsSend } from "./proxyFetchTlsTransport.ts";
+@@ -37,7 +45,7 @@ import { isTlsSendEligible, tryTlsSend } from "./proxyFetchTlsTransport.ts";
+ import { waitForRetry } from "./sleep.ts";
  import type { ProxyFetchDeps, ProxyTransportRuntime } from "./proxyFetchTransport.ts";
-
+ 
 -function targetPart(target: string, key: "hostname" | "host"): string {
 +function targetPart(target: string, key: "hostname" | "host" | "origin"): string {
    try {
      return new URL(target)[key];
    } catch {
-@@ -83,7 +91,12 @@ export async function dispatchDirectFetch(
+@@ -84,7 +92,12 @@ export async function dispatchDirectFetch(
    const native =
      (deps.nativeFetch as FetchWithDispatcher | undefined) ?? runtime.originalFetchWithDispatcher;
    if (process.versions.bun || isLoopbackHost(targetPart(target, "hostname"))) {
@@ -51,16 +51,16 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..bbb3097c4e61623d6d040340a9ae5aac
    }
    return sendDirectWithRetry(
      input,
-@@ -111,7 +124,7 @@ function validateDirectFailure(error: unknown, signal: AbortSignal | null | unde
+@@ -112,7 +125,7 @@ function validateDirectFailure(error: unknown, signal: AbortSignal | null | unde
    if (!isDirectTransportFailure(error)) throw error;
  }
-
+ 
 -function refuseResend(error: unknown, nonReplayable: boolean): never {
 +function refuseResend(error: unknown, nonReplayable: boolean, ambiguous: boolean): never {
    const reason = nonReplayable
      ? "non-replayable request body"
      : "request may already have been delivered";
-@@ -119,7 +132,8 @@ function refuseResend(error: unknown, nonReplayable: boolean): never {
+@@ -120,7 +133,8 @@ function refuseResend(error: unknown, nonReplayable: boolean): never {
    console.warn(`[ProxyFetch] skipping native fetch fallback, ${reason}: ${detail}`);
    if (error instanceof Error)
      (error as Error & { proxyFetchDetail?: string }).proxyFetchDetail = detail;
@@ -68,11 +68,11 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..bbb3097c4e61623d6d040340a9ae5aac
 +  const failure = tagProxyUnreachable(error);
 +  throw ambiguous ? markAmbiguousDelivery(failure) : failure;
  }
-
+ 
  async function sendDirectWithRetry(
-@@ -140,7 +154,18 @@ async function sendDirectWithRetry(
+@@ -141,7 +155,18 @@ async function sendDirectWithRetry(
    const max = nonReplayable || dedicatedCodexImageRequest ? 1 : 2;
-   const raw = deps.undiciFetch ?? (undiciFetch as unknown as FetchWithDispatcher);
+   const raw = getUndiciFetch(deps.undiciFetch);
    const timeoutFor = directHeadersTimeoutResolver(directOptions, target);
 -  const hostname = targetPart(target, "hostname") || undefined;
 +  const hostname = targetPart(target, "hostname");
@@ -89,8 +89,8 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..bbb3097c4e61623d6d040340a9ae5aac
 +  );
    let lastError: unknown;
    for (let attempt = 0; attempt < max; attempt++) {
-     try {
-@@ -153,7 +178,8 @@ async function sendDirectWithRetry(
+     directOptions.signal?.throwIfAborted();
+@@ -155,7 +180,8 @@ async function sendDirectWithRetry(
              dedicatedCodexImageRequest,
              imageTimeout,
              hostname,
@@ -100,7 +100,7 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..bbb3097c4e61623d6d040340a9ae5aac
            ),
          },
          withPayloadTraffic(raw, null, deps.recordTraffic),
-@@ -169,13 +195,17 @@ async function sendDirectWithRetry(
+@@ -171,13 +197,17 @@ async function sendDirectWithRetry(
        // Validation tags errors, so inspect the original connection code first.
        const canResend =
          !dedicatedCodexImageRequest && canResendAfterTransportError(input, options, error);
@@ -110,7 +110,7 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..bbb3097c4e61623d6d040340a9ae5aac
 +      // keeps its normal replay policy; the preference applies to later calls.
 +      if (!preferHttp1 && origin) rememberDirectHttp2Failure(origin, error);
        if (retryDirectFailure(error, attempt, max, replayTimeout, timeoutFor, target, canResend)) {
-         await directRetryBackoff(error);
+         await directRetryBackoff(error, directOptions.signal);
          lastError = error;
          continue;
        }
@@ -119,7 +119,7 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..bbb3097c4e61623d6d040340a9ae5aac
        // Guarded requests must never fall back to an unguarded proxy or native lookup.
        if (connectGuard) throw error;
        return exhaustedDirect(input, options, deps, native, raw, target, source, tlsFallback, error);
-@@ -199,11 +229,13 @@ function directAttemptDispatcher(
+@@ -201,11 +231,13 @@ function directAttemptDispatcher(
    connectGuard: ConnectGuardMode | undefined,
    dedicatedCodexImageRequest: boolean,
    imageTimeout: number,
@@ -129,13 +129,13 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..bbb3097c4e61623d6d040340a9ae5aac
 +  attempt: number,
 +  preferHttp1: boolean
  ) {
-   if (connectGuard) return getGuardedDispatcher(connectGuard);
+   if (connectGuard) return getGuardedDispatcher(connectGuard, hostname);
    if (dedicatedCodexImageRequest) return getDedicatedCodexImageDispatcher(imageTimeout);
 +  if (preferHttp1) return getDirectHttp1Dispatcher(hostname, attempt > 0);
    return attempt === 0 ? getDefaultDispatcher(hostname) : getRetryDispatcher(hostname);
  }
-
-@@ -251,7 +283,11 @@ async function tryAutomaticProxy(
+ 
+@@ -252,7 +284,11 @@ async function tryAutomaticProxy(
        proxy,
        deps.recordTraffic
      )(input, { ...options, dispatcher: createProxyDispatcher(proxy) });
@@ -148,7 +148,7 @@ index 86c82f7e267271b4ce30a090360675b9ca089cfd..bbb3097c4e61623d6d040340a9ae5aac
      return null;
    }
  }
-@@ -284,7 +320,8 @@ async function exhaustedDirect(
+@@ -285,7 +321,8 @@ async function exhaustedDirect(
      console.warn(`[ProxyFetch] native fetch fallback ALSO failed: ${detail}`);
      if (nativeError instanceof Error)
        (nativeError as Error & { proxyFetchDetail?: string }).proxyFetchDetail = detail;

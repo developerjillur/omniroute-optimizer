@@ -1,0 +1,13 @@
+diff --git a/open-sse/utils/streamCompletePayload.ts b/open-sse/utils/streamCompletePayload.ts
+index 48a3d3937cf83a600d6d334be4c3971be5c8289d..528099e3e2e7dc5d31caf5a7448a98b734e97614 100644
+--- a/open-sse/utils/streamCompletePayload.ts
++++ b/open-sse/utils/streamCompletePayload.ts
+@@ -24,6 +24,8 @@ export type StreamCompletePayload = {
+   maxOutputGapMs?: number | null;
+   /** True when the stream was interrupted (timeout/abort/error) before a clean finish. */
+   interrupted?: boolean;
++  // A native Claude prompt suggestion closed without output: valid silence, not an empty-response failure.
++  nativeSuggestionSilence?: boolean;
+   cacheEvidence?: "hit" | "miss" | "unreported" | "invalid";
+   /**
+    * Encrypted-reasoning observation (Responses opaque `reasoning` items):

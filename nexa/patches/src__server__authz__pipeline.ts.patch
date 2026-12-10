@@ -1,11 +1,11 @@
 diff --git a/src/server/authz/pipeline.ts b/src/server/authz/pipeline.ts
-index fa23413ccc902cee55673709dbd53e28233e8189..4c9a7811fd89f5e1df06cb5f8ae5addd4ea4fa87 100644
+index efa9e1c621037caed38fa35707d25509e3df3803..df5964073b9134503e79e5eb652bf193e9aea61f 100644
 --- a/src/server/authz/pipeline.ts
 +++ b/src/server/authz/pipeline.ts
-@@ -437,7 +437,7 @@ export async function runAuthzPipeline(
-   const policy = POLICIES[classification.routeClass];
-   const outcome = await policy.evaluate({ request, classification, requestId });
-
+@@ -474,7 +474,7 @@ export async function runAuthzPipeline(
+   const context = { request, classification, requestId };
+   const outcome = await policy.evaluate(context);
+ 
 -  if (!outcome.allow) {
 +  if (outcome.allow === false) {
      if (managementDashboardRoute) {

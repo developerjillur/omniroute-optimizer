@@ -20,10 +20,10 @@ index 0156284736644e3aa687bdabe9753a0e7820c755..a92835dc1ef912b326e8471856ed3fb0
 -import { test, expect, type Page } from "@playwright/test";
 +import { expect, test, type Page } from "@playwright/test";
  import { gotoDashboardRoute } from "./helpers/dashboardAuth";
-
+ 
 -const SKIP = !process.env["RUN_AGENT_BRIDGE_E2E"];
 +const bridge = "/dashboard/tools/agent-bridge";
-
+ 
 -// ---------------------------------------------------------------------------
 -// Helpers
 -// ---------------------------------------------------------------------------
@@ -38,7 +38,7 @@ index 0156284736644e3aa687bdabe9753a0e7820c755..a92835dc1ef912b326e8471856ed3fb0
 +    page.getByRole("heading", { level: 1, name: "AgentBridge", exact: true })
 +  ).toBeVisible();
  }
-
+ 
 -// ---------------------------------------------------------------------------
 -// Tests
 -// ---------------------------------------------------------------------------
@@ -48,14 +48,14 @@ index 0156284736644e3aa687bdabe9753a0e7820c755..a92835dc1ef912b326e8471856ed3fb0
 +  await expect(server.or(empty)).toBeVisible();
 +  return server.isVisible();
 +}
-
+ 
  test.describe("AgentBridge page", () => {
 -  test.skip(SKIP, "Set RUN_AGENT_BRIDGE_E2E=1 to run AgentBridge E2E tests");
 +  test.skip(
 +    !process.env.RUN_AGENT_BRIDGE_E2E,
 +    "Set RUN_AGENT_BRIDGE_E2E=1 for local AgentBridge tests"
 +  );
-
+ 
    test("page renders and shows heading", async ({ page }) => {
 -    await navigateToAgentBridge(page);
 -    // Should render AgentBridge heading (login may redirect first — tolerate both)
@@ -68,7 +68,7 @@ index 0156284736644e3aa687bdabe9753a0e7820c755..a92835dc1ef912b326e8471856ed3fb0
 -    await expect(page.locator("h1, [data-testid='agent-bridge-heading']").first()).toBeVisible();
 +    await openBridge(page);
    });
-
+ 
 -  test("page renders 9 agent cards (or empty-providers state)", async ({ page }) => {
 -    await navigateToAgentBridge(page);
 -    const url = page.url();
@@ -108,7 +108,7 @@ index 0156284736644e3aa687bdabe9753a0e7820c755..a92835dc1ef912b326e8471856ed3fb0
 +      ).toHaveCount(1);
 +    }
    });
-
+ 
 -  test("each agent card shows agent name", async ({ page }) => {
 -    await navigateToAgentBridge(page);
 -    const url = page.url();
@@ -142,7 +142,7 @@ index 0156284736644e3aa687bdabe9753a0e7820c755..a92835dc1ef912b326e8471856ed3fb0
 +    await search.fill("GitHub Copilot");
 +    await expect(page.getByRole("button", { name: /GitHub Copilot/ })).toBeVisible();
    });
-
+ 
    test("AgentBridge Server Card is visible", async ({ page }) => {
 -    await navigateToAgentBridge(page);
 -    const url = page.url();
@@ -159,7 +159,7 @@ index 0156284736644e3aa687bdabe9753a0e7820c755..a92835dc1ef912b326e8471856ed3fb0
 +    await expect(page.getByRole("heading", { name: /AgentBridge Server/ })).toBeVisible();
 +    await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
    });
-
+ 
 -  test("Setup wizard opens when Setup button is clicked", async ({ page }) => {
 -    await navigateToAgentBridge(page);
 -    const url = page.url();
@@ -194,7 +194,7 @@ index 0156284736644e3aa687bdabe9753a0e7820c755..a92835dc1ef912b326e8471856ed3fb0
 +    await page.getByRole("button", { name: "Setup wizard", exact: true }).click();
 +    await expect(page.getByRole("dialog")).toBeVisible();
    });
-
+ 
 -  test("DNS toggle interaction does not crash the page", async ({ page }) => {
 -    await navigateToAgentBridge(page);
 -    const url = page.url();
@@ -248,7 +248,7 @@ index 0156284736644e3aa687bdabe9753a0e7820c755..a92835dc1ef912b326e8471856ed3fb0
 +    await expect.poll(() => writes).toEqual([{ enabled: false }]);
 +    await expect(page.getByRole("button", { name: "Start DNS", exact: true })).toBeVisible();
    });
-
+ 
 -  test("redirect from /dashboard/system/mitm-proxy to agent-bridge", async ({ page }) => {
 -    // Old mitm-proxy URL should redirect or show moved notice
 -    // Signs in first when the dashboard asks for it: a bare page.goto() landed on /login and

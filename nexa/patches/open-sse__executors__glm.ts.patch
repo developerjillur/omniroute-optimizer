@@ -4,10 +4,10 @@ index 667c12eadcc5875c3ff6c3fb61e3e1a3fe099e70..8dedc4497ec4401fd1e984e367349307
 +++ b/open-sse/executors/glm.ts
 @@ -320,7 +320,7 @@ export class GlmExecutor extends DefaultExecutor {
    }
-
+ 
    getCountTokensTimeoutMs() {
 -    return GLM_COUNT_TOKENS_TIMEOUT_MS;
 +    return Math.min(GLM_COUNT_TOKENS_TIMEOUT_MS, super.getCountTokensTimeoutMs());
    }
-
+ 
    buildHeaders(

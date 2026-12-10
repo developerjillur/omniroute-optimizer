@@ -3,7 +3,7 @@ index f0aa54f13ab7a926b8582dfb468a20b3a9019303..ab22638ec2832cce08d3aeea49b81319
 --- a/tests/unit/scripts-dev-typecheck-touched.test.ts
 +++ b/tests/unit/scripts-dev-typecheck-touched.test.ts
 @@ -52,7 +52,7 @@ function git(cwd: string, ...args: string[]) {
-
+ 
  // A stand-in for `tsc -p <cfg>`: copies the tsconfig it was handed to STUB_CAPTURE, then
  // prints canned diagnostics. By default it reports an error in bad.ts only when bad.ts is
 -// in the include list, so the "derive from git" tests exercise real selection.
@@ -28,7 +28,7 @@ index f0aa54f13ab7a926b8582dfb468a20b3a9019303..ab22638ec2832cce08d3aeea49b81319
 +  assert.deepEqual(cfg.include, ["src/**/*.d.ts", "types/**/*.d.ts"]);
    assert.deepEqual(cfg.compilerOptions, { noEmit: true, types: ["node"], incremental: false });
  });
-
+ 
 @@ -175,10 +177,39 @@ test("derives the touched files from the merge-base with --base when no files ar
    const r = run(repo, stub, ["--base", "base"], {}, capture);
    assert.equal(r.status, 1, `stdout:\n${r.stdout}\nstderr:\n${r.stderr}`);
@@ -38,7 +38,7 @@ index f0aa54f13ab7a926b8582dfb468a20b3a9019303..ab22638ec2832cce08d3aeea49b81319
 +  assert.deepEqual(cfg.include, ["src/**/*.d.ts", "types/**/*.d.ts"]);
    assertNoTempLeftBehind(repo);
  });
-
+ 
 +test("explicit and Git-derived roots preserve literal route groups, spaces and glob characters", () => {
 +  const { root, repo } = makeRepo();
 +  const touched = "page (draft) [id] *?.tsx";

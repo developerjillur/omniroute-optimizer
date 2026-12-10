@@ -5,7 +5,7 @@ index e5a14fffb356dc83f9440464840ae3af90396d8c..0bfebdc88b8bcb53bdd67a160ca35630
 @@ -3,7 +3,7 @@ import assert from "node:assert/strict";
  import { resolveDisabledGuardrails } from "../../src/lib/guardrails/registry.ts";
  import { createInjectionGuard } from "../../src/middleware/promptInjectionGuard.ts";
-
+ 
 -test("both disable headers join key, body and metadata channels without duplicates", () => {
 +test("only opted-in keys accept body, metadata and either header, without duplicates", () => {
    for (const headers of [

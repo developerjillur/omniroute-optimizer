@@ -1,5 +1,5 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard.tsx
-index 7a2a3a3536311a680c400448c55ae2b1b0af933d..7655a2ebe86071594d22622cc7edb6b535f815cf 100644
+index 73214e5f3ec077ab79b0c4b6b112bb16ab108db1..2e5f8b03ff0df90b3804bb55a79c44be91c36c01 100644
 --- a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard.tsx
 +++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard.tsx
 @@ -7,7 +7,7 @@ import Checkbox from "@/shared/components/Checkbox";
@@ -9,14 +9,14 @@ index 7a2a3a3536311a680c400448c55ae2b1b0af933d..7655a2ebe86071594d22622cc7edb6b5
 -import type { AgentStateEntry, AgentBridgeServerState } from "../AgentBridgePageClient";
 +import type { AgentStateEntry, AgentBridgeServerState } from "../types";
  import type { MitmTargetView } from "@/mitm/types";
-
- interface SetupWizardProps {
-@@ -77,7 +77,7 @@ export function SetupWizard({
+ import Card from "@/shared/components/Card";
+ 
+@@ -78,7 +78,7 @@ export function SetupWizard({
    }, [step, target.id]);
-
+ 
    // Fix #8656 Issue A: Use server-level cert trust as fallback
 -  const certTrusted = agentState?.cert_trusted ?? serverState.certTrusted ?? false;
 +  const certTrusted = serverState.certTrusted ?? agentState?.cert_trusted ?? false;
    const dnsEnabled = agentState?.dns_enabled ?? false;
-
+ 
    const handleEnableDns = async () => {

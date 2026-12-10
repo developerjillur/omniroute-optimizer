@@ -1,14 +1,14 @@
 diff --git a/src/lib/combos/builderDraft.ts b/src/lib/combos/builderDraft.ts
-index e86e3df8bb3c7bef6b63fda3632dd364b54729e5..1c04ef2a8ac1919069a97683fd28c89ec898553e 100644
+index f7a281135461d70f1cea94f2d92d5b4cd7d25045..cb334f0dc9d2affd32fd57b9a734e827594583ac 100644
 --- a/src/lib/combos/builderDraft.ts
 +++ b/src/lib/combos/builderDraft.ts
 @@ -1,5 +1,7 @@
  import type { ComboModelStep } from "@/lib/combos/steps";
-
+ 
 +type DraftModelStep = Omit<ComboModelStep, "id">;
 +
  type JsonRecord = Record<string, unknown>;
-
+ 
  export const COMBO_BUILDER_AUTO_CONNECTION = "__auto__";
 @@ -104,7 +106,7 @@ export function buildPrecisionComboModelStep({
     * unaffected.
@@ -27,7 +27,7 @@ index e86e3df8bb3c7bef6b63fda3632dd364b54729e5..1c04ef2a8ac1919069a97683fd28c89e
 +}): DraftModelStep | null {
    const parsed = parseQualifiedModel(value);
    if (!parsed) return null;
-
+ 
 @@ -236,7 +238,7 @@ export type ComboBuilderGlobalModelEntry = {
    modelName: string;
    connectionCount: number;
@@ -35,5 +35,5 @@ index e86e3df8bb3c7bef6b63fda3632dd364b54729e5..1c04ef2a8ac1919069a97683fd28c89e
 -  step: ComboModelStep;
 +  step: DraftModelStep;
  };
-
+ 
  type ComboBuilderGlobalProvider = {

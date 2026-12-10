@@ -5,11 +5,11 @@ index 1302583641d39dacedd6fb625eb25075eff7488a..65c6bd30c13c1634e376de9ac9741d9a
 @@ -32,8 +32,8 @@ export interface RankedRoutingResult {
    candidates: RoutingExplanation[];
  }
-
+ 
 -function clamp(value: number, fallback = 0): number {
 -  return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
 +function clamp(value: number | undefined, fallback = 0): number {
 +  return value !== undefined && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
  }
-
+ 
  function quotaFactor(quota: ProviderQuotaStatus): number {

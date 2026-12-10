@@ -1,68 +1,29 @@
 diff --git a/src/shared/constants/modelSpecs.ts b/src/shared/constants/modelSpecs.ts
-index 58687190888f4c6fe9fc0ca5c43b2403d43c10b8..9c87e00cae84177c2d34dfae8c1ab2b99cfd092a 100644
+index 1e64d2d5e06dfa87237262c78ad9d89ae460b4b0..d1fd004b6a63c41f03e0c8546c3126a58f45457c 100644
 --- a/src/shared/constants/modelSpecs.ts
 +++ b/src/shared/constants/modelSpecs.ts
-@@ -168,6 +168,14 @@ const GEMINI_36_FLASH_MODEL_SPEC = {
+@@ -388,13 +388,15 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
  
- export const MODEL_SPECS: Record<string, ModelSpec> = {
-   // Public API limits; Codex's smaller window lives in its provider registry.
-+  "gpt-6.2-sol": {
-+    ...GPT_5_6_MODEL_SPEC,
-+    aliases: ["openai/gpt-6.2-sol"],
-+  },
-+  "gpt-6.2-astra": {
-+    ...GPT_5_6_MODEL_SPEC,
-+    aliases: ["openai/gpt-6.2-astra"],
-+  },
-   "gpt-6.1-sol": {
-     ...GPT_5_6_MODEL_SPEC,
-     aliases: ["openai/gpt-6.1-sol"],
-@@ -363,6 +371,28 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
-   },
- 
-   // ── Gemini 4 Argon ──────────────────────────────────────────────
-+  // These entries precede the generic gemini-4 alias so tier variants resolve correctly.
-+  "gemini-4-hydrogen": {
-+    maxOutputTokens: 65536,
-+    contextWindow: 1048576,
-+    defaultThinkingBudget: 8192,
-+    thinkingBudgetCap: 24576,
-+    supportsThinking: true,
-+    supportsTools: true,
-+    supportsVision: true,
-+    noThinkingAlias: false,
-+  },
-+  "gemini-4-carbon": {
+   // ── Gemini 4 Carbon ─────────────────────────────────────────────
+   "gemini-4-carbon": {
+-    maxOutputTokens: 65536,
 +    // Conservative foreground cap also accepted by the non-streaming API.
 +    maxOutputTokens: 32768,
-+    contextWindow: 1048576,
-+    defaultThinkingBudget: 8192,
-+    thinkingBudgetCap: 24576,
-+    supportsThinking: true,
-+    supportsTools: true,
-+    supportsVision: true,
-+    noThinkingAlias: false,
-+  },
-   "gemini-4-argon": {
-     maxOutputTokens: 65536,
      contextWindow: 1048576,
-@@ -550,6 +580,19 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
-     aliases: BEDROCK_CLAUDE_ALIASES("claude-opus-4-7", "claude-opus-4.7"),
+     defaultThinkingBudget: 8192,
+     thinkingBudgetCap: 24576,
+     supportsThinking: true,
+     supportsTools: true,
+     supportsVision: true,
++    noThinkingAlias: false,
    },
  
-+  // Claude Fable 5.2: adaptive-only thinking and native one-million-token context.
-+  "claude-fable-5-2": {
-+    maxOutputTokens: 128000,
-+    contextWindow: 1000000,
-+    supportsThinking: true,
-+    supportsTools: true,
-+    supportsVision: true,
-+    rejectsThinkingDisabled: true,
-+    adaptiveThinkingOnly: true,
-+    rejectsForcedToolChoice: true,
-+    aliases: BEDROCK_CLAUDE_ALIASES("claude-fable-5-2"),
-+  },
-+
-   // ── Claude Fable 5.1 ────────────────────────────────────────────
-   "claude-fable-5-1": {
-     maxOutputTokens: 128000,
+   // ── Gemini 4 Hydrogen ────────────────────────────────────────────
+@@ -406,6 +408,7 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
+     supportsVision: true,
+     geminiThinkingLevels: ["low", "medium", "high", "xhigh"],
+     defaultGeminiThinkingLevel: "high",
++    noThinkingAlias: false,
+   },
+ 
+   // ── Gemini 4 Neon ───────────────────────────────────────────────

@@ -2,9 +2,11 @@ diff --git a/tests/unit/mitm-stub-alias-6344.test.mjs b/tests/unit/mitm-stub-ali
 index 1d5638d0007bf2f53d31f7341fe4bf40720a81a8..1f1356c489e9a063bbcd1b42a33b2544a034bf71 100644
 --- a/tests/unit/mitm-stub-alias-6344.test.mjs
 +++ b/tests/unit/mitm-stub-alias-6344.test.mjs
-@@ -22,4 +22,5 @@ describe("mitm manager stub alias (#6344)", () => {
+@@ -21,6 +21,7 @@ describe("mitm manager stub alias (#6344)", () => {
+     assert.equal(shouldStubMitmManager({ OMNIROUTE_MITM_STUB: "1" }), true);
      assert.deepEqual(mitmManagerAliasFor({ OMNIROUTE_MITM_STUB: "1" }), {
        "@/mitm/manager": "./src/mitm/manager.stub.ts",
 +      "@/mitm/passwordCache": "./src/mitm/manager.stub.ts",
      });
    });
+ 

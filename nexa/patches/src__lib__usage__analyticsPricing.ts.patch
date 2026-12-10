@@ -2,7 +2,7 @@ diff --git a/src/lib/usage/analyticsPricing.ts b/src/lib/usage/analyticsPricing.
 index 59367169871385f33dcde8c93e10e55d62b5e50a..4bc6ea264eb50b325bb382fbf42c9d0d0fa9610c 100644
 --- a/src/lib/usage/analyticsPricing.ts
 +++ b/src/lib/usage/analyticsPricing.ts
-@@ -190,6 +190,8 @@
+@@ -190,6 +190,8 @@ function getPriceableTokens(row: Record<string, unknown>): Record<string, number
      output: toNumber(row.costCompletionTokens ?? row.completionTokens),
      cacheRead: toNumber(row.costCacheReadTokens ?? row.cacheReadTokens),
      cacheCreation: toNumber(row.costCacheCreationTokens ?? row.cacheCreationTokens),
@@ -11,7 +11,7 @@ index 59367169871385f33dcde8c93e10e55d62b5e50a..4bc6ea264eb50b325bb382fbf42c9d0d
      reasoning: toNumber(row.costReasoningTokens ?? row.reasoningTokens),
    };
  }
-@@ -208,7 +210,9 @@
+@@ -208,7 +210,9 @@ export function computeUsageRowCost(
    const provider = toStringValue(row.provider);
    const model = toStringValue(row.model);
    if (!provider || !model) return 0;
@@ -22,7 +22,7 @@ index 59367169871385f33dcde8c93e10e55d62b5e50a..4bc6ea264eb50b325bb382fbf42c9d0d
    const isAggregated = toNumber(row.isAggregated ?? row.is_aggregated) > 0;
    const storedCost = toNumber(row.storedCost ?? row.stored_cost);
  
-@@ -240,6 +244,7 @@
+@@ -240,6 +244,7 @@ export function computeUsageRowCost(
        model,
        serviceTier,
        flatRateAsZero,

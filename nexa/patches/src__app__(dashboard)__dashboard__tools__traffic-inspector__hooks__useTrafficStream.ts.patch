@@ -2,21 +2,23 @@ diff --git a/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTraf
 index ebf5acde4fd30522199ee339839da32e755a0408..06ffcbe5592d6d4679e33f7687c765a5bc1367cd 100644
 --- a/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts
 +++ b/src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream.ts
-@@ -1,10 +1,10 @@
+@@ -1,11 +1,11 @@
  "use client";
-
+ 
 -import { useCallback, useEffect, useRef, useState } from "react";
 +import { useCallback, useEffect, useMemo, useRef, useState } from "react";
  import type { InterceptedRequest, ListFilters, WsEvent } from "@/mitm/inspector/types";
  import { matchesTrafficFilter } from "@/lib/inspector/matchesTrafficFilter";
  import type { FiltersState } from "./useTrafficFilters";
-
+ 
 -const WS_PATH = "/api/tools/traffic-inspector/ws";
 +const STREAM_PATH = "/api/tools/traffic-inspector/events?view=latest";
  const INITIAL_BACKOFF_MS = 500;
  const MAX_BACKOFF_MS = 30_000;
-@@ -26,17 +26,19 @@ export interface TrafficStreamActions {
-
+ const BACKOFF_MULTIPLIER = 2;
+@@ -25,19 +25,21 @@ export interface TrafficStreamActions {
+ }
+ 
  export function useTrafficStream(
 -  filters: FiltersState | ListFilters
 +  filters: FiltersState | ListFilters,
@@ -27,7 +29,7 @@ index ebf5acde4fd30522199ee339839da32e755a0408..06ffcbe5592d6d4679e33f7687c765a5
    const [paused, setPaused] = useState(false);
 -  const [pendingCount, setPendingCount] = useState(0);
 +  const [pendingRows, setPendingRows] = useState<InterceptedRequest[]>([]);
-
+ 
 -  const wsRef = useRef<WebSocket | null>(null);
 +  const wsRef = useRef<EventSource | null>(null);
    const backoffRef = useRef(INITIAL_BACKOFF_MS);
@@ -39,23 +41,27 @@ index ebf5acde4fd30522199ee339839da32e755a0408..06ffcbe5592d6d4679e33f7687c765a5
 +  const displayedAtPause = useRef(new Map<string, string | undefined>());
    const filtersRef = useRef(filters);
    // connectRef breaks the circular dep between connect's closure and onclose
-@@ -57,11 +59,9 @@ export function useTrafficStream(
+   const connectRef = useRef<() => void>(() => {});
+@@ -56,13 +58,11 @@ export function useTrafficStream(
+ 
      const connect = () => {
        if (!mountedRef.current) return;
 -      if (wsRef.current && wsRef.current.readyState < WebSocket.CLOSING) {
 +      if (wsRef.current && wsRef.current.readyState < EventSource.CLOSED) {
          wsRef.current.close();
        }
-
+ 
 -      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
 -      const url = `${proto}//${window.location.host}${WS_PATH}`;
 -      const ws = new WebSocket(url);
 +      const ws = new EventSource(STREAM_PATH);
        wsRef.current = ws;
-
-@@ -81,30 +81,34 @@ export function useTrafficStream(
+ 
+       ws.onopen = () => {
+@@ -80,32 +80,36 @@ export function useTrafficStream(
+           return;
          }
-
+ 
 -        if (pausedRef.current) {
 -          if (event.type === "new") {
 -            pendingRef.current.push(event.data);
@@ -103,13 +109,15 @@ index ebf5acde4fd30522199ee339839da32e755a0408..06ffcbe5592d6d4679e33f7687c765a5
 +          setRequests(rows);
          }
        };
-
+ 
 -      ws.onclose = () => {
 +      ws.onerror = () => {
 +        ws.close();
          if (!mountedRef.current) return;
          setConnected(false);
-@@ -116,8 +120,4 @@ export function useTrafficStream(
+         const delay = Math.min(backoffRef.current, MAX_BACKOFF_MS);
+@@ -115,10 +119,6 @@ export function useTrafficStream(
+           connectRef.current();
          }, delay);
        };
 -
@@ -117,14 +125,18 @@ index ebf5acde4fd30522199ee339839da32e755a0408..06ffcbe5592d6d4679e33f7687c765a5
 -        ws.close();
 -      };
      };
-
-@@ -134,4 +134,5 @@ export function useTrafficStream(
-
+ 
+     // Store in ref for reconnect callback
+@@ -133,6 +133,7 @@ export function useTrafficStream(
+   }, [applyFilter]);
+ 
    const pause = useCallback(() => {
 +    if (!pausedRef.current) displayedAtPause.current = new Map(rowsRef.current.map((row) => [row.id, row.agent]));
      pausedRef.current = true;
      setPaused(true);
-@@ -141,23 +142,39 @@ export function useTrafficStream(
+   }, []);
+@@ -140,25 +141,41 @@ export function useTrafficStream(
+   const resume = useCallback(() => {
      pausedRef.current = false;
      setPaused(false);
 -    if (pendingRef.current.length > 0) {
@@ -138,7 +150,7 @@ index ebf5acde4fd30522199ee339839da32e755a0408..06ffcbe5592d6d4679e33f7687c765a5
 +    rowsRef.current = rowsRef.current.filter(applyFilter);
 +    setRequests(rowsRef.current);
    }, [applyFilter]);
-
+ 
    const clear = useCallback(() => {
 -    setRequests([]);
 -    pendingRef.current = [];
@@ -177,3 +189,4 @@ index ebf5acde4fd30522199ee339839da32e755a0408..06ffcbe5592d6d4679e33f7687c765a5
 +    total: visibleRequests.length,
      pendingCount,
    };
+ 

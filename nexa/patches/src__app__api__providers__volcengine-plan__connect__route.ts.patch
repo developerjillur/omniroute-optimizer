@@ -2,10 +2,12 @@ diff --git a/src/app/api/providers/volcengine-plan/connect/route.ts b/src/app/ap
 index 19826466151c737978d4dcae076fbcfb113c5101..858d763ed3947f010c8203a7594416238cf187f4 100644
 --- a/src/app/api/providers/volcengine-plan/connect/route.ts
 +++ b/src/app/api/providers/volcengine-plan/connect/route.ts
-@@ -6,5 +6,5 @@ import { formatValidationMessage, validateBody } from "@/shared/validation/helpe
+@@ -5,7 +5,7 @@ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+ import { formatValidationMessage, validateBody } from "@/shared/validation/helpers";
  import { volcenginePlanConnectSchema } from "@/shared/validation/schemas/volcenginePlan";
-
+ 
 -export async function POST(request: Request): Promise<NextResponse> {
 +export async function POST(request: Request): Promise<Response> {
    const auth = await requireManagementAuth(request);
    if (auth) return auth;
+ 

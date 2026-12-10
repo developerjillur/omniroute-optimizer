@@ -10,7 +10,7 @@ index f3db1a5efcbde153d5c312beeff6963845c8fea2..3250591f839f2d5683b50df5c2b5c097
  } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 +import { MODEL_FAMILIES } from "@omniroute/open-sse/services/autoCombo/modelFamily";
  import { parseAutoSuffix } from "@omniroute/open-sse/services/autoCombo/suffixComposition";
-
+ 
  const ALL_VARIANTS: Array<{ variant: AutoVariant | undefined; name: string }> = [
 @@ -177,9 +177,9 @@ export async function GET(request: Request) {
      // Phase D: enumerate family variants (auto/glm, auto/llama,

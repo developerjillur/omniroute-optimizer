@@ -20,7 +20,7 @@ index dcad0261c31516dec7779d571733e06cf89c392f..51a4b580e7b54b98a63e86bd87f9169c
        const copilotResult = await refreshCopilotToken(
 @@ -133,7 +135,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
        }
-
+ 
        const refreshedProviderSpecificData = {
 -        ...(connection.providerSpecificData || {}),
 +        ...asRecord(connection.providerSpecificData),

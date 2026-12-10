@@ -1,19 +1,19 @@
 {
   "_comment": "NexaLance OmniRoute child-theme overlay registry. layer: patch=surgical diff onto pristine upstream; new=net-new file copied in at build; tooling=overlay machinery. class: upstream-candidate=generic fix worth PRing to diegosouzapw/OmniRoute (Phase-2 shrinker); nexa-specific=stays in the overlay; needs-review=triage. Base stays byte-for-byte pristine; regenerate with `node nexa/gen-manifest.mjs`.",
   "upstreamBase": {
-    "sha": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
-    "version": "3.8.54"
+    "sha": "07315b10ac3293c54187b125a8041b097937bd19",
+    "version": "3.8.55"
   },
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 1000,
-    "patches": 776,
+    "total": 989,
+    "patches": 765,
     "new": 218,
     "tooling": 6,
-    "upstreamCandidates": 29,
-    "nexaSpecific": 109,
-    "needsReview": 862,
+    "upstreamCandidates": 28,
+    "nexaSpecific": 103,
+    "needsReview": 858,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -51,34 +51,10 @@
       "upstreamPR": null
     },
     {
-      "file": "patches/@omniroute__opencode-plugin__package-lock.json.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "@omniroute/opencode-plugin/package-lock.json",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/@omniroute__opencode-plugin__package.json.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "@omniroute/opencode-plugin/package.json",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
       "file": "patches/CLAUDE.md.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "CLAUDE.md",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/Dockerfile.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "Dockerfile",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -297,14 +273,6 @@
       "upstreamPR": null
     },
     {
-      "file": "patches/open-sse__config__providers__registry__anthropic__index.ts.patch",
-      "layer": "patch",
-      "class": "nexa-specific",
-      "target": "open-sse/config/providers/registry/anthropic/index.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
       "file": "patches/open-sse__config__providers__registry__bedrock__index.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -341,22 +309,6 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/config/providers/registry/gemini/index.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/open-sse__config__providers__registry__vertex__index.ts.patch",
-      "layer": "patch",
-      "class": "nexa-specific",
-      "target": "open-sse/config/providers/registry/vertex/index.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/open-sse__config__providers__registry__vertex__partner__index.ts.patch",
-      "layer": "patch",
-      "class": "nexa-specific",
-      "target": "open-sse/config/providers/registry/vertex/partner/index.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -499,14 +451,6 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/executors/cursor/builtinToolBridge.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/open-sse__executors__cursor__h2ProxyConnect.ts.patch",
-      "layer": "patch",
-      "class": "upstream-candidate",
-      "target": "open-sse/executors/cursor/h2ProxyConnect.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -667,14 +611,6 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/executors/zcode.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/open-sse__executors__zed-hosted.ts.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "open-sse/executors/zed-hosted.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -1026,14 +962,6 @@
       "upstreamPR": null
     },
     {
-      "file": "patches/open-sse__services__autoCombo__virtualFactory.ts.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "open-sse/services/autoCombo/virtualFactory.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
       "file": "patches/open-sse__services__bottleneckPatch.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -1086,14 +1014,6 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/services/combo/targetResolution.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/open-sse__services__compression__types.ts.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "open-sse/services/compression/types.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -1169,14 +1089,6 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/services/opencodeServerWire.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/open-sse__services__providerCostData.ts.patch",
-      "layer": "patch",
-      "class": "nexa-specific",
-      "target": "open-sse/services/providerCostData.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -1669,6 +1581,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/open-sse__utils__streamCompletePayload.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/utils/streamCompletePayload.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/open-sse__utils__streamHandler.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -1941,14 +1861,6 @@
       "upstreamPR": null
     },
     {
-      "file": "patches/src__app__(dashboard)__dashboard__cli-code__components__CodexToolCard.tsx.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "src/app/(dashboard)/dashboard/cli-code/components/CodexToolCard.tsx",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
       "file": "patches/src__app__(dashboard)__dashboard__cli-code__components__CustomCliCard.tsx.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -2045,14 +1957,6 @@
       "upstreamPR": null
     },
     {
-      "file": "patches/src__app__(dashboard)__dashboard__providers__[id]__components__ConnectionsListPanel.tsx.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "src/app/(dashboard)/dashboard/providers/[id]/components/ConnectionsListPanel.tsx",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
       "file": "patches/src__app__(dashboard)__dashboard__providers__[id]__components__ProviderModalsPanel.tsx.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -2073,22 +1977,6 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/app/(dashboard)/dashboard/providers/[id]/components/ProviderParamFilterSection.tsx",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/src__app__(dashboard)__dashboard__providers__[id]__components____tests____kit-empty-skeleton-18070.test.tsx.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/kit-empty-skeleton-18070.test.tsx",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/src__app__(dashboard)__dashboard__providers__[id]__components____tests____modelCompatPopover-escape-focus-18070.test.tsx.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/modelCompatPopover-escape-focus-18070.test.tsx",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -2465,22 +2353,6 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/app/api/models/test/route.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/src__app__api__oauth__codex__import-token__route.ts.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "src/app/api/oauth/codex/import-token/route.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/src__app__api__oauth__codex__import__route.ts.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "src/app/api/oauth/codex/import/route.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -3036,14 +2908,6 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/app/api/webhooks/[id]/test/route.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/src__app__docs__[...slug]__page.tsx.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "src/app/docs/[...slug]/page.tsx",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -3920,6 +3784,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/src__lib__db__usageRecentStats.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/lib/db/usageRecentStats.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/src__lib__db__walMaintenance.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -4537,10 +4409,10 @@
       "upstreamPR": null
     },
     {
-      "file": "patches/src__shared__constants__featureFlagDefinitions.ts.patch",
+      "file": "patches/src__shared__constants__featureFlags__OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES.ts.patch",
       "layer": "patch",
       "class": "needs-review",
-      "target": "src/shared/constants/featureFlagDefinitions.ts",
+      "target": "src/shared/constants/featureFlags/OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5017,14 +4889,6 @@
       "upstreamPR": null
     },
     {
-      "file": "patches/tests__unit__api__v1__relay-completions-errors.test.ts.patch",
-      "layer": "patch",
-      "class": "nexa-specific",
-      "target": "tests/unit/api/v1/relay-completions-errors.test.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
       "file": "patches/tests__unit__authz__client-api-policy-fallback.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -5305,6 +5169,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__cli-sqlite-construction-fallback-8826.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/cli-sqlite-construction-fallback-8826.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__cli-stop-port-identity.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -5521,6 +5393,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__db__health-check-orphan-budgets.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/db/health-check-orphan-budgets.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__db__migration-timestamp-runner.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -5541,6 +5421,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/db/no-migration-collisions.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__db__stats-dbstat-optional.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/db/stats-dbstat-optional.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -5841,6 +5729,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__pricing-deepseek-v4-static-regression.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/pricing-deepseek-v4-static-regression.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__pricing-fallback.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -5965,14 +5861,6 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/reasoning-routing-codex-extended-effort.test.ts",
-      "conflictRisk": "on-overlap",
-      "upstreamPR": null
-    },
-    {
-      "file": "patches/tests__unit__reasoning-routing.test.ts.patch",
-      "layer": "patch",
-      "class": "needs-review",
-      "target": "tests/unit/reasoning-routing.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -6145,6 +6033,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__tray-systray-loader-4605.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/tray-systray-loader-4605.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__ui-kit-sync-pr.test.ts.patch",
       "layer": "patch",
       "class": "needs-review",
@@ -6185,10 +6081,26 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/tests__unit__ui__kit-empty-skeleton-18070.test.tsx.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/ui/kit-empty-skeleton-18070.test.tsx",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/tests__unit__ui__model-select-modal-zed-hosted-live-5199.test.tsx.patch",
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/ui/model-select-modal-zed-hosted-live-5199.test.tsx",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__ui__modelCompatPopover-escape-focus-18070.test.tsx.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/ui/modelCompatPopover-escape-focus-18070.test.tsx",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -7315,14 +7227,6 @@
       "upstreamPR": null
     },
     {
-      "file": "new/tests/unit/claude-fable-5-2.test.ts",
-      "layer": "new",
-      "class": "nexa-specific",
-      "target": "tests/unit/claude-fable-5-2.test.ts",
-      "conflictRisk": "none",
-      "upstreamPR": null
-    },
-    {
       "file": "new/tests/unit/claude-fallback-quota-classification.test.ts",
       "layer": "new",
       "class": "needs-review",
@@ -7719,6 +7623,14 @@
       "layer": "new",
       "class": "nexa-specific",
       "target": "tests/unit/native-usage-fidelity.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/nexa-claude-fable-5-2.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/nexa-claude-fable-5-2.test.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

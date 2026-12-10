@@ -2,10 +2,12 @@ diff --git a/src/app/api/assess/route.ts b/src/app/api/assess/route.ts
 index 0dd9a7e3661765ed1d30f807b00fc32aa554d2d5..2d9d33508bc0f13028e30e4561eb13b68cf884a9 100644
 --- a/src/app/api/assess/route.ts
 +++ b/src/app/api/assess/route.ts
-@@ -73,5 +73,5 @@ export async function POST(request: NextRequest) {
+@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
+   try {
      const rawBody = await request.json();
      const validation = validateBody(assessmentPostSchema, rawBody);
 -    if (!validation.success) {
 +    if (validation.success === false) {
        return NextResponse.json({ error: validation.error }, { status: 400 });
      }
+ 

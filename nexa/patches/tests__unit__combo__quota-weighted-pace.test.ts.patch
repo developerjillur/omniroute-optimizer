@@ -4,7 +4,7 @@ index 8137b4643cdeea4ead7bed34577eada4f8f24a14..617a983724d4b82d4ce83cca5cc23e83
 +++ b/tests/unit/combo/quota-weighted-pace.test.ts
 @@ -211,12 +211,15 @@ test("pace review regression: invalid canonical reset cannot shadow a finite wee
  });
-
+ 
  test("pace review regression: normalized same-family model windows select the right account", async () => {
 -  const context = { provider: "antigravity", requestedModel: "gemini-3-flash" };
 +  // No exact window for this Flash model: both Flash siblings contribute, Pro and Argon do not.

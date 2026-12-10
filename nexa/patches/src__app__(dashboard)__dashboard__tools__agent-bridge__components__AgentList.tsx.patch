@@ -1,5 +1,5 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentList.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentList.tsx
-index 7d04de3d70573109681452add8fc747a15a6bc1b..fe4ba4c44b0a4d5485bde2c24d86b461d138fbc6 100644
+index f129a93d918062ea738e6e6182240fcead9ee790..66118e31e317177a43de8f48170c55e32c84cdd4 100644
 --- a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentList.tsx
 +++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentList.tsx
 @@ -12,8 +12,8 @@ import type {
@@ -10,6 +10,6 @@ index 7d04de3d70573109681452add8fc747a15a6bc1b..fe4ba4c44b0a4d5485bde2c24d86b461
 -import type { MappingRow } from "./ModelMappingTable";
 +  MappingRow,
 +} from "../types";
-
+ 
  interface AgentListProps {
    targets: MitmTargetView[];

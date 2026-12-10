@@ -9,7 +9,7 @@ index 016f39a52a0eea69abbfb4ac816df37c9bac21ef..7f23928d33e76a27e4755c08b8a1023f
 -type Completion = { status: number; responseBody: { choices: Choice[] } };
 +type ClaudeSummary = { type: string; stop_reason: string; content: unknown[] };
 +type Completion<Body> = { status: number; responseBody: Body };
-
+ 
 -async function run(frames: string[], options: Record<string, unknown>) {
 -  let completion: Completion | null = null;
 +async function run<Body = { choices: Choice[] }>(frames: string[], options: Record<string, unknown>) {
@@ -31,11 +31,11 @@ index 016f39a52a0eea69abbfb4ac816df37c9bac21ef..7f23928d33e76a27e4755c08b8a1023f
 -  return { text, completion: completion as Completion };
 +  return { text, completion: completion as Completion<Body> };
  }
-
+ 
  const sse = (event: object, name?: string) =>
 @@ -155,7 +156,7 @@ const CLAUDE_FRAMES = [
  ];
-
+ 
  test("native Claude tool_use reaches the completion summary and the wire is unchanged", async () => {
 -  const { text, completion } = await run(CLAUDE_FRAMES, {
 +  const { text, completion } = await run<ClaudeSummary>(CLAUDE_FRAMES, {
@@ -59,7 +59,7 @@ index 016f39a52a0eea69abbfb4ac816df37c9bac21ef..7f23928d33e76a27e4755c08b8a1023f
 +    { type: "tool_use", id: "toolu_1", name: "get_weather", input: { city: "Paris" } },
 +  ]);
  });
-
+ 
  test("native Responses function_call reaches the completion summary and the wire is unchanged", async () => {
 @@ -244,15 +245,14 @@ test("a text-only native Claude turn stays a stop summary without tool calls", a
      ),

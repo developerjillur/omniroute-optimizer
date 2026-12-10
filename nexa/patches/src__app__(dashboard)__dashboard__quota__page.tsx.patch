@@ -1,9 +1,9 @@
 diff --git a/src/app/(dashboard)/dashboard/quota/page.tsx b/src/app/(dashboard)/dashboard/quota/page.tsx
-index 8b23569ebd944c157ca1b839204a2fb3d0e8249c..de9ef141d6f80f1c4ac61da433902a672f248a74 100644
+index 2865c26fcfe461440291b0cb238a4d1b98ea1053..71de41bd1f33d13fcf1f7f890af5721f089bab32 100644
 --- a/src/app/(dashboard)/dashboard/quota/page.tsx
 +++ b/src/app/(dashboard)/dashboard/quota/page.tsx
-@@ -14,12 +14,13 @@ export default function QuotaPage() {
-
+@@ -40,12 +40,13 @@ export default function QuotaPage() {
+ 
    useEffect(() => {
      fetch("/api/settings")
 -      .then((r) => (r.ok ? r.json() : {}))

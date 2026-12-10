@@ -1,19 +1,20 @@
 diff --git a/tests/unit/build/gate-process.test.ts b/tests/unit/build/gate-process.test.ts
-index ddd12392a7960dffb195a942de5e8473aba78b6d..76befbe366bd32a46e7aca52d133992cf2c7975e 100644
+index d1d3d04dbea6a4b293b57d013e7bc7cdf81194ce..fd3dab1380b490fe467e20682b388268c91053fe 100644
 --- a/tests/unit/build/gate-process.test.ts
 +++ b/tests/unit/build/gate-process.test.ts
-@@ -1,6 +1,6 @@
+@@ -1,7 +1,7 @@
  import test from "node:test";
+ import { spawnSync } from "node:child_process";
  import assert from "node:assert/strict";
 -import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 +import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
  import { tmpdir } from "node:os";
  import { join } from "node:path";
  import { runGateProcess } from "../../../scripts/quality/gate-process.mjs";
-@@ -94,6 +94,59 @@ test("heartbeat observes persisted progress and supports cancellation", async (t
+@@ -95,6 +95,59 @@ test("heartbeat observes persisted progress and supports cancellation", async (t
    assert.notEqual(result.code, 0);
  });
-
+ 
 +test(
 +  "Darwin cancellation requires the owned group to disappear after a permission error",
 +  { skip: process.platform !== "darwin" },

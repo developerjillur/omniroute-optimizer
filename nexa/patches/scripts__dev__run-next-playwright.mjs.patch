@@ -4,7 +4,7 @@ index 37a7055e8c1a53b8322a2b2e7cb514dcbb36ecaa..9266248a1a6cdba1c2f7f4ce1c751e58
 +++ b/scripts/dev/run-next-playwright.mjs
 @@ -242,6 +242,23 @@ export async function main() {
    await runBuildForStart();
-
+ 
    if (mode === "start") {
 +    // The Bridge and Inspector HTTP routes require locality from the real TCP peer.
 +    // The project's server records it before handing the request to Next.

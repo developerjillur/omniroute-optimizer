@@ -1,13 +1,17 @@
 diff --git a/open-sse/executors/antigravity/sseCollect.ts b/open-sse/executors/antigravity/sseCollect.ts
-index 7db4f000cf05170f4196553c807fffc7d1607d14..17a2c6d13c89d4869652cf5464fad50f950dcfd7 100644
+index 2e3efd27a35028d2c4370658691a530971f62a7c..a224736318b77e3135adcf65374e7365255c1ac4 100644
 --- a/open-sse/executors/antigravity/sseCollect.ts
 +++ b/open-sse/executors/antigravity/sseCollect.ts
-@@ -1,9 +1,12 @@
+@@ -1,6 +1,6 @@
  // Pure SSE-payload -> collected-stream parsing for the Antigravity executor.
  // Extracted verbatim from antigravity.ts (no host state, no fetch/auth).
+-import { randomUUID } from "node:crypto";
 +import { claimGeminiCallId, getGeminiEnvelopeError, hasGeminiPromptBlock } from "../../translator/helpers/geminiStreamParts.ts";
  import { normalizeOpenAICompatibleFinishReasonString } from "../../utils/finishReason.ts";
  import { stripObfuscationZeroWidth } from "../../utils/zeroWidth.ts";
+ import {
+@@ -9,6 +9,8 @@ import {
+ } from "../../services/geminiThoughtSignatureStore.ts";
  
  export type AntigravityCollectedStream = {
 +  seenProviderCallIds?: Set<string>;
@@ -15,7 +19,7 @@ index 7db4f000cf05170f4196553c807fffc7d1607d14..17a2c6d13c89d4869652cf5464fad50f
    textContent: string;
    finishReason: string;
    toolCalls: Array<{
-@@ -79,17 +82,31 @@ export function processAntigravitySSEPayload(
+@@ -86,17 +88,31 @@ export function processAntigravitySSEPayload(
    if (!payload || payload === "[DONE]") return;
    try {
      const parsed = JSON.parse(payload);
@@ -48,26 +52,27 @@ index 7db4f000cf05170f4196553c807fffc7d1607d14..17a2c6d13c89d4869652cf5464fad50f
 -    if (candidate?.content?.parts) {
 +    if (candidate?.content?.parts && !previouslyFiltered) {
        for (const part of candidate.content.parts) {
-         // Native function calls: Gemini 3.x responds to functionDeclarations with a
-         // native functionCall part (usually carrying a thoughtSignature), NOT the
-@@ -97,12 +114,12 @@ export function processAntigravitySSEPayload(
+         const partThoughtSig =
+           typeof part.thoughtSignature === "string" && part.thoughtSignature.length > 0
+@@ -114,9 +130,15 @@ export function processAntigravitySSEPayload(
          // stream empty on every tools request → synthetic 502 "Provider returned
          // empty content" (Chatwit Captain Copilot / reply suggestion outage).
          if (part.functionCall && typeof part.functionCall.name === "string") {
 +          if (filtered) continue;
            const fc = part.functionCall;
-+          const id = claimGeminiCallId(collected, fc.id, fc.name, collected.toolCalls.length);
-+          if (id === null) continue;
+-          const toolCallId =
+-            typeof fc.id === "string" && fc.id.length > 0 ? fc.id : `${fc.name}-${randomUUID()}`;
++          const toolCallId = claimGeminiCallId(
++            collected,
++            fc.id,
++            fc.name,
++            collected.toolCalls.length
++          );
++          if (toolCallId === null) continue;
            collected.toolCalls.push({
--            id:
--              typeof fc.id === "string" && fc.id.length > 0
--                ? fc.id
--                : `${fc.name}-${Date.now()}-${collected.toolCalls.length}`,
-+            id,
+             id: toolCallId,
              index: collected.toolCalls.length,
-             type: "function",
-             function: {
-@@ -116,31 +133,19 @@ export function processAntigravitySSEPayload(
+@@ -139,7 +161,7 @@ export function processAntigravitySSEPayload(
          if (typeof part.text === "string" && !part.thought) {
            const textualToolCall = parseAntigravityTextualToolCall(part.text);
            if (textualToolCall) {
@@ -76,20 +81,7 @@ index 7db4f000cf05170f4196553c807fffc7d1607d14..17a2c6d13c89d4869652cf5464fad50f
            } else {
              collected.textContent += part.text;
            }
-         }
--        // Native Gemini function calls. Non-streaming responses (and some
--        // streaming ones) carry the tool call as `part.functionCall` rather than
--        // the textual `[Tool call: ...]` markdown. Without this, a tool-only
--        // response produced empty content and a 502 Provider error (#7037).
--        if (part.functionCall && typeof part.functionCall.name === "string") {
--          addAntigravityTextualToolCall(collected, {
--            name: part.functionCall.name,
--            args: part.functionCall.args ?? {},
--          });
--        }
-       }
-     }
-     // Preserve a tool-call finish reason: once a native `part.functionCall`
+@@ -150,10 +172,8 @@ export function processAntigravitySSEPayload(
      // (or textual tool call) has populated `toolCalls`, the candidate's own
      // finish reason (often STOP) must not clobber it (#7037 — a tool-only
      // response would otherwise report STOP and lose its tool-call signal).

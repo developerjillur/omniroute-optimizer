@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
+import { CODEX_CHAT_DEFAULT_INSTRUCTIONS } from "../../open-sse/config/codexInstructions.ts";
 import { CodexExecutor } from "../../open-sse/executors/codex.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 import { claudeToOpenAIRequest } from "../../open-sse/translator/request/claude-to-openai.ts";
@@ -106,9 +107,17 @@ test("Claude to GPT preserves the complete system, transcript, tool schema and s
     providerSpecificData: {},
     requestEndpointPath: "/v1/responses",
   });
-  assert.equal(wire.instructions, system.map((block) => block.text).join("\n"));
+  // v3.8.55 (restoreHoistedInstructionsToInput) keeps the whole system text, now as the first
+  // developer item of `input` (GPT-6.2 does not cache `instructions`); `instructions` is neutral.
+  assert.equal(wire.instructions, CODEX_CHAT_DEFAULT_INSTRUCTIONS);
   assert.equal((wire.reasoning as RecordValue).effort, "xhigh");
-  const input = wire.input as RecordValue[];
+  const wireInput = wire.input as RecordValue[];
+  assert.equal(wireInput[0].role, "developer");
+  assert.equal(
+    ((wireInput[0].content as RecordValue[])[0] as RecordValue).text,
+    system.map((block) => block.text).join("\n")
+  );
+  const input = wireInput.slice(1);
   for (let i = 0; i < 80; i++) {
     const item = input[i];
     assert.equal(item.role, messages[i].role);

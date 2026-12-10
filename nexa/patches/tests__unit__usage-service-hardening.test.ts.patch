@@ -6,15 +6,15 @@ index 17d5d1fad49fc6b2c8923006cb50bec18d114c4e..82eff51c7f6fb9b065a6c7ef41cfe658
  import test from "node:test";
 +import { hideInstalledAntigravityApp } from "../helpers/antigravityAppFixture.ts";
  import assert from "node:assert/strict";
-
+ 
  const usageService = await import("../../open-sse/services/usage.ts");
 @@ -155,7 +156,8 @@ test("usage service covers GitHub paid snapshot edge cases, missing quota payloa
    );
  });
-
+ 
 -test("usage service covers Antigravity quota parsing, exclusions and forbidden access", async () => {
 +test("usage service covers Antigravity quota parsing, exclusions and forbidden access", async (t) => {
 +  t.after(hideInstalledAntigravityApp());
    const calls: any[] = [];
-
+ 
    globalThis.fetch = async (url, init = {}) => {

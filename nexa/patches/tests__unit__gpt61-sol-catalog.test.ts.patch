@@ -1,17 +1,17 @@
 diff --git a/tests/unit/gpt61-sol-catalog.test.ts b/tests/unit/gpt61-sol-catalog.test.ts
-index 3455f76eef9e98af1a045e31462420182aae290c..ee22209a85942fb555b3a76b20e51f5122b99b77 100644
+index a5ddee40bf698678601cca49c7cfb608cbd2093e..7fdcb6bde4d72c9327485e4ef835b2f86d410986 100644
 --- a/tests/unit/gpt61-sol-catalog.test.ts
 +++ b/tests/unit/gpt61-sol-catalog.test.ts
-@@ -108,7 +108,7 @@ test("GPT-6.1 Sol uses the catalog medium default without changing explicit effo
+@@ -113,7 +113,7 @@ test("GPT-6.1 Sol uses the catalog medium default without changing explicit effo
    );
  });
-
+ 
 -test("GPT-6.1 Sol USD pricing uses the current Standard rates and the GPT-6 Fast multiplier", () => {
 +test("GPT-6.1 Sol USD pricing separates Standard, Fast and Ultrafast tiers", () => {
    for (const [provider, ids] of [
      ["openai", [MODEL]],
      ["cx", IDS],
-@@ -123,15 +123,17 @@ test("GPT-6.1 Sol USD pricing uses the current Standard rates and the GPT-6 Fast
+@@ -128,15 +128,17 @@ test("GPT-6.1 Sol USD pricing uses the current Standard rates and the GPT-6 Fast
        if (provider === "openai") assert.equal(price.cache_creation, 2.5);
        assert.equal(
          getCodexFastCostMultiplier(provider, id, "priority"),
@@ -32,7 +32,7 @@ index 3455f76eef9e98af1a045e31462420182aae290c..ee22209a85942fb555b3a76b20e51f51
    const tokens = { prompt_tokens: 1000, cached_tokens: 500, completion_tokens: 100 };
    assert.ok(
      Math.abs(
-@@ -139,7 +141,7 @@ test("GPT-6.1 Sol USD pricing uses the current Standard rates and the GPT-6 Fast
+@@ -144,7 +146,7 @@ test("GPT-6.1 Sol USD pricing uses the current Standard rates and the GPT-6 Fast
          provider: "codex",
          model: MODEL,
          serviceTier: "priority",

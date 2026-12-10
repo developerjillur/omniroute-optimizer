@@ -1,8 +1,8 @@
 diff --git a/open-sse/utils/streamReadiness.ts b/open-sse/utils/streamReadiness.ts
-index 19855d94f57f9dc51a3f1ef3e5a050f29987d410..d48accc0f387bf9c63505d2003558a78129236ba 100644
+index 20f71b87af97f32f3065e761966bb291df772d62..5dcef688abdb8ce55a1ee3aa139318b8670ca1a0 100644
 --- a/open-sse/utils/streamReadiness.ts
 +++ b/open-sse/utils/streamReadiness.ts
-@@ -514,6 +514,10 @@ export type StreamContentWatcher = {
+@@ -519,6 +519,10 @@ export type StreamContentWatcher = {
     * so #8649 can stand down without treating errors as model output.
     */
    sawError: () => boolean;
@@ -13,7 +13,7 @@ index 19855d94f57f9dc51a3f1ef3e5a050f29987d410..d48accc0f387bf9c63505d2003558a78
  };
  
  /**
-@@ -546,9 +550,32 @@ export function createStreamContentWatcher(
+@@ -551,9 +555,32 @@ export function createStreamContentWatcher(
    let error = false;
    let progress = 0;
    let compaction = 0;
@@ -46,7 +46,7 @@ index 19855d94f57f9dc51a3f1ef3e5a050f29987d410..d48accc0f387bf9c63505d2003558a78
      if (!sse && SSE_FIELD_LINE.test(frame)) sse = true;
      if (!error && frameHasStructuredStreamError(frame)) error = true;
      if (!content && hasUsefulStreamContent(frame, { contentProbe })) content = true;
-@@ -598,6 +625,8 @@ export function createStreamContentWatcher(
+@@ -603,6 +630,8 @@ export function createStreamContentWatcher(
      sawNormalStopTerminal: () => normalStop,
      sawSseFrame: () => sse,
      sawError: () => error,

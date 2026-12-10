@@ -1,5 +1,5 @@
 diff --git a/tests/unit/translator-resp-claude-to-openai.test.ts b/tests/unit/translator-resp-claude-to-openai.test.ts
-index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb71d7d3c2d 100644
+index 33135aad8a9b48bf0bd9b4393f27c692039723ca..2d1c04ba02c3c0b552353ed34a4898bb0cb00ea9 100644
 --- a/tests/unit/translator-resp-claude-to-openai.test.ts
 +++ b/tests/unit/translator-resp-claude-to-openai.test.ts
 @@ -6,7 +6,8 @@ const { claudeToOpenAIResponse } =
@@ -171,7 +171,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
    const delta2 = claudeToOpenAIResponse(
      {
-@@ -277,20 +293,32 @@ test("Claude stream: tool_use start reverses prefixed tool names and streams arg
+@@ -277,7 +293,7 @@ test("Claude stream: tool_use start reverses prefixed tool names and streams arg
        index: 2,
        delta: { type: "input_json_delta", partial_json: '"/tmp/a"}' },
      },
@@ -180,23 +180,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
  
    assert.equal(started[0].choices[0].delta.tool_calls[0].id, "tool1");
--  assert.equal(started[0].choices[0].delta.tool_calls[0].function.name, "read_file");
--  assert.equal(delta1[0].choices[0].delta.tool_calls[0].function.arguments, '{"path":');
--  assert.equal(delta2[0].choices[0].delta.tool_calls[0].function.arguments, '"/tmp/a"}');
-+  assert.equal(
-+    started[0].choices[0].delta.tool_calls[0].function.name,
-+    "read_file",
-+  );
-+  assert.equal(
-+    delta1[0].choices[0].delta.tool_calls[0].function.arguments,
-+    '{"path":',
-+  );
-+  assert.equal(
-+    delta2[0].choices[0].delta.tool_calls[0].function.arguments,
-+    '"/tmp/a"}',
-+  );
- });
- 
+@@ -400,8 +416,11 @@ test("Claude stream: zero-parameter tool followed by a parameterized tool closes
  test("Claude stream: message_delta maps stop reason and usage including cache tokens (#1426, #2215)", () => {
    const state = createState();
    claudeToOpenAIResponse(
@@ -210,7 +194,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
  
    const result = claudeToOpenAIResponse(
-@@ -304,25 +332,28 @@ test("Claude stream: message_delta maps stop reason and usage including cache to
+@@ -415,25 +434,28 @@ test("Claude stream: message_delta maps stop reason and usage including cache to
          cache_creation_input_tokens: 1,
        },
      },
@@ -246,7 +230,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
  
    const result = claudeToOpenAIResponse(
-@@ -335,7 +366,7 @@ test("Claude stream: message_delta exposes thinking token details", () => {
+@@ -446,7 +468,7 @@ test("Claude stream: message_delta exposes thinking token details", () => {
          output_tokens_details: { thinking_tokens: 85 },
        },
      },
@@ -255,7 +239,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
  
    assert.equal(result[0].usage.completion_tokens, 267);
-@@ -343,11 +374,14 @@ test("Claude stream: message_delta exposes thinking token details", () => {
+@@ -454,11 +476,14 @@ test("Claude stream: message_delta exposes thinking token details", () => {
    assert.equal(result[0].usage.completion_tokens_details.reasoning_tokens, 85);
  });
  
@@ -273,7 +257,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
  
    // Reproduces the scenario in the bug report: user sends "hi" with a long
-@@ -355,7 +389,7 @@ test("Claude stream: #2215 — short prompt with large cache_creation does not i
+@@ -466,7 +491,7 @@ test("Claude stream: #2215 — short prompt with large cache_creation does not i
    //   input_tokens: 8 (just "hi")
    //   cache_creation_input_tokens: 2000 (system prompt being cached)
    //   cache_read_input_tokens: 0 (first turn, no cache hit yet)
@@ -282,7 +266,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    const result = claudeToOpenAIResponse(
      {
        type: "message_delta",
-@@ -367,14 +401,17 @@ test("Claude stream: #2215 — short prompt with large cache_creation does not i
+@@ -478,14 +503,17 @@ test("Claude stream: #2215 — short prompt with large cache_creation does not i
          cache_creation_input_tokens: 2000,
        },
      },
@@ -305,7 +289,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    // No cache_read so cached_tokens should not be set
    assert.equal(result[0].usage.prompt_tokens_details.cached_tokens, undefined);
  });
-@@ -382,8 +419,11 @@ test("Claude stream: #2215 — short prompt with large cache_creation does not i
+@@ -493,8 +521,11 @@ test("Claude stream: #2215 — short prompt with large cache_creation does not i
  test("Claude stream: #2215 — cache_read alone is billable input (cache hit path)", () => {
    const state = createState();
    claudeToOpenAIResponse(
@@ -319,7 +303,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
  
    // Second turn: user sends another "hi". This time the system prompt is in
-@@ -401,19 +441,25 @@ test("Claude stream: #2215 — cache_read alone is billable input (cache hit pat
+@@ -512,19 +543,25 @@ test("Claude stream: #2215 — cache_read alone is billable input (cache hit pat
          cache_creation_input_tokens: 0,
        },
      },
@@ -349,7 +333,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
  
    const result = claudeToOpenAIResponse(
-@@ -425,7 +471,7 @@ test("Claude stream: #2215 — no cache fields means no prompt_tokens_details",
+@@ -536,7 +573,7 @@ test("Claude stream: #2215 — no cache fields means no prompt_tokens_details",
          output_tokens: 20,
        },
      },
@@ -358,7 +342,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
  
    assert.equal(result[0].usage.prompt_tokens, 50);
-@@ -437,8 +483,11 @@ test("Claude stream: #2215 — no cache fields means no prompt_tokens_details",
+@@ -548,8 +585,11 @@ test("Claude stream: #2215 — no cache fields means no prompt_tokens_details",
  test("Claude stream: message_stop falls back to tool_calls when tool use already happened", () => {
    const state = createState();
    claudeToOpenAIResponse(
@@ -372,7 +356,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
    claudeToOpenAIResponse(
      {
-@@ -446,7 +495,7 @@ test("Claude stream: message_stop falls back to tool_calls when tool use already
+@@ -557,7 +597,7 @@ test("Claude stream: message_stop falls back to tool_calls when tool use already
        index: 2,
        content_block: { type: "tool_use", id: "tool1", name: "proxy_read_file" },
      },
@@ -381,7 +365,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
  
    const result = claudeToOpenAIResponse({ type: "message_stop" }, state);
-@@ -457,8 +506,11 @@ test("Claude stream: message_stop falls back to tool_calls when tool use already
+@@ -568,8 +608,11 @@ test("Claude stream: message_stop falls back to tool_calls when tool use already
  test("Claude stream: message_stop includes prompt_tokens_details when usage arrived on an earlier message_delta without stop_reason (#10535)", () => {
    const state = createState();
    claudeToOpenAIResponse(
@@ -395,7 +379,7 @@ index 070d15b6b6c4022ca844da397f1adaff809dccb1..7ff1c95bc762c5639f32e83161a33fb7
    );
  
    // Usage lands on a message_delta that carries no stop_reason (e.g. an
-@@ -476,7 +528,7 @@ test("Claude stream: message_stop includes prompt_tokens_details when usage arri
+@@ -587,7 +630,7 @@ test("Claude stream: message_stop includes prompt_tokens_details when usage arri
          cache_creation_input_tokens: 0,
        },
      },

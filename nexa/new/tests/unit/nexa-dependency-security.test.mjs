@@ -23,7 +23,7 @@ function fixture() {
   );
   fs.writeFileSync(
     path.join(root, "package.json"),
-    JSON.stringify({ name: "omniroute", version: "3.8.54" })
+    JSON.stringify({ name: "omniroute", version: "3.8.55" })
   );
   for (const relative of [
     "node_modules/picomatch",

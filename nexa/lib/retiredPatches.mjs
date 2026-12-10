@@ -11,7 +11,8 @@ export function verifyRetiredPatches(registry, baseSha, patchNames, readPatch, r
     if (
       !item ||
       typeof item.patch !== "string" ||
-      !/^[a-zA-Z0-9_.-]+\.patch$/.test(item.patch) ||
+      // One path component: letters, digits and the characters real target paths use (@scope, (group), [param]).
+      !/^[a-zA-Z0-9_.@()[\]-]+\.patch$/.test(item.patch) ||
       !patchNames.includes(item.patch) ||
       retired.has(item.patch)
     ) {

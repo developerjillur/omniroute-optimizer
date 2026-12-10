@@ -5,7 +5,7 @@ index d85aaac75b048a062fb51f952a1927944a263753..424cfd37bc41b1fb2a633b32914855f3
 @@ -27,7 +27,24 @@ export function systrayModuleSpecifier(runtimeDir: string): string {
    return pathToFileURL(runtimeRequire.resolve(SYSTRAY_PACKAGE)).href;
  }
-
+ 
 -type SystrayConstructor = new (...args: unknown[]) => unknown;
 +interface SystrayItem {
 +  title: string;
@@ -25,6 +25,6 @@ index d85aaac75b048a062fb51f952a1927944a263753..424cfd37bc41b1fb2a633b32914855f3
 +  debug: boolean;
 +  copyDir: boolean;
 +}) => SystrayHandle;
-
+ 
  function resolveSystrayConstructor(mod: {
    default?: unknown;

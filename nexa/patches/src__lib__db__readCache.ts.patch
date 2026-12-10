@@ -1,17 +1,17 @@
 diff --git a/src/lib/db/readCache.ts b/src/lib/db/readCache.ts
-index 758ec8be2a98a4919696fd4556f60c23cced2575..e1b44477b0af67eb1ba404a7884c576ed7ced6a7 100644
+index 55f575bb37a22cac3af51f9e082841a129855ef5..6e1384a6f14dd975fa874cf40bdb627e9b5c5d0d 100644
 --- a/src/lib/db/readCache.ts
 +++ b/src/lib/db/readCache.ts
-@@ -141,7 +141,7 @@ export async function getCachedProviderConnections(
+@@ -142,7 +142,7 @@ export async function getCachedProviderConnections(
    });
  }
-
+ 
 -const rawConnectionsCache = new TTLCache<unknown[]>(CONNECTIONS_TTL_MS, 500);
 +const rawConnectionsCache = new TTLCache<Record<string, unknown>[]>(CONNECTIONS_TTL_MS, 500);
-
+ 
  /**
   * Cached wrapper for getRawProviderConnections.
-@@ -152,7 +152,7 @@ const rawConnectionsCache = new TTLCache<unknown[]>(CONNECTIONS_TTL_MS, 500);
+@@ -153,7 +153,7 @@ const rawConnectionsCache = new TTLCache<unknown[]>(CONNECTIONS_TTL_MS, 500);
   */
  export async function getCachedRawProviderConnections(
    filter?: Record<string, unknown>
@@ -20,16 +20,16 @@ index 758ec8be2a98a4919696fd4556f60c23cced2575..e1b44477b0af67eb1ba404a7884c576e
    const key = JSON.stringify(filter ?? {});
    return rawConnectionsCache.load(key, async () => {
      const { getRawProviderConnections } = await import("./providers");
-@@ -164,7 +164,7 @@ const connectionByIdCache = new TTLCache<Record<string, unknown> | null>(
+@@ -165,7 +165,7 @@ const connectionByIdCache = new TTLCache<Record<string, unknown> | null>(
    CONNECTIONS_TTL_MS,
    10_000
  );
 -const nodesCache = new TTLCache<(Record<string, unknown> | null)[]>(CONNECTIONS_TTL_MS);
 +const nodesCache = new TTLCache<Record<string, unknown>[]>(CONNECTIONS_TTL_MS);
-
+ 
  /**
   * Cached wrapper for getProviderConnectionById.
-@@ -188,7 +188,7 @@ export async function getCachedProviderConnectionById(
+@@ -189,7 +189,7 @@ export async function getCachedProviderConnectionById(
   */
  export async function getCachedProviderNodes(
    filter?: Record<string, unknown>

@@ -1,5 +1,5 @@
 diff --git a/src/app/(dashboard)/dashboard/costs/quota-share/components/UsageLogCard.tsx b/src/app/(dashboard)/dashboard/costs/quota-share/components/UsageLogCard.tsx
-index c466b914846f93084a5d1efec3e025b488e893aa..5f195c79f91dee7fd18c583addc90ba69f9ad3f2 100644
+index fa9a0be61eacb7dd0f5f4aace0a4f39efcac245c..484c931a1653c84f526ac5a93302ba6c1a3f0021 100644
 --- a/src/app/(dashboard)/dashboard/costs/quota-share/components/UsageLogCard.tsx
 +++ b/src/app/(dashboard)/dashboard/costs/quota-share/components/UsageLogCard.tsx
 @@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
@@ -8,7 +8,7 @@ index c466b914846f93084a5d1efec3e025b488e893aa..5f195c79f91dee7fd18c583addc90ba6
  import Icon from "@/shared/components/Icon";
 +import { readUsageLogEvents } from "./readUsageLogEvents";
  import type { ConsumptionEvent } from "@/lib/db/quotaConsumption";
-
+ 
  export interface UsageLogCardProps {
 @@ -47,13 +48,12 @@ export default function UsageLogCard({ poolId, keyLabels }: UsageLogCardProps) {
        .then((r) => (r.ok ? r.json() : null))

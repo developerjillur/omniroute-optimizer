@@ -7,7 +7,7 @@ index 9e61c29eabb9c63ba3d741ebc89274835ac60a03..2e803c1c138cb4671f9e05c7363789a8
  import { isFreeModel } from "@/shared/utils/freeModels";
  import { getRawProviderConnections } from "../providers";
  import type { SyncedAvailableModel } from "./synced";
-@@ -26,6 +27,7 @@
+@@ -26,6 +27,7 @@ type JsonRecord = Record<string, unknown>;
  export interface ConnectionAdmissionRef {
    id: string;
    freeOnly: boolean;
@@ -15,7 +15,7 @@ index 9e61c29eabb9c63ba3d741ebc89274835ac60a03..2e803c1c138cb4671f9e05c7363789a8
    syncedModelsAt: string | null;
  }
  
-@@ -50,6 +52,7 @@
+@@ -50,6 +52,7 @@ export function readConnectionAdmissionRef(connection: unknown): ConnectionAdmis
    return {
      id: connection.id,
      freeOnly: settings.importFreeModelsOnly === true,
@@ -23,7 +23,7 @@ index 9e61c29eabb9c63ba3d741ebc89274835ac60a03..2e803c1c138cb4671f9e05c7363789a8
      syncedModelsAt:
        typeof connection.syncedModelsAt === "string" ? connection.syncedModelsAt : null,
    };
-@@ -85,11 +88,12 @@
+@@ -85,11 +88,12 @@ export function admitSyncedModelsByConnection(
    }
    for (const [connectionId, stored] of Object.entries(storedByConnection)) {
      if (!Array.isArray(stored)) continue;

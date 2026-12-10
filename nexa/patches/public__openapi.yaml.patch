@@ -1,5 +1,5 @@
 diff --git a/public/openapi.yaml b/public/openapi.yaml
-index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef7e9e3fbe 100644
+index 3b239f936d2debe3b5e317fedf980f72a60e5807..ca0ed4e03523594f813e1818b125bd85907354f1 100644
 --- a/public/openapi.yaml
 +++ b/public/openapi.yaml
 @@ -1,7 +1,7 @@
@@ -57,7 +57,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
          "401":
 -          $ref: "#/components/responses/Unauthorized"
 +          $ref: "#/components/responses/AnthropicUnauthorized"
-
+ 
    /api/v1/messages/count_tokens:
      post:
 @@ -1750,6 +1769,8 @@ paths:
@@ -66,7 +66,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
            description: Token count
 +        "401":
 +          $ref: "#/components/responses/AnthropicUnauthorized"
-
+ 
    /api/v1/responses:
      post:
 @@ -2624,6 +2645,7 @@ paths:
@@ -146,7 +146,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
            description: Created API key (includes full key value)
          "401":
            description: Authentication required
-
+ 
 +  /api/key-templates:
 +    get:
 +      tags: [API Keys]
@@ -450,9 +450,9 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
 +            missing or wrong (body carries `mfaRequired: true`)
          "429":
            description: Too many failed attempts
-
+ 
 @@ -4942,6 +5277,7 @@ paths:
-
+ 
    /api/cli-tools/runtime/{toolId}:
      get:
 +      x-loopback-only: true
@@ -460,7 +460,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Get runtime status for a CLI tool
        parameters:
 @@ -5236,6 +5572,7 @@ paths:
-
+ 
    /api/services/9router/install:
      post:
 +      x-loopback-only: true
@@ -468,7 +468,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Install 9Router from npm
        description: >-
 @@ -5274,6 +5611,7 @@ paths:
-
+ 
    /api/services/9router/start:
      post:
 +      x-loopback-only: true
@@ -476,7 +476,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Start 9Router
        description: >-
 @@ -5293,6 +5631,7 @@ paths:
-
+ 
    /api/services/9router/stop:
      post:
 +      x-loopback-only: true
@@ -484,7 +484,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Stop 9Router
        description: >-
 @@ -5310,6 +5649,7 @@ paths:
-
+ 
    /api/services/9router/restart:
      post:
 +      x-loopback-only: true
@@ -492,7 +492,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Restart 9Router
        description: >-
 @@ -5325,6 +5665,7 @@ paths:
-
+ 
    /api/services/9router/update:
      post:
 +      x-loopback-only: true
@@ -500,7 +500,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Update 9Router to a newer npm version
        description: >-
 @@ -5361,6 +5702,7 @@ paths:
-
+ 
    /api/services/9router/rotate-key:
      post:
 +      x-loopback-only: true
@@ -508,7 +508,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Rotate the 9Router API key
        description: >-
 @@ -5384,6 +5726,7 @@ paths:
-
+ 
    /api/services/9router/status:
      get:
 +      x-loopback-only: true
@@ -516,7 +516,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Get 9Router status
        description: >-
 @@ -5401,6 +5744,7 @@ paths:
-
+ 
    /api/services/9router/auto-start:
      post:
 +      x-loopback-only: true
@@ -524,7 +524,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Toggle 9Router auto-start
        description: >-
 @@ -5458,6 +5802,7 @@ paths:
-
+ 
    /api/services/cliproxy/install:
      post:
 +      x-loopback-only: true
@@ -532,7 +532,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Install CLIProxyAPI from npm
        description: >-
 @@ -5492,6 +5837,7 @@ paths:
-
+ 
    /api/services/cliproxy/start:
      post:
 +      x-loopback-only: true
@@ -540,7 +540,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Start CLIProxyAPI
        description: >-
 @@ -5511,6 +5857,7 @@ paths:
-
+ 
    /api/services/cliproxy/stop:
      post:
 +      x-loopback-only: true
@@ -548,7 +548,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Stop CLIProxyAPI
        description: >-
 @@ -5526,6 +5873,7 @@ paths:
-
+ 
    /api/services/cliproxy/restart:
      post:
 +      x-loopback-only: true
@@ -556,7 +556,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Restart CLIProxyAPI
        description: >-
 @@ -5541,6 +5889,7 @@ paths:
-
+ 
    /api/services/cliproxy/update:
      post:
 +      x-loopback-only: true
@@ -564,7 +564,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Update CLIProxyAPI to a newer npm version
        description: >-
 @@ -5573,6 +5922,7 @@ paths:
-
+ 
    /api/services/cliproxy/status:
      get:
 +      x-loopback-only: true
@@ -572,7 +572,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Get CLIProxyAPI status
        description: >-
 @@ -5589,6 +5939,7 @@ paths:
-
+ 
    /api/services/cliproxy/auto-start:
      post:
 +      x-loopback-only: true
@@ -580,7 +580,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Toggle CLIProxyAPI auto-start
        description: >-
 @@ -5646,6 +5997,7 @@ paths:
-
+ 
    /api/services/mux/install:
      post:
 +      x-loopback-only: true
@@ -588,7 +588,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Install Mux from npm
        description: >-
 @@ -5680,6 +6032,7 @@ paths:
-
+ 
    /api/services/mux/start:
      post:
 +      x-loopback-only: true
@@ -596,7 +596,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Start Mux
        description: >-
 @@ -5699,6 +6052,7 @@ paths:
-
+ 
    /api/services/mux/stop:
      post:
 +      x-loopback-only: true
@@ -604,7 +604,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Stop Mux
        description: >-
 @@ -5714,6 +6068,7 @@ paths:
-
+ 
    /api/services/mux/restart:
      post:
 +      x-loopback-only: true
@@ -612,7 +612,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Restart Mux
        description: >-
 @@ -5729,6 +6084,7 @@ paths:
-
+ 
    /api/services/mux/update:
      post:
 +      x-loopback-only: true
@@ -620,7 +620,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Update Mux to a newer npm version
        description: >-
 @@ -5761,6 +6117,7 @@ paths:
-
+ 
    /api/services/mux/status:
      get:
 +      x-loopback-only: true
@@ -628,7 +628,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Get Mux status
        description: >-
 @@ -5776,6 +6133,7 @@ paths:
-
+ 
    /api/services/mux/auto-start:
      post:
 +      x-loopback-only: true
@@ -636,7 +636,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Toggle Mux auto-start
        description: >-
 @@ -6030,6 +6388,7 @@ paths:
-
+ 
    /api/services/bifrost/install:
      post:
 +      x-loopback-only: true
@@ -644,7 +644,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Install Bifrost
        description: >-
 @@ -6065,6 +6424,7 @@ paths:
-
+ 
    /api/services/bifrost/start:
      post:
 +      x-loopback-only: true
@@ -652,7 +652,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Start Bifrost
        description: Starts the supervised Bifrost process. **LOCAL_ONLY** — loopback only.
 @@ -6076,6 +6436,7 @@ paths:
-
+ 
    /api/services/bifrost/stop:
      post:
 +      x-loopback-only: true
@@ -660,7 +660,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Stop Bifrost
        description: Stops the supervised Bifrost process. **LOCAL_ONLY** — loopback only.
 @@ -6085,6 +6446,7 @@ paths:
-
+ 
    /api/services/bifrost/restart:
      post:
 +      x-loopback-only: true
@@ -668,7 +668,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Restart Bifrost
        description: Restarts the supervised Bifrost process. **LOCAL_ONLY** — loopback only.
 @@ -6096,6 +6458,7 @@ paths:
-
+ 
    /api/services/bifrost/update:
      post:
 +      x-loopback-only: true
@@ -676,7 +676,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Update Bifrost
        description: >-
 @@ -6108,6 +6471,7 @@ paths:
-
+ 
    /api/services/bifrost/status:
      get:
 +      x-loopback-only: true
@@ -684,7 +684,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Get Bifrost status
        description: Returns live and DB status for the supervised Bifrost service. **LOCAL_ONLY** — loopback only.
 @@ -6117,6 +6481,7 @@ paths:
-
+ 
    /api/services/bifrost/auto-start:
      post:
 +      x-loopback-only: true
@@ -692,7 +692,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Toggle Bifrost auto-start
        description: >-
 @@ -6912,6 +7277,7 @@ paths:
-
+ 
    /api/services/{name}/logs:
      get:
 +      x-loopback-only: true
@@ -700,7 +700,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Stream service logs via SSE
        description: >-
 @@ -6982,6 +7348,7 @@ paths:
-
+ 
    /api/oauth/cursor/auto-import:
      get:
 +      x-loopback-only: true
@@ -722,7 +722,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
 @@ -7212,56 +7582,180 @@ paths:
          "429":
            description: Too many failed attempts
-
+ 
 -  /api/auth/logout:
 +  /api/auth/mfa/verify:
      post:
@@ -752,7 +752,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
 +          description: Invalid code, or the pending sign-in expired (`mfaExpired`)
 +        "429":
 +          description: Too many failed attempts
-
+ 
 -  /api/auth/oidc/login:
 +  /api/auth/mfa/status:
      get:
@@ -773,7 +773,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
 +          description: "`enabled`, `backupCodesRemaining`, `enabledAt`, `recoverySwitchSet`"
 +        "401":
 +          description: Authentication required
-
+ 
 -  /api/auth/oidc/callback:
 -    get:
 +  /api/auth/mfa/setup:
@@ -979,7 +979,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
 +                            description: False until runtime model revision and candidate SHA can be verified; a settings alias alone is insufficient.
          "401":
            description: Unauthorized
-
+ 
 @@ -8013,7 +8533,7 @@ paths:
        x-loopback-only: true
        tags: [System]
@@ -990,7 +990,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        parameters:
          - in: header
 @@ -8631,6 +9151,7 @@ paths:
-
+ 
    /api/tools/agent-bridge/agents:
      get:
 +      x-loopback-only: true
@@ -998,7 +998,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: List all 9 IDE agents with current state
        description: >-
 @@ -8650,6 +9171,7 @@ paths:
-
+ 
    /api/tools/agent-bridge/state:
      get:
 +      x-loopback-only: true
@@ -1006,7 +1006,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Get global AgentBridge server state
        description: Returns running status, port, cert info, and intercepted request count.
 @@ -8663,6 +9185,7 @@ paths:
-
+ 
    /api/tools/agent-bridge/server:
      post:
 +      x-loopback-only: true
@@ -1014,7 +1014,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Control AgentBridge MITM server
        description: Start, stop, restart, trust-cert, or regenerate-cert. SPAWN_CAPABLE.
 @@ -8682,6 +9205,7 @@ paths:
-
+ 
    /api/tools/agent-bridge/agents/{agentId}/dns:
      post:
 +      x-loopback-only: true
@@ -1022,7 +1022,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Enable or disable DNS for one agent
        description: Adds or removes /etc/hosts entries for the agent's host list. SPAWN_CAPABLE.
 @@ -8705,6 +9229,7 @@ paths:
-
+ 
    /api/tools/agent-bridge/agents/{agentId}/mappings:
      get:
 +      x-loopback-only: true
@@ -1038,7 +1038,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Update model mappings for one agent
        parameters:
 @@ -8743,6 +9269,7 @@ paths:
-
+ 
    /api/tools/agent-bridge/bypass:
      get:
 +      x-loopback-only: true
@@ -1054,7 +1054,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Update user bypass patterns
        requestBody:
 @@ -8769,6 +9297,7 @@ paths:
-
+ 
    /api/tools/agent-bridge/cert:
      post:
 +      x-loopback-only: true
@@ -1062,7 +1062,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Download or regenerate the AgentBridge CA certificate
        requestBody:
 @@ -8788,6 +9317,7 @@ paths:
-
+ 
    /api/tools/agent-bridge/upstream-ca:
      get:
 +      x-loopback-only: true
@@ -1078,7 +1078,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Set upstream CA cert path for corporate TLS environments
        requestBody:
 @@ -8820,6 +9351,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/requests:
      get:
 +      x-loopback-only: true
@@ -1094,7 +1094,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Clear the in-memory traffic buffer
        responses:
 @@ -8868,6 +9401,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/requests/{id}:
      get:
 +      x-loopback-only: true
@@ -1102,7 +1102,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Get a single intercepted request by ID
        parameters:
 @@ -8889,6 +9423,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/requests/{id}/replay:
      post:
 +      x-loopback-only: true
@@ -1110,7 +1110,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Replay a captured request through OmniRoute router
        description: Re-executes the original request body against /v1/chat/completions. Consumes quota.
 @@ -8907,6 +9442,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/requests/{id}/annotation:
      put:
 +      x-loopback-only: true
@@ -1118,7 +1118,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Save or update annotation on a request
        parameters:
 @@ -8928,6 +9464,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/ws:
      get:
 +      x-loopback-only: true
@@ -1126,7 +1126,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Live WebSocket stream of intercepted requests
        description: >-
 @@ -8942,6 +9479,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/export.har:
      get:
 +      x-loopback-only: true
@@ -1134,7 +1134,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Export current filtered request list as HAR 1.2
        parameters:
 @@ -8966,6 +9504,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/hosts:
      get:
 +      x-loopback-only: true
@@ -1150,7 +1150,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Add a custom capture host (edits /etc/hosts)
        requestBody:
 @@ -8994,6 +9534,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/hosts/{host}:
      delete:
 +      x-loopback-only: true
@@ -1166,7 +1166,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Toggle enabled state of a custom host
        parameters:
 @@ -9030,6 +9572,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/capture-modes:
      get:
 +      x-loopback-only: true
@@ -1174,7 +1174,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Get state of all 4 capture modes
        responses:
 @@ -9042,6 +9585,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/capture-modes/http-proxy:
      post:
 +      x-loopback-only: true
@@ -1182,7 +1182,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Start or stop the HTTP_PROXY listener (port 8080)
        description: SPAWN_CAPABLE — spawns a net.Server listener.
 @@ -9059,6 +9603,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/capture-modes/system-proxy:
      post:
 +      x-loopback-only: true
@@ -1190,7 +1190,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Apply or revert system-wide proxy settings
        description: SPAWN_CAPABLE — executes networksetup/gsettings/netsh. Requires admin.
 @@ -9076,6 +9621,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/sessions:
      get:
 +      x-loopback-only: true
@@ -1206,7 +1206,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Start a new recording session
        requestBody:
 @@ -9106,6 +9653,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/sessions/{id}:
      get:
 +      x-loopback-only: true
@@ -1230,7 +1230,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Delete a recording session
        parameters:
 @@ -9155,6 +9705,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/sessions/{id}/export.har:
      get:
 +      x-loopback-only: true
@@ -1238,7 +1238,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        summary: Export a recorded session as HAR 1.2
        parameters:
 @@ -9177,6 +9728,7 @@ paths:
-
+ 
    /api/tools/traffic-inspector/internal/ingest:
      post:
 +      x-loopback-only: true
@@ -2027,7 +2027,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
 @@ -16016,6 +17176,169 @@ paths:
          "401": { description: Unauthorized }
          "404": { description: Team not found }
-
+ 
 +  /api/v1/fal/models:
 +    get:
 +      x-agent-skill-excluded: true
@@ -2243,7 +2243,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
        content:
 @@ -16116,6 +17472,93 @@ components:
              requestId: 0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
-
+ 
    schemas:
 +    AgentSessionTokens:
 +      type: object
@@ -2335,10 +2335,10 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
      CliVersionStatus:
        type: object
        description: >-
-@@ -17835,6 +19278,233 @@ components:
+@@ -17864,6 +19307,233 @@ components:
            nullable: true
            minimum: 0
-
+ 
 +    ApiKeySelfServiceSettings:
 +      type: object
 +      properties:
@@ -2569,7 +2569,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
      ApiKey:
        type: object
        properties:
-@@ -17881,6 +19551,7 @@ components:
+@@ -17910,6 +19580,7 @@ components:
              - cost-optimized
              - reset-aware
              - reset-window
@@ -2577,7 +2577,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
              - headroom
              - strict-random
              - auto
-@@ -17888,6 +19559,27 @@ components:
+@@ -17917,6 +19588,27 @@ components:
              - context-optimized
              - fusion
            default: priority
@@ -2605,7 +2605,7 @@ index 1d47b6a1772050050b417dcf946c00d0d9db35ec..4433201937c503372a041a0a19c06bef
          universal_handoff:
            type: object
            nullable: true
-@@ -17905,3 +19597,26 @@ components:
+@@ -17934,3 +19626,26 @@ components:
              ttlMinutes: { type: integer, minimum: 1, maximum: 10080 }
              preserveSystemPrompt: { type: boolean }
              relayMode: { type: string, enum: [schema-locked, standard] }

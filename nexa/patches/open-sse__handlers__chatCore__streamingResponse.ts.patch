@@ -1,5 +1,5 @@
 diff --git a/open-sse/handlers/chatCore/streamingResponse.ts b/open-sse/handlers/chatCore/streamingResponse.ts
-index c5b71e36492c5e37b423b24631d8a9a42d6c0644..b0c99d296a1fb9863bf3764c6cf987854e60b4c6 100644
+index 66809602577f3135343534f95e132002de8e7933..58545f86e6fc0854e757f0166323853920e6bc62 100644
 --- a/open-sse/handlers/chatCore/streamingResponse.ts
 +++ b/open-sse/handlers/chatCore/streamingResponse.ts
 @@ -2,6 +2,12 @@ import type {
@@ -15,7 +15,7 @@ index c5b71e36492c5e37b423b24631d8a9a42d6c0644..b0c99d296a1fb9863bf3764c6cf98785
  import { projectFailureUsageErrorCode } from "./failureUsage.ts";
  import { isHedgeCancelledReasonError } from "../../services/combo/comboAbortReasons.ts";
  import { isPassiveCodex, recordRejectedToken } from "../../services/tokenRefresh/passiveCodex.ts";
-@@ -517,6 +523,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
+@@ -560,6 +566,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
      // distinguishable from ordinary provider 5xx responses.
      const isProxyUnreachableFailure =
        !isRequestAborted && errorMetadata.errorCode === "proxy_unreachable";
@@ -23,7 +23,7 @@ index c5b71e36492c5e37b423b24631d8a9a42d6c0644..b0c99d296a1fb9863bf3764c6cf98785
      const errorCode = errorMetadata.code;
      const localRateLimitFailure = localLimiterErrors.getClientSafeLocalRateLimitError(error);
      const failureStatus = isRequestAborted
-@@ -530,7 +537,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
+@@ -573,7 +580,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
              : errorMetadata.status
                ? errorMetadata.status
                : HTTP_STATUS.BAD_GATEWAY;
@@ -34,7 +34,7 @@ index c5b71e36492c5e37b423b24631d8a9a42d6c0644..b0c99d296a1fb9863bf3764c6cf98785
        ? "Request aborted"
        : (() => {
            try {
-@@ -546,8 +555,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
+@@ -589,8 +598,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
            }
          })();
      const safeFailureMessage = sanitizeErrorMessage(failureMessage) || "Upstream provider error";
@@ -46,7 +46,7 @@ index c5b71e36492c5e37b423b24631d8a9a42d6c0644..b0c99d296a1fb9863bf3764c6cf98785
      // Tag our own deadline timeouts (fetch-start TimeoutError / body BodyTimeoutError,
      // both surfaced as a 504) as "upstream_timeout" so the cooldown layer can tell a
      // slow-but-not-failed request apart from a real provider 5xx. (Antigravity already
-@@ -614,13 +624,14 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
+@@ -657,13 +667,14 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
      });
      persistFailureUsage(failureStatus, persistentErrorCode);
      console.log(`${COLORS.red}[ERROR] ${safeFailureMessage}${COLORS.reset}`);
@@ -62,7 +62,7 @@ index c5b71e36492c5e37b423b24631d8a9a42d6c0644..b0c99d296a1fb9863bf3764c6cf98785
        localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
        return {
          response: {
-@@ -648,6 +659,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
+@@ -691,6 +702,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
        upstreamErrorCode,
        upstreamErrorType
      );

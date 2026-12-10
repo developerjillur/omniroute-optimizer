@@ -2,10 +2,12 @@ diff --git a/src/app/api/providers/volcengine-plan/connect/[sessionId]/cancel/ro
 index ddf1a8b1b189c6d642c0939a1b75f799e73dae58..c904018cecb0e8f5efe6baacac12aa5b5d5ba0c1 100644
 --- a/src/app/api/providers/volcengine-plan/connect/[sessionId]/cancel/route.ts
 +++ b/src/app/api/providers/volcengine-plan/connect/[sessionId]/cancel/route.ts
-@@ -9,5 +9,5 @@ export async function POST(
+@@ -8,7 +8,7 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+ export async function POST(
    request: Request,
    { params }: { params: Promise<{ sessionId: string }> }
 -): Promise<NextResponse> {
 +): Promise<Response> {
    const auth = await requireManagementAuth(request);
    if (auth) return auth;
+ 

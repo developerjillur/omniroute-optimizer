@@ -23,7 +23,7 @@ index a55f01acbb391925934eca76ec69722c4f6d6e4a..0fa6fb6bd4e65d056d5c0915bbccf83f
      migrationFiles.length,
      "every migration prefix is either three digits (legacy) or fourteen (timestamp)"
    );
-
+ 
    const runnerOrder = runner.getMigrationFiles().map((file) => path.basename(file.path));
    assert.deepEqual(
 -    runnerOrder.filter((file) => /^\d{3}_/.test(file)),

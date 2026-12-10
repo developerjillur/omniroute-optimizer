@@ -1,19 +1,19 @@
 diff --git a/src/app/api/settings/obsidian/webdav/route.ts b/src/app/api/settings/obsidian/webdav/route.ts
-index 4b098cfdb008967929a3f7f10d9bcc061a5bb551..c60deee0884de67c1f3c34f7a81057073981f4fc 100644
+index 8b18d1a715bde497a6b0282bc9112b14badb95e2..954ae70c7ad4828e33cd3290c0dfae198d1810f0 100644
 --- a/src/app/api/settings/obsidian/webdav/route.ts
 +++ b/src/app/api/settings/obsidian/webdav/route.ts
-@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
+@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
    }
-
+ 
    const result = await enableObsidianVaultSync(parsed.data.vaultPath);
 -  if (!result.success) {
 +  if (result.success === false) {
      return NextResponse.json(buildErrorBody(400, result.error), { status: 400 });
    }
-
-@@ -81,7 +81,7 @@ export async function DELETE(request: NextRequest) {
+ 
+@@ -89,7 +89,7 @@ export async function DELETE(request: NextRequest) {
    }
-
+ 
    const result = await disableObsidianVaultSync();
 -  if (!result.success) {
 +  if (result.success === false) {

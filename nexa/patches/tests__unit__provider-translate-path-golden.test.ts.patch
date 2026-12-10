@@ -2,7 +2,7 @@ diff --git a/tests/unit/provider-translate-path-golden.test.ts b/tests/unit/prov
 index 4b9ace2934344dc15da4a697ac5c6f74d227255b..274646140d94795d550d2a90022cd14aec7d49f2 100644
 --- a/tests/unit/provider-translate-path-golden.test.ts
 +++ b/tests/unit/provider-translate-path-golden.test.ts
-@@ -4,14 +4,24 @@
+@@ -4,14 +4,24 @@ import fs from "node:fs";
  import os from "node:os";
  import path from "node:path";
  
@@ -34,7 +34,7 @@ index 4b9ace2934344dc15da4a697ac5c6f74d227255b..274646140d94795d550d2a90022cd14a
  
  // A1 GOLDEN LOCK: freeze the OUTPUT of services/provider.ts on the translate route
  // path — buildProviderUrl / buildProviderHeaders / getTargetFormat — across every
-@@ -80,6 +90,7 @@
+@@ -80,6 +90,7 @@ function sanitize(headers: Record<string, unknown>): Record<string, unknown> {
          "<PLATFORM>"
        )
        .replace(/(antigravity\/ide\/\d+\.\d+\.\d+) [^/\s]+\/[^\s)]+/g, "$1 <OS>/<ARCH>")

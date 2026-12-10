@@ -2,21 +2,26 @@ diff --git a/tests/unit/codex-dedicated-image-response-start-timeout.test.ts b/t
 index bc8dbdbc20b51d71456b75f06b190584e7fa3c57..d9cda887fd529a2f7c74bcbcbfee7048daf44846 100644
 --- a/tests/unit/codex-dedicated-image-response-start-timeout.test.ts
 +++ b/tests/unit/codex-dedicated-image-response-start-timeout.test.ts
-@@ -227,5 +227,5 @@ test("Codex paid image POST is submitted once through an edge relay", async () =
+@@ -226,7 +226,7 @@ test("proxied Codex image transport error does not resubmit", async () => {
+ test("Codex paid image POST is submitted once through an edge relay", async () => {
    await withTimeoutOverrides(async () => {
      const relay = { type: "vercel", host: "relay.test", relayAuth: "test-only" };
 -    const submissionsFor = async (url: string): Promise<number> => {
 +    const submissionsFor = async (url: string, error = connectionReset()): Promise<number> => {
        let submissions = 0;
        await assert.rejects(
-@@ -237,5 +237,5 @@ test("Codex paid image POST is submitted once through an edge relay", async () =
+         runWithProxyContext(relay, () =>
+@@ -236,7 +236,7 @@ test("Codex paid image POST is submitted once through an edge relay", async () =
+             {
                undiciFetch: async () => {
                  submissions++;
 -                throw connectionReset();
 +                throw error;
                },
              }
-@@ -248,9 +248,10 @@ test("Codex paid image POST is submitted once through an edge relay", async () =
+           )
+@@ -247,11 +247,12 @@ test("Codex paid image POST is submitted once through an edge relay", async () =
+ 
      assert.equal(await submissionsFor(CODEX_GENERATION), 1);
      assert.equal(await submissionsFor(CODEX_EDITS), 1);
 -    assert.equal(
@@ -32,3 +37,4 @@ index bc8dbdbc20b51d71456b75f06b190584e7fa3c57..d9cda887fd529a2f7c74bcbcbfee7048
 +    assert.equal(await submissionsFor(CODEX_EDITS, refused), 1);
    });
  });
+ 

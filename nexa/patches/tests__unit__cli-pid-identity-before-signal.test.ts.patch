@@ -14,7 +14,7 @@ index a3b42628649169d527c20ee1ee56d2d1cee46e8b..cadbb6abd06d3605c3bd346bbb53c5a6
 @@ -298,6 +299,34 @@ async function startChild(kind: "stranger" | "omniroute" = "stranger") {
    return child;
  }
-
+ 
 +function fixtureSignalOptions(child: Awaited<ReturnType<typeof startChild>>) {
 +  const attempts: Array<[number, NodeJS.Signals]> = [];
 +  const options = {
@@ -83,7 +83,7 @@ index a3b42628649169d527c20ee1ee56d2d1cee46e8b..cadbb6abd06d3605c3bd346bbb53c5a6
 @@ -375,6 +407,35 @@ test("killAllSubprocesses still stops a process whose command line names OmniRou
    });
  });
-
+ 
 +test("killAllSubprocesses signals only a verified service and clears stale PID files", async () => {
 +  await withDataDir(async () => {
 +    const fixtures = [

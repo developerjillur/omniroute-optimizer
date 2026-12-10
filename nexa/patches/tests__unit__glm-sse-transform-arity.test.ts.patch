@@ -14,7 +14,7 @@ index 9a8297a37abd01fd8e5df7f23840b75c4531fddc..ac04b6d6c14ab74000d88d6af40607f8
 @@ -29,7 +29,7 @@ function extractParens(src: string, openAt: number): string {
    return src.slice(openAt, i);
  }
-
+ 
 -test("createSSETransformStreamWithLogger declares the buffer slot then the optional cleanup ID last", () => {
 +test("createSSETransformStreamWithLogger keeps the buffer and cleanup slots compatible with nested adapters", () => {
    const src = readFileSync(join(root, "open-sse", "utils", "stream.ts"), "utf8");
@@ -43,7 +43,7 @@ index 9a8297a37abd01fd8e5df7f23840b75c4531fddc..ac04b6d6c14ab74000d88d6af40607f8
 @@ -91,11 +93,10 @@ test("GLM translateSseResponse fills the buffer-size slot with the named constan
    const params = splitTopLevel(header).map((param) => param.split(/[:=]/)[0].trim());
    const args = splitTopLevel(call);
-
+ 
 -  assert.equal(params.length, 19);
    assert.equal(
      args.length,

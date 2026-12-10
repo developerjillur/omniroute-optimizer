@@ -1,8 +1,8 @@
 diff --git a/open-sse/handlers/chatCore/contextEstimation.ts b/open-sse/handlers/chatCore/contextEstimation.ts
-index 42c6b3837db96ee232d4a5b061e7d6ab78e23005..308dc05da9dbd91866299994a5d268769003778b 100644
+index 11ff4783aaf7949e6d768757f96ef80f66d655ba..2b0aa47164e79240d222ce6094675c5e08ece9b7 100644
 --- a/open-sse/handlers/chatCore/contextEstimation.ts
 +++ b/open-sse/handlers/chatCore/contextEstimation.ts
-@@ -22,21 +22,28 @@ export type FinalInputTokenBreakdown = {
+@@ -22,20 +22,25 @@ export type FinalInputTokenBreakdown = {
  export function estimateFinalInputTokenBreakdown(
    requestBody: JsonRecord | null | undefined
  ): FinalInputTokenBreakdown {
@@ -32,19 +32,14 @@ index 42c6b3837db96ee232d4a5b061e7d6ab78e23005..308dc05da9dbd91866299994a5d26876
 +      return visible;
 +    });
 +  }
-+  const tools = requestBody?.tools ?? nestedRequest?.tools;
-+  const system = requestBody?.system ?? requestBody?.systemInstruction ?? nestedRequest?.systemInstruction;
+   const tools = requestBody?.tools ?? nestedRequest?.tools;
    const breakdown = {
 -    messages: estimateTokens(messages),
--    tools: Array.isArray(requestBody?.tools) ? estimateTokens(requestBody.tools) : 0,
--    system: estimateTokens(requestBody?.system),
 +    messages: estimateTokens(messages ?? []),
-+    tools: Array.isArray(tools) ? estimateTokens(tools) : 0,
-+    system: estimateTokens(system),
-     instructions: estimateTokens(requestBody?.instructions),
-   };
-   return { ...breakdown, total: Object.values(breakdown).reduce((sum, value) => sum + value, 0) };
-@@ -47,7 +54,7 @@ export function estimateFinalInputTokens(requestBody: JsonRecord | null | undefi
+     tools: Array.isArray(tools) ? estimateTokens(tools) : 0,
+     // Gemini-shaped bodies keep the system prompt in systemInstruction (either spelling, also
+     // under `request` for Cloud Code), so count it next to `system`.
+@@ -57,7 +62,7 @@ export function estimateFinalInputTokens(requestBody: JsonRecord | null | undefi
  }
  
  function toolsPresentIn(requestBody: JsonRecord | null | undefined): boolean {

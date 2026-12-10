@@ -1,11 +1,11 @@
 diff --git a/open-sse/services/antigravityFamilyCooldown.ts b/open-sse/services/antigravityFamilyCooldown.ts
-index 7a86fc17dc645efd753cb8d0933745f766266d81..f410241e197c9033c2d60ae6b6885287ee13998b 100644
+index 978f6cfbb72aa4a18b4d805a32714b8e272c75da..1634b91e3a1e640d19ec4ab817d1ef6a255e9d93 100644
 --- a/open-sse/services/antigravityFamilyCooldown.ts
 +++ b/open-sse/services/antigravityFamilyCooldown.ts
-@@ -107,19 +107,24 @@ export async function persistAntigravityPreflightFamilyLock(params: {
-   });
+@@ -152,19 +152,24 @@ export async function clearAntigravityFamilyCooldown(
+   return true;
  }
-
+ 
 -/** Read the saved deadline without installing any process-local model locks. */
 -// Accept every family persistAntigravityFamilyCooldown() can write, not just the
 -// gemini/claude pair this reader's sibling loop happens to rehydrate. argon is a
@@ -32,9 +32,9 @@ index 7a86fc17dc645efd753cb8d0933745f766266d81..f410241e197c9033c2d60ae6b6885287
 +    ? exactFamilyDeadline(untils, "gemini", now) : 0;
 +  return Math.max(exact, shared) || null;
  }
-
+ 
  export function rehydrateAntigravityFamilyLocks(
-@@ -129,9 +134,10 @@ export function rehydrateAntigravityFamilyLocks(
+@@ -174,9 +179,10 @@ export function rehydrateAntigravityFamilyLocks(
  ): void {
    if (!isAntigravityQuotaProvider(provider)) return;
    const now = Date.now();

@@ -1,0 +1,16 @@
+diff --git a/src/shared/constants/featureFlags/OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES.ts b/src/shared/constants/featureFlags/OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES.ts
+index 9a697b1c482e79df2ad634b61f09d1f7cdb69c20..ebb342cd47db39ea255da6f035af92dc54a6a9a8 100644
+--- a/src/shared/constants/featureFlags/OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES.ts
++++ b/src/shared/constants/featureFlags/OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES.ts
+@@ -2,9 +2,9 @@ import type { FeatureFlagDefinition } from "../featureFlagTypes";
+ 
+ export default {
+   key: "OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES",
+-  label: "Auto-Sync Claude Code Profiles",
++  label: "Claude Terminal Routing and Profile Sync",
+   description:
+-    "After a provider model sync, automatically (re)write ~/.claude/profiles/'<name>'/settings.json Claude Code profiles from the live catalog. Never changes the active/default Claude config. Off by default.",
++    "On: the managed Terminal launcher uses OmniRoute; Off: it uses native Claude login. Applies to new Terminal sessions only; native app and Bridge settings stay unchanged. Model sync also regenerates ~/.claude/profiles/<name>/settings.json when enabled. Requires launcher installation; default Off.",
+   descriptionI18nKey: "featureFlagOmnirouteAutoSyncClaudeProfilesDescription",
+   category: "cli",
+   defaultValue: "false",

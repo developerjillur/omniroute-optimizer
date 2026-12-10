@@ -4,7 +4,7 @@ index ee248ddc9dda20884d8788b1f98425885c26ef1e..b3a9e02cd34f2e0bc7be2fdd6a878fe5
 +++ b/src/app/api/logs/[id]/route.ts
 @@ -197,13 +197,14 @@ export async function GET(
            };
-
+ 
            // Merge with persistent entry if available, preferring persisted fields
 -          persistedRequest = persistedRequest
 -            ? {

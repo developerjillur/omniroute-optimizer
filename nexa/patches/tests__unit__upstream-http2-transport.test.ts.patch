@@ -1,10 +1,35 @@
 diff --git a/tests/unit/upstream-http2-transport.test.ts b/tests/unit/upstream-http2-transport.test.ts
-index 61b01c882e9ba2a74d07c8f70555bf2b12fe8058..6a474d7e4ae4b925f1d737cd85044b8562e4ec24 100644
+index e5e29ea1233488d388606eb56b7440d4353417d5..c3c73599d9b9def7ef0fc85d5dd381ad39835b61 100644
 --- a/tests/unit/upstream-http2-transport.test.ts
 +++ b/tests/unit/upstream-http2-transport.test.ts
-@@ -186,15 +186,22 @@ test("HTTP and HTTPS proxies retain authentication and family pinning on initial
+@@ -7,7 +7,7 @@ import net from "node:net";
+ import tls from "node:tls";
+ import { once } from "node:events";
+ import selfsigned from "selfsigned";
+-import { fetch, type Dispatcher } from "undici";
++import { fetch, type Dispatcher, type RequestInit as UndiciRequestInit } from "undici";
+ import { useDirectMockHosts } from "../helpers/directMockHosts.ts";
+ import {
+   clearDispatcherCache,
+@@ -183,12 +183,13 @@ async function request(dispatcher: Dispatcher, size = 0): Promise<void> {
+ 
+ async function fetchFixture(
+   dispatcher: Dispatcher,
+-  { method, headers, signal }: Pick<RequestInit, "method" | "headers" | "signal"> = {}
++  { method, headers, body, signal }: Pick<RequestInit, "method" | "headers" | "body" | "signal"> = {}
+ ): Promise<Response> {
+   const upstreamResponse = await fetch(upstreamUrl, {
+     dispatcher,
+     method,
+     headers: [...new Headers(headers)],
++    body: body as UndiciRequestInit["body"],
+     signal: signal ?? AbortSignal.timeout(HOST_PIN_FIXTURE_TIMEOUT_MS),
+   });
+   return new Response(await upstreamResponse.arrayBuffer(), {
+@@ -283,31 +284,52 @@ test("HTTPS proxies omit SNI and verify identity for bracketed IPv6 literals", a
+   assert.equal(verifiedHost, "::1");
  });
-
+ 
 -test("relay pool and fresh-socket retry honor the startup opt-out", async () => {
 +test("relay pool and fresh-socket retry honor the startup opt-out", async (t) => {
    const { default: proxyFetch, runWithProxyContext } =
@@ -29,20 +54,19 @@ index 61b01c882e9ba2a74d07c8f70555bf2b12fe8058..6a474d7e4ae4b925f1d737cd85044b85
 -          { method: "POST" },
 +          { method: "POST", body },
            {
-             undiciFetch: async (
-@@ -203,14 +210,28 @@ test("relay pool and fresh-socket retry honor the startup opt-out", async () =>
-             ) => {
-               dispatchers.add(init.dispatcher);
+             undiciFetch: async (_input, init) => {
+               const dispatcher = init?.dispatcher as Dispatcher;
+               dispatchers.add(dispatcher);
 -              if (retry && attempts++ === 0)
 -                throw Object.assign(new Error("test reset"), { code: "UND_ERR_SOCKET" });
--              return fetch(upstreamUrl, { ...init, dispatcher: init.dispatcher });
-+              used.push(init.dispatcher);
+-              return fetchFixture(dispatcher, init);
++              used.push(dispatcher);
 +              if (failure === "before upload" && used.length === 1) {
 +                throw Object.assign(new Error("relay connection refused"), { code: "ECONNREFUSED" });
 +              }
-+              const response = await fetch(upstreamUrl, { ...init, dispatcher: init.dispatcher });
++              // fetchFixture reads the whole response, so the upload has finished before a loss.
++              const response = await fetchFixture(dispatcher, init);
 +              if (failure === "after upload") {
-+                await response.arrayBuffer();
 +                throw Object.assign(new Error("relay response lost"), { code: "UND_ERR_SOCKET" });
 +              }
 +              return response;
@@ -65,3 +89,4 @@ index 61b01c882e9ba2a74d07c8f70555bf2b12fe8058..6a474d7e4ae4b925f1d737cd85044b85
 +    if (failure === "before upload") assert.notEqual(used[0], used[1]);
    }
  });
+ 

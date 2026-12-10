@@ -2,10 +2,12 @@ diff --git a/src/app/api/local/redis/start/route.ts b/src/app/api/local/redis/st
 index df265b435c13ef65062f86c96dc556d72c9c55ee..84a18df3b08995396198eae692a06965803812e2 100644
 --- a/src/app/api/local/redis/start/route.ts
 +++ b/src/app/api/local/redis/start/route.ts
-@@ -19,5 +19,5 @@ const IMAGE = process.env.OMNIROUTE_REDIS_IMAGE || "docker.io/redis:7-alpine";
+@@ -18,7 +18,7 @@ const IMAGE = process.env.OMNIROUTE_REDIS_IMAGE || "docker.io/redis:7-alpine";
+ 
  export async function POST() {
    const guard = isLocalRequestAllowed();
 -  if (!guard.allowed) {
 +  if (guard.allowed === false) {
      return NextResponse.json({ error: guard.reason }, { status: 403 });
    }
+ 

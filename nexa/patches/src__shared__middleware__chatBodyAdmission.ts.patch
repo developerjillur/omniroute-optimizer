@@ -3,7 +3,7 @@ index 1bc7325725cfb3c07edaccb71aa40852ceeb1fc2..2f8f7c714d6b768b01fd26f47f54fe3a
 --- a/src/shared/middleware/chatBodyAdmission.ts
 +++ b/src/shared/middleware/chatBodyAdmission.ts
 @@ -1021,8 +1021,17 @@ function parseContentLength(header: string | null): number | null {
-
+ 
  function rebuildRequest(request: Request, body: Uint8Array): Request {
    const headers = new Headers(request.headers);
 -  // The inbound value may be absent or dishonest. Let the runtime derive the correct value.

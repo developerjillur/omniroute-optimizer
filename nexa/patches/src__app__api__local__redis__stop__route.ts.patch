@@ -2,10 +2,12 @@ diff --git a/src/app/api/local/redis/stop/route.ts b/src/app/api/local/redis/sto
 index 4ce9fd224a994e06c7d9d23c8ee81dfdd8ca58f5..a9fcc74bf1c482a5915bb248ec74367162250718 100644
 --- a/src/app/api/local/redis/stop/route.ts
 +++ b/src/app/api/local/redis/stop/route.ts
-@@ -13,5 +13,5 @@ import {
+@@ -12,7 +12,7 @@ import {
+ 
  export async function POST() {
    const guard = isLocalRequestAllowed();
 -  if (!guard.allowed) {
 +  if (guard.allowed === false) {
      return NextResponse.json({ error: guard.reason }, { status: 403 });
    }
+ 

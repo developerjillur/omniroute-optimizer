@@ -8,7 +8,7 @@ index ce10c2313ff28dd2ab455e0b52fc0018ddc92a04..32bdafbf966c5b8b4586de0f09d2f295
    phases: PhaseTiming[];
 -  recordedAt?: number;
  }
-
+ 
  export class RequestTelemetry {
 @@ -58,7 +57,7 @@ export class RequestTelemetry {
     * @param {Object} [metadata] - Additional metadata
@@ -16,7 +16,7 @@ index ce10c2313ff28dd2ab455e0b52fc0018ddc92a04..32bdafbf966c5b8b4586de0f09d2f295
    endPhase(metadata = {}) {
 -    if (!this._currentPhase) return;
 +    if (!this._currentPhase || this._phaseStart === null) return;
-
+ 
      const now = Date.now();
      this.phases.push({
 @@ -96,7 +95,7 @@ export class RequestTelemetry {
@@ -30,12 +30,12 @@ index ce10c2313ff28dd2ab455e0b52fc0018ddc92a04..32bdafbf966c5b8b4586de0f09d2f295
        this.endPhase();
 @@ -113,17 +112,14 @@ export class RequestTelemetry {
  // ─── Telemetry Aggregator ────────────────────────
-
+ 
  const MAX_HISTORY = 1000;
 -/** @type {Array<{ requestId: string, totalMs: number, phases: PhaseTiming[] }>} */
 -const history = [];
 +const history: (TelemetrySummary & { recordedAt: number })[] = [];
-
+ 
  /**
   * Record a completed request's telemetry.
   * @param {RequestTelemetry} telemetry

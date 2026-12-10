@@ -1,5 +1,5 @@
 diff --git a/open-sse/config/providerModels.ts b/open-sse/config/providerModels.ts
-index 0888b40563851715359e212f975a2f5d583f792b..3d8f6bd71a023fbd5628d179db49240196bd151e 100644
+index e3fd603140ab10bf6704270cb2c2fdc4e5943bc1..cc3ccd7f1ffad7dc2674b5e90dc67cc6a678d286 100644
 --- a/open-sse/config/providerModels.ts
 +++ b/open-sse/config/providerModels.ts
 @@ -4,6 +4,7 @@ import {
@@ -10,7 +10,7 @@ index 0888b40563851715359e212f975a2f5d583f792b..3d8f6bd71a023fbd5628d179db492401
  
  // Lazy PROVIDER_MODELS: deferred until first property access to speed up startup.
  // The Proxy defers `generateModels()` from module-evaluation time to the first read.
-@@ -443,6 +444,7 @@ export function supportsClaudeMaxEffort(modelId: string | null | undefined): boo
+@@ -483,6 +484,7 @@ export function supportsClaudeMaxEffort(modelId: string | null | undefined): boo
    const claudeMatch = normalized.match(CLAUDE_MODEL_PATTERN);
    if (!claudeMatch) return false;
    const claudeScopedId = normalized.slice(claudeMatch.index ?? 0).replace(/^[\/._-]/, "");

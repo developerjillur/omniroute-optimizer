@@ -1,15 +1,11 @@
 diff --git a/next.config.mjs b/next.config.mjs
-index edbe7bb855bef118cbec95f9e592ab5bcdfcdd65..29b2d44934acf25c7c7dbdda84ad2ac73538a201 100644
+index 621e1e8975c7214974941ba48f7db42cca5b3e42..0cdbea1643ea8a5686fb376e81caac6171ff714a 100644
 --- a/next.config.mjs
 +++ b/next.config.mjs
-@@ -21,10 +21,26 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+@@ -25,10 +25,27 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
  const LOCALE_MESSAGES_JSON = /[\\/]src[\\/]i18n[\\/]messages[\\/][^\\/]+\.json$/;
  const distDir = process.env.NEXT_DIST_DIR || ".build/next";
  const projectRoot = dirname(fileURLToPath(import.meta.url));
--const scriptSrc =
--  process.env.NODE_ENV === "development"
--    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://static.cloudflareinsights.com"
--    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://static.cloudflareinsights.com";
 +const isProdBuild = process.env.NODE_ENV === "production";
 +// Extra browser connect origins for non-loopback (LAN / Tailscale) deployments.
 +// Prod ships a tight connect-src by default; operators reaching OmniRoute over a
@@ -19,9 +15,10 @@ index edbe7bb855bef118cbec95f9e592ab5bcdfcdd65..29b2d44934acf25c7c7dbdda84ad2ac7
 +// Dev keeps `'unsafe-eval'` for React Refresh / fast-refresh tooling. Prod drops it:
 +// Next.js and React need no runtime eval, so removing it shrinks the XSS blast radius.
 +// `'unsafe-inline'` is retained until a nonce/hash migration lands (tracked separately).
-+const scriptSrc = isProdBuild
-+  ? "script-src 'self' 'unsafe-inline' blob: https://static.cloudflareinsights.com"
-+  : "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://static.cloudflareinsights.com";
+ const scriptSrc =
+   process.env.NODE_ENV === "development"
+     ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://static.cloudflareinsights.com"
+     : "script-src 'self' 'unsafe-inline' blob: https://static.cloudflareinsights.com";
 +// Loopback origins are always allowed (the local standalone dashboard is served on
 +// localhost and opens a same-host Live WS). Dev additionally allows the broad
 +// `https: ws: wss:` schemes; prod does NOT — it stays loopback + opt-in extras.
@@ -33,7 +30,7 @@ index edbe7bb855bef118cbec95f9e592ab5bcdfcdd65..29b2d44934acf25c7c7dbdda84ad2ac7
  const contentSecurityPolicy = [
    "default-src 'self'",
    "base-uri 'self'",
-@@ -36,11 +52,7 @@ const contentSecurityPolicy = [
+@@ -40,11 +57,7 @@ const contentSecurityPolicy = [
    "font-src 'self' https://fonts.gstatic.com data:",
    "img-src 'self' data: blob: https:",
    "media-src 'self' data: blob:",
@@ -46,7 +43,7 @@ index edbe7bb855bef118cbec95f9e592ab5bcdfcdd65..29b2d44934acf25c7c7dbdda84ad2ac7
    "worker-src 'self' blob:",
    "manifest-src 'self'",
  ].join("; ");
-@@ -205,6 +217,13 @@ const nextConfig = {
+@@ -212,6 +225,13 @@ const nextConfig = {
      // macOS development only: avoid the EBADF spawn failures of Next's TypeScript
      // CLI and static-path worker (see scripts/build/macosDevWorkaround.mjs).
      ...macosDevExperimentalOverrides(),
@@ -60,7 +57,7 @@ index edbe7bb855bef118cbec95f9e592ab5bcdfcdd65..29b2d44934acf25c7c7dbdda84ad2ac7
      serverActions: {
        bodySizeLimit: process.env.OMNIROUTE_SERVER_ACTIONS_BODY_LIMIT || "50mb",
      },
-@@ -381,6 +400,11 @@ const nextConfig = {
+@@ -399,6 +419,11 @@ const nextConfig = {
      if (!dev && process.env.OMNIROUTE_WEBPACK_BUILD_CACHE !== "1") {
        config.cache = false;
      }

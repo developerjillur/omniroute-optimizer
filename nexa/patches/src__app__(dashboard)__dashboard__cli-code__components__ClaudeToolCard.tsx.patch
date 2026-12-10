@@ -1,8 +1,8 @@
 diff --git a/src/app/(dashboard)/dashboard/cli-code/components/ClaudeToolCard.tsx b/src/app/(dashboard)/dashboard/cli-code/components/ClaudeToolCard.tsx
-index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57688ffb23 100644
+index 63e744c07b25cf6ba46f8e748bb4fbcd09246bf3..f0dc87f12507cce90abd69c91d67a30de55926f8 100644
 --- a/src/app/(dashboard)/dashboard/cli-code/components/ClaudeToolCard.tsx
 +++ b/src/app/(dashboard)/dashboard/cli-code/components/ClaudeToolCard.tsx
-@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
+@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
  import {
    getStoredClaudeAuthValue,
    normalizeClaudeBaseUrl,
@@ -10,16 +10,16 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
  } from "@/shared/services/claudeCliConfig";
  import { cn } from "@/shared/utils/cn";
  import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
-@@ -26,7 +27,7 @@ const defaultKeyId = (selectedId, apiKeys) =>
+@@ -30,7 +31,7 @@ const defaultKeyId = (selectedId, apiKeys) =>
    selectedId || (apiKeys?.length > 0 ? apiKeys[0].id : "");
-
+ 
  /**
 - * One-time form initialization from ~/.claude/settings.json, applied right
 + * One-time form initialization from the isolated Terminal profile, applied right
   * after a status fetch resolves: mirror the env model mappings into the form
   * and re-select the API key whose masked value matches the stored token.
   */
-@@ -74,6 +75,7 @@ export default function ClaudeToolCard({
+@@ -78,6 +79,7 @@ export default function ClaudeToolCard({
    const [claudeStatus, setClaudeStatus] = useState(null);
    const [checkingClaude, setCheckingClaude] = useState(false);
    const [applying, setApplying] = useState(false);
@@ -27,7 +27,7 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
    const [restoring, setRestoring] = useState(false);
    const [message, setMessage] = useState(null);
    const [showInstallGuide, setShowInstallGuide] = useState(false);
-@@ -84,6 +86,7 @@ export default function ClaudeToolCard({
+@@ -88,6 +90,7 @@ export default function ClaudeToolCard({
    const [showManualConfigModal, setShowManualConfigModal] = useState(false);
    const [customBaseUrl, setCustomBaseUrl] = useState("");
    const hasInitializedModels = useRef(false);
@@ -35,8 +35,8 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
    // Backups state
    const [backups, setBackups] = useState([]);
    const [showBackups, setShowBackups] = useState(false);
-@@ -92,11 +95,17 @@ export default function ClaudeToolCard({
-
+@@ -96,11 +99,17 @@ export default function ClaudeToolCard({
+ 
    const getConfigStatus = () => {
      if (!cliReady) return null;
 +    if (claudeStatus.routingMode === "native") return "not_configured";
@@ -53,24 +53,24 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
 +      return "configured";
      return "other";
    };
-
-@@ -177,7 +186,7 @@ export default function ClaudeToolCard({
+ 
+@@ -181,7 +190,7 @@ export default function ClaudeToolCard({
      return normalizeClaudeBaseUrl(url);
    };
-
+ 
 -  const handleApplySettings = async () => {
 +  const handleApplySettings = async (reviewed = false) => {
      setApplying(true);
      setMessage(null);
      try {
-@@ -190,11 +199,23 @@ export default function ClaudeToolCard({
-
+@@ -194,11 +203,23 @@ export default function ClaudeToolCard({
+ 
        tool.defaultModels.forEach((model) => {
          const targetModel = modelMappings[model.alias] || model.defaultValue || "";
 -        if (targetModel && model.envKey) env[model.envKey] = targetModel;
 +        if (targetModel && model.envKey) env[model.envKey] = normalizeClaudeModelId(targetModel);
        });
-
+ 
 -      const postBody: Record<string, unknown> = { env };
 +      let postBody: Record<string, unknown> = {
 +        env,
@@ -86,10 +86,10 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
 +          expectedRevision: settingsPreview.revision,
 +        };
 +      }
-
+ 
        const res = await fetch("/api/cli-tools/claude-settings", {
          method: "POST",
-@@ -202,14 +223,17 @@ export default function ClaudeToolCard({
+@@ -206,14 +227,17 @@ export default function ClaudeToolCard({
          body: JSON.stringify(postBody),
        });
        const data = await res.json();
@@ -112,7 +112,7 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
          setMessage({
            type: "error",
            text:
-@@ -235,7 +259,10 @@ export default function ClaudeToolCard({
+@@ -239,7 +263,10 @@ export default function ClaudeToolCard({
          tool.defaultModels.forEach((model) =>
            onModelMappingChange(model.alias, model.defaultValue || "")
          );
@@ -123,9 +123,9 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
        } else {
          setMessage({
            type: "error",
-@@ -257,12 +284,23 @@ export default function ClaudeToolCard({
+@@ -261,12 +288,23 @@ export default function ClaudeToolCard({
    };
-
+ 
    const handleModelSelect = (model) => {
 -    if (currentEditingAlias) onModelMappingChange(currentEditingAlias, model.value);
 +    if (currentEditingAlias) {
@@ -133,7 +133,7 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
 +      onModelMappingChange(currentEditingAlias, model.value);
 +    }
    };
-
+ 
 +  useEffect(() => {
 +    const refresh = () => {
 +      void checkClaudeStatus();
@@ -149,14 +149,14 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
      if (effectiveApiKey && effectiveApiKey.trim()) {
        env.ANTHROPIC_AUTH_TOKEN = "<API_KEY_FROM_DASHBOARD>";
      } else if (cloudEnabled) {
-@@ -271,12 +309,12 @@ export default function ClaudeToolCard({
-
+@@ -275,12 +313,12 @@ export default function ClaudeToolCard({
+ 
      tool.defaultModels.forEach((model) => {
        const targetModel = modelMappings[model.alias];
 -      if (targetModel && model.envKey) env[model.envKey] = targetModel;
 +      if (targetModel && model.envKey) env[model.envKey] = normalizeClaudeModelId(targetModel);
      });
-
+ 
      return [
        {
 -        filename: "~/.claude/settings.json",
@@ -164,8 +164,8 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
          content: JSON.stringify({ env }, null, 2),
        },
      ];
-@@ -342,6 +380,14 @@ export default function ClaudeToolCard({
-
+@@ -348,6 +386,14 @@ export default function ClaudeToolCard({
+ 
        {isExpanded && (
          <div className="mt-4 pt-4 border-t border-border flex flex-col gap-4">
 +          <p className="text-sm text-text-main">
@@ -179,7 +179,7 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
            {checkingClaude && (
              <div role="status" className="flex items-center gap-2 text-text-muted">
                <Spinner decorative size="sm" />
-@@ -502,7 +548,10 @@ export default function ClaudeToolCard({
+@@ -514,7 +560,10 @@ export default function ClaudeToolCard({
                      </Button>
                      <Input
                        value={modelMappings[model.alias] || ""}
@@ -191,7 +191,7 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
                        placeholder={t("providerModelPlaceholder")}
                        aria-label={model.name}
                        className="min-w-0 w-auto flex-1"
-@@ -512,7 +561,10 @@ export default function ClaudeToolCard({
+@@ -524,7 +573,10 @@ export default function ClaudeToolCard({
                        <Button
                          variant="ghost"
                          size="icon-sm"
@@ -203,9 +203,9 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
                          title={t("clear")}
                          aria-label={t("clear")}
                          className="text-text-muted hover:text-error"
-@@ -525,6 +577,32 @@ export default function ClaudeToolCard({
+@@ -537,6 +589,32 @@ export default function ClaudeToolCard({
                </div>
-
+ 
                {/* Opt-in (default off): Claude Code auto-permission classifier compat mode. */}
 +              {settingsPreview && (
 +                <div
@@ -234,9 +234,9 @@ index 3a089ddc63f274a08f82b1642b00329e1e1c038b..a74fb011d0c0b073f382a4fe84e4de57
 +                </div>
 +              )}
                <ClaudeClassifierCompatToggle />
-
+ 
                {/* Info link to the discovery-alias gate (claude/<provider>/<model> mirror ids) */}
-@@ -546,12 +624,12 @@ export default function ClaudeToolCard({
+@@ -558,12 +636,12 @@ export default function ClaudeToolCard({
                  <Button
                    variant="primary"
                    size="sm"

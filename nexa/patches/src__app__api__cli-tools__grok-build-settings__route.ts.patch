@@ -2,9 +2,11 @@ diff --git a/src/app/api/cli-tools/grok-build-settings/route.ts b/src/app/api/cl
 index 6b0be06d4f3b43ef0971c4dec2976426cc8a18b2..3f8da3bd416183c23fea48e8c8defdd482f61458 100644
 --- a/src/app/api/cli-tools/grok-build-settings/route.ts
 +++ b/src/app/api/cli-tools/grok-build-settings/route.ts
-@@ -24,4 +24,5 @@ import {
+@@ -23,6 +23,7 @@ import {
+   resetGrokBuildConfig,
    resolveGrokBuildConfigPath,
    type GrokBuildApplyOptions,
 +  type GrokBuildSettings,
    type GrokSubagentType,
  } from "@/shared/services/grokBuildConfig";
+ 

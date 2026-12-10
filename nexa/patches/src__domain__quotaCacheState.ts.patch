@@ -3,9 +3,9 @@ index 8645c3b8ad2625c941a08a9845f48aa3684b2935..4dcf53e863cb7dc50ddaef2c956a7636
 --- a/src/domain/quotaCacheState.ts
 +++ b/src/domain/quotaCacheState.ts
 @@ -56,6 +56,10 @@ export const EXHAUSTED_MAX_PARK_MS = 30 * 60 * 1000;
-
+ 
  export const ACTIVE_TTL_MS = 5 * 60 * 1000; // 5 minutes for active accounts
-
+ 
 +export function isFreshQuotaObservation(observedAt: number, now: number): boolean {
 +  return Number.isFinite(observedAt) && observedAt <= now && now - observedAt < ACTIVE_TTL_MS;
 +}

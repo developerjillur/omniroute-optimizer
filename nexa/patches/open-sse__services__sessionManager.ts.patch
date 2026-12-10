@@ -10,7 +10,7 @@ index cb2554753b6476cc8b8e6b09a5b951125acffa95..67a39fff016ab6a8777b62e96bd9eff1
  import { resolveTtlMsFromEnv } from "../utils/ttlFromEnv.ts";
  
  interface SessionEntry {
-@@ -108,6 +109,8 @@
+@@ -108,6 +109,8 @@ export function generateSessionId(
    options: SessionFingerprintOptions = {}
  ): string | null {
    if (!body || typeof body !== "object") return null;
@@ -19,7 +19,7 @@ index cb2554753b6476cc8b8e6b09a5b951125acffa95..67a39fff016ab6a8777b62e96bd9eff1
    const parts: string[] = [];
  
    // Model contributes to fingerprint
-@@ -343,7 +346,10 @@
+@@ -343,7 +346,10 @@ export function extractExternalSessionId(
      h.get("x-omniroute-session") ?? // OmniRoute-specific form
      h.get("session-id") ?? // Bare session-id
      null;

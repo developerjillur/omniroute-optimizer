@@ -6,12 +6,12 @@ index 2cb34f1504ef015e535e8338a6465c1ec9f3301a..946fc29523262217b1d51305c6120019
  import { getTranslations } from "next-intl/server";
 +import { MitmTargetSchema } from "@/mitm/types";
  import { TrafficInspectorPageClient } from "./TrafficInspectorPageClient";
-
+ 
  export async function generateMetadata() {
 @@ -9,10 +10,16 @@ export async function generateMetadata() {
    };
  }
-
+ 
 -export default async function TrafficInspectorPage() {
 -  const t = await getTranslations("sidebar");
 +export default async function TrafficInspectorPage({

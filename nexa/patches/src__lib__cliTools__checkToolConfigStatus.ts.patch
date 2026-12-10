@@ -1,5 +1,5 @@
 diff --git a/src/lib/cliTools/checkToolConfigStatus.ts b/src/lib/cliTools/checkToolConfigStatus.ts
-index 24c260e77cb5a81c261f55ef111ba9d6f2540cc7..eb3e0b2801e6e304f77e17e0bd1e092633999dad 100644
+index 2d8758c3f65a5741803cac35f92db7fa268e2028..c5e1bc77126284d981e6ec0151cf8a0009fcef52 100644
 --- a/src/lib/cliTools/checkToolConfigStatus.ts
 +++ b/src/lib/cliTools/checkToolConfigStatus.ts
 @@ -1,6 +1,8 @@
@@ -11,7 +11,7 @@ index 24c260e77cb5a81c261f55ef111ba9d6f2540cc7..eb3e0b2801e6e304f77e17e0bd1e0926
  import { getCliConfigHome, getCliPrimaryConfigPath } from "@/shared/services/cliRuntime";
  import { hasOmniRouteQwenCodeConfig } from "@/shared/services/qwenCodeConfig";
  import {
-@@ -30,12 +32,20 @@ export async function checkToolConfigStatus(
+@@ -48,12 +50,20 @@ export async function checkToolConfigStatus(
    _configPathOverride?: string
  ): Promise<"configured" | "not_configured" | "not_installed" | "unknown" | "other"> {
    try {

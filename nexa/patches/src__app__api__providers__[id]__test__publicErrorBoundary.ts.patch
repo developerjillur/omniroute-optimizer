@@ -5,7 +5,7 @@ index 7659490e680cd84483c6137003604ebe8e0d139d..0a4d6d24a8280707f72b5018e0e7db7c
 @@ -116,6 +116,34 @@ export function classifyFailure({
    );
  }
-
+ 
 +/** Classify a locally failed probe for logs when no upstream HTTP status is available. */
 +export function connectionProbeLogStatus(
 +  result: { valid: boolean; statusCode?: number | null; error?: string | null },

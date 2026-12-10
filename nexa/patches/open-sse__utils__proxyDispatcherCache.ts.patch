@@ -1,11 +1,11 @@
 diff --git a/open-sse/utils/proxyDispatcherCache.ts b/open-sse/utils/proxyDispatcherCache.ts
-index ffe74fbe99bd6c0e075ff7e673771d39bc989c23..a8603e7a64efd0b32498d73b02ce4f769d550eb5 100644
+index abe3bf3be1c44859502a2ed9649f7f2ce5164dc2..72d93def3fe730a6fc4903b00a5a9d0580343506 100644
 --- a/open-sse/utils/proxyDispatcherCache.ts
 +++ b/open-sse/utils/proxyDispatcherCache.ts
-@@ -156,6 +156,10 @@ export function clearDispatcherCache(): void {
-  */
- export type DispatcherPoolScope = "local" | "cloud";
-
+@@ -186,6 +186,10 @@ export function clearDispatcherCache(): void {
+   evictDispatcherPool("local");
+ }
+ 
 +export function directHttp1CacheKey(scope: DispatcherPoolScope, retry: boolean): string {
 +  return `direct-http1:${scope}:${retry ? "retry" : "normal"}`;
 +}
@@ -13,16 +13,17 @@ index ffe74fbe99bd6c0e075ff7e673771d39bc989c23..a8603e7a64efd0b32498d73b02ce4f76
  /**
   * Close and drop the slots of one pool, leaving the other pool untouched.
   * Never throws: the failure path that calls this is already handling an
-@@ -163,6 +167,12 @@ export type DispatcherPoolScope = "local" | "cloud";
+@@ -193,6 +197,13 @@ export function clearDispatcherCache(): void {
   * closing fails, so a broken dispatcher is never served again.
   */
  export function evictDispatcherPool(scope: DispatcherPoolScope): void {
-+  const cache = getDispatcherCache();
++  // Runtime HTTP/1 fallback dispatchers (directHttp2Compatibility) live in the per-URL cache.
++  const dispatcherCache = getDispatcherCache();
 +  for (const retry of [false, true]) {
 +    const key = directHttp1CacheKey(scope, retry);
-+    closeDispatcher(cache.get(key));
-+    cache.delete(key);
++    closeDispatcher(dispatcherCache.get(key));
++    dispatcherCache.delete(key);
 +  }
-   const globalWithCache = globalThis as GlobalWithDispatcherCache;
-   const keys =
-     scope === "local"
+   const cache = globalThis as GlobalWithDispatcherCache;
+   for (const slots of [cache, cache[HTTP1_DIRECT_DISPATCHERS_KEY]]) {
+     if (!slots) continue;

@@ -1,5 +1,5 @@
 diff --git a/open-sse/translator/request/gemini-to-openai.ts b/open-sse/translator/request/gemini-to-openai.ts
-index 13e04374dbceaccae3255d0d0bea595339fb5d7b..7994e789cc9680b13f408df0898fd5747c0e36ce 100644
+index 13545b68c98656d996c54fdba5bdb3fe21916f51..875651e0b64d5b684142fcb4611e740292aef3f2 100644
 --- a/open-sse/translator/request/gemini-to-openai.ts
 +++ b/open-sse/translator/request/gemini-to-openai.ts
 @@ -1,5 +1,6 @@
@@ -8,8 +8,8 @@ index 13e04374dbceaccae3255d0d0bea595339fb5d7b..7994e789cc9680b13f408df0898fd574
 +import type { GeminiContent } from "./openai-to-gemini/helpers.ts";
  import { FORMATS } from "../formats.ts";
  import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
- import { createGeminiToolCallIdPairing } from "../helpers/geminiToolCallIds.ts";
-@@ -91,10 +92,11 @@ export function geminiToOpenAIRequest(model, body, stream) {
+ import {
+@@ -94,10 +95,11 @@ export function geminiToOpenAIRequest(model, body, stream) {
  // functionResponse (each early-returns cleanly as a tool message, emitted
  // first to keep tool-result-before-next-turn ordering) plus one content for
  // the remaining non-functionResponse parts.
@@ -24,7 +24,7 @@ index 13e04374dbceaccae3255d0d0bea595339fb5d7b..7994e789cc9680b13f408df0898fd574
        out.push(content);
        continue;
      }
-@@ -124,8 +126,8 @@ function convertGeminiContent(content, toolCallIds) {
+@@ -142,8 +144,8 @@ function convertGeminiContent(content, toolCallIds) {
      return null;
    }
  
@@ -35,7 +35,7 @@ index 13e04374dbceaccae3255d0d0bea595339fb5d7b..7994e789cc9680b13f408df0898fd574
  
    for (const part of content.parts) {
      if (part.text !== undefined) {
-@@ -165,7 +167,7 @@ function convertGeminiContent(content, toolCallIds) {
+@@ -183,7 +185,7 @@ function convertGeminiContent(content, toolCallIds) {
        tool_calls?: Array<Record<string, unknown>>;
      } = { role: "assistant" };
      if (parts.length > 0) {
@@ -44,7 +44,7 @@ index 13e04374dbceaccae3255d0d0bea595339fb5d7b..7994e789cc9680b13f408df0898fd574
      }
      result.tool_calls = toolCalls;
      return result;
-@@ -195,7 +197,7 @@ function convertGeminiContentWithReasoning(content, toolCallIds) {
+@@ -213,7 +215,7 @@ function convertGeminiContentWithReasoning(content, toolCallIds) {
    }
  
    let reasoningContent = "";

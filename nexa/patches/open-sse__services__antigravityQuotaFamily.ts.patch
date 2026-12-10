@@ -1,5 +1,5 @@
 diff --git a/open-sse/services/antigravityQuotaFamily.ts b/open-sse/services/antigravityQuotaFamily.ts
-index 04fc19bc42d23086e5ef85140424a905ba97629c..523cc6f2a3ad6b4b3824a153c629873717cb9c7d 100644
+index 4745083b75fed79eff4c6ab0241326112ad81a0a..9ce42e9f0bef0b5bbe79fc62de17ae1197a640e2 100644
 --- a/open-sse/services/antigravityQuotaFamily.ts
 +++ b/open-sse/services/antigravityQuotaFamily.ts
 @@ -1,6 +1,6 @@
@@ -10,7 +10,7 @@ index 04fc19bc42d23086e5ef85140424a905ba97629c..523cc6f2a3ad6b4b3824a153c6298737
  
  function normalizeModelId(model: string | null | undefined): string {
    return String(model || "")
-@@ -31,6 +31,11 @@ export function getAntigravityQuotaFamily(
+@@ -28,6 +28,11 @@ export function getAntigravityQuotaFamily(
      return "argon";
    }
    if (bare.startsWith("gemini-") || bare.includes("/gemini-") || bare.includes("gemini")) {
@@ -21,8 +21,8 @@ index 04fc19bc42d23086e5ef85140424a905ba97629c..523cc6f2a3ad6b4b3824a153c6298737
 +    if (bare.includes("pro")) return "gemini-pro";
      return "gemini";
    }
-   if (
-@@ -125,6 +130,8 @@ export function remainingPercentFromQuotaWindows(
+   return isClaudeFamilyModel(bare) ? "claude" : "other";
+@@ -126,6 +131,8 @@ export function remainingPercentFromQuotaWindows(
  
  const FAMILY_AGGREGATE_WINDOWS: Record<AntigravityQuotaFamily, string[]> = {
    gemini: ["gemini_session", "gemini_weekly"],
@@ -31,7 +31,7 @@ index 04fc19bc42d23086e5ef85140424a905ba97629c..523cc6f2a3ad6b4b3824a153c6298737
    claude: ["claude_gpt_session", "claude_gpt_weekly"],
    argon: ["gemini_4_argon_weekly", "argon_weekly"],
    other: [],
-@@ -139,7 +146,7 @@ function argonFallbackWindowNames(quotaNames: string[]): string[] {
+@@ -140,7 +147,7 @@ function argonFallbackWindowNames(quotaNames: string[]): string[] {
      quotaNames.includes(key)
    );
    if (geminiAggregates.length > 0) return geminiAggregates;

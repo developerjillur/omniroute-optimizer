@@ -1,50 +1,28 @@
 diff --git a/src/shared/constants/pricing/frontier-labs.ts b/src/shared/constants/pricing/frontier-labs.ts
-index cf19166f186ee842c02fadb7439e4b95454817d0..7dcfb3f41eb4d6872822260e8940031d57df7b0b 100644
+index b66a9de49d0eb826517276bafc05d02e78f66ec3..46ca424e0f9d384a493e51a6ae7b12ca3ce8576c 100644
 --- a/src/shared/constants/pricing/frontier-labs.ts
 +++ b/src/shared/constants/pricing/frontier-labs.ts
-@@ -1,16 +1,18 @@
+@@ -1,12 +1,11 @@
 +import { GPT_6_2_SOL_PRICING, GPT_6_2_ASTRA_PRICING } from "./frontier-20261118";
  /**
   * Pricing data — frontier-labs family (first-party frontier model labs).
   * Pure data; merged by default-pricing.ts via spread (god-file decomposition; semantic split).
   */
  import {
+-  GPT_6_2_ASTRA_PRICING,
+-  GPT_6_2_SOL_PRICING,
 +  GPT_6_1_SOL_PRICING,
    GPT_6_ASTRA_PRICING,
 -  GPT_6_SOL_PRICING,
+   GPT_6_TERRA_PRICING,
    GEMINI_3_7_FLASH_PROMO_PRICING,
    GEMINI_4_ARGON_PROMO_PRICING,
-   GPT_5_5_PRICING,
-   GPT_5_6_LUNA_PRICING,
-   GPT_5_6_SOL_PRICING,
-   GPT_5_6_TERRA_PRICING,
-+  CLAUDE_FABLE_5_2_PRICING,
-   CLAUDE_FABLE_5_1_PRICING,
-   CLAUDE_FABLE_5_PRICING,
-   CLAUDE_OPUS_5_5_PRICING,
-@@ -26,6 +28,8 @@ import {
- 
- export const DEFAULT_PRICING_FRONTIER = {
-   openai: {
-+    "gpt-6.2-sol": GPT_6_2_SOL_PRICING,
-+    "gpt-6.2-astra": GPT_6_2_ASTRA_PRICING,
-     // Rows below that OpenAI prices with a >272K long-context tier carry it via
-     // withOpenAiLongContextTier (see shared-tiers.ts for the source).
-     "gpt-6-astra": withOpenAiLongContextTier(GPT_6_ASTRA_PRICING),
-@@ -46,7 +50,7 @@ export const DEFAULT_PRICING_FRONTIER = {
+@@ -55,7 +54,7 @@ export const DEFAULT_PRICING_FRONTIER = {
        reasoning: 0.5,
        cache_creation: 0.125,
      }),
 -    "gpt-6.1-sol": withOpenAiLongContextTier(GPT_6_SOL_PRICING),
 +    "gpt-6.1-sol": withOpenAiLongContextTier(GPT_6_1_SOL_PRICING),
+     "gpt-6.1-terra": withOpenAiLongContextTier(GPT_6_TERRA_PRICING),
      "gpt-5.6": withOpenAiLongContextTier(GPT_5_6_SOL_PRICING),
      "gpt-5.6-sol": withOpenAiLongContextTier(GPT_5_6_SOL_PRICING),
-     "gpt-5.6-terra": withOpenAiLongContextTier(GPT_5_6_TERRA_PRICING),
-@@ -244,6 +248,7 @@ export const DEFAULT_PRICING_FRONTIER = {
-     // Common model IDs (without dates) used across providers
-     // Intentional duplicates of dot-notation variants (e.g. claude-opus-4.6)
-     // to cover hyphen-notation IDs (claude-opus-4-6) used by some clients
-+    "claude-fable-5-2": CLAUDE_FABLE_5_2_PRICING,
-     "claude-fable-5-1": CLAUDE_FABLE_5_1_PRICING,
-     "claude-fable-5": CLAUDE_FABLE_5_PRICING,
-     "claude-opus-5-5": CLAUDE_OPUS_5_5_PRICING,

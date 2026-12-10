@@ -1,5 +1,5 @@
 diff --git a/tests/unit/check-migration-numbering-base-diff.test.ts b/tests/unit/check-migration-numbering-base-diff.test.ts
-index 93b4948043094189dd67b29e190fa0d3ac2d759d..26586dd4a6b17e00b347de03197e9cc81e155a3d 100644
+index 1b26d64de4bfc7e10646e55a95736039fd12d44e..4231c1b16ab87e307b772eabeebcc28646df4fe1 100644
 --- a/tests/unit/check-migration-numbering-base-diff.test.ts
 +++ b/tests/unit/check-migration-numbering-base-diff.test.ts
 @@ -807,6 +807,7 @@ function makeSelfContainedRepo(): { dir: string; mig: string; gatePath: string }
@@ -7,6 +7,6 @@ index 93b4948043094189dd67b29e190fa0d3ac2d759d..26586dd4a6b17e00b347de03197e9cc8
      "config",
      "scripts/check",
 +    "tests/_setup/isolateDataDir.ts",
+     "scripts/lib",
+     "scripts/ci/native-worker-v8-layout.mjs",
      "package.json",
-     "tsconfig.json",
-   ]) {

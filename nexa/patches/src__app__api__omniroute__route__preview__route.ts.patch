@@ -5,7 +5,7 @@ index 0401ec97676c6d77ae7a6cbbdea4ae0f79b9c719..b9223667a47a4e32e7b500c888d8a8e3
 @@ -26,7 +26,7 @@ export async function POST(request: Request): Promise<Response> {
    const parsed = requestSchema.safeParse(await request.json().catch(() => null));
    if (!parsed.success) return NextResponse.json({ error: parsed.error.message }, { status: 400 });
-
+ 
 -  const result = rankCandidates(parsed.data);
 +  const result = rankCandidates(parsed.data.candidates);
    return NextResponse.json({

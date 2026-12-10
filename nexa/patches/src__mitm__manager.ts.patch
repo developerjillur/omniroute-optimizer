@@ -30,19 +30,19 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 @@ -36,6 +48,7 @@ import {
  } from "./childExitCleanup.ts";
  import { canRunPrivilegedMitmSteps } from "./sudoGate.ts";
-
+ 
 +export { clearCachedPassword, getCachedPassword, setCachedPassword } from "./passwordCache.ts";
  export { buildRepairPlan, collectManagedHosts, type RepairPlan };
-
+ 
  const log = createLogger("mitm-manager");
 @@ -77,8 +90,7 @@ export function interpretMitmStartupError(stderr: string, port: number): string
  }
-
+ 
  // Store server process
 -let serverProcess: ChildProcess | null = null;
 -let serverPid: number | null = null;
 +const lifecycle = getBridgeProcessState();
-
+ 
  /**
   * Test-only seam: install a fake server process (and pid) so stopMitm() can be
 @@ -87,17 +99,16 @@ let serverPid: number | null = null;
@@ -54,7 +54,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +  lifecycle.serverProcess = proc;
 +  lifecycle.serverPid = pid;
  }
-
+ 
  // Set while startMitm() is in flight, from the guard check through spawn.
  // Guards a TOCTOU race: the "already running" check above only trips once
 -// `serverProcess` is assigned by spawn() — ~130 lines and several awaits
@@ -64,7 +64,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 -// serverProcess. (upstream 9router#2316)
 -let mitmStarting = false;
 +// lifecycle.serverProcess. (upstream 9router#2316)
-
+ 
  /**
   * Attempt to acquire the single-flight "MITM server is starting" lock.
 @@ -108,14 +119,14 @@ let mitmStarting = false;
@@ -77,16 +77,16 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +  lifecycle.starting = true;
    return true;
  }
-
+ 
  /** Release the single-flight start lock acquired via `tryAcquireMitmStartLock()`. */
  export function releaseMitmStartLock(): void {
 -  mitmStarting = false;
 +  lifecycle.starting = false;
  }
-
+ 
  // Set when getMitmStatus() finds a stale PID file (server died without clean
 @@ -129,20 +140,6 @@ const _intentionallyStopped = new WeakSet<ChildProcess>();
-
+ 
  // Guards installCleanupHandlers() so the parent-process signal handlers are
  // registered at most once. (Gap 7.)
 -let _cleanupHandlersInstalled = false;
@@ -103,7 +103,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 -export function clearCachedPassword(): void {
 -  _cachedPassword = null;
 -}
-
+ 
  const PID_FILE = path.join(resolveMitmDataDir(), "mitm", ".mitm.pid");
  const TARGETS_JSON_FILE = path.join(resolveMitmDataDir(), "mitm", "targets.json");
 @@ -298,8 +295,8 @@ export async function repairMitm(sudoPassword: string): Promise<{ repaired: stri
@@ -119,7 +119,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
    };
 @@ -337,14 +334,22 @@ export async function handleExitCleanup(
    };
-
+ 
    try {
 -    if (serverProcess && !serverProcess.killed) {
 -      _intentionallyStopped.add(serverProcess);
@@ -131,7 +131,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
    } catch {
      // ignore
    }
-
+ 
 +  if (
 +    process.env.MITM_AUTO_RECOVER === "true" &&
 +    readBridgeIntent(path.join(resolveMitmDataDir(), "mitm"))
@@ -168,7 +168,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 -  let pid = serverPid;
 +  let running = lifecycle.serverProcess !== null && !lifecycle.serverProcess.killed;
 +  let pid = lifecycle.serverPid;
-
+ 
    if (!running) {
 +    let savedPid: number | undefined;
      try {
@@ -209,7 +209,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +      }
      }
    }
-
+ 
 @@ -422,7 +440,9 @@ export async function getMitmStatus(agentId?: string): Promise<{
    // (reads HOSTS_FILE = C:\Windows\System32\drivers\etc\hosts on Windows).
    let dnsConfigured = false;
@@ -229,7 +229,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +  const certExists =
 +    snapshot?.certExists ??
 +    fs.existsSync(resolveActiveCertPath(certDir, rootCaEnabledForStatus).certPath);
-
+ 
    return {
      running,
 @@ -449,8 +471,9 @@ export async function getMitmStatus(agentId?: string): Promise<{
@@ -242,7 +242,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +    ...readBridgeRuntimeStatus(certDir, running),
    };
  }
-
+ 
 @@ -470,17 +493,10 @@ export async function handleMitmChildExit(
    _depsOverride?: Partial<UnexpectedExitDeps>
  ): Promise<void> {
@@ -262,7 +262,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +  releaseExitedBridgeChild(lifecycle, proc, PID_FILE);
 +  if (!ownedChild || !opts.startConfirmed || _intentionallyStopped.has(proc) || lifecycle.stopping)
 +    return;
-
+ 
    const reverted = await revertHostsAfterUnexpectedExit(
      {
 @@ -505,18 +521,23 @@ export async function startMitm(
@@ -275,14 +275,14 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +  if (lifecycle.serverProcess && !lifecycle.serverProcess.killed) {
      throw new Error("MITM proxy is already running");
    }
-
+ 
    // Check if another startMitm() call is already in flight (TOCTOU guard —
 -  // see the `mitmStarting` comment above).
 +  // see the `lifecycle.starting` comment above).
    if (!tryAcquireMitmStartLock()) {
      throw new Error("MITM server is already starting");
    }
-
+ 
    try {
 +    // A live PID from another runtime bundle/process must prevent a second spawn.
 +    if ((await getMitmStatus()).running) {
@@ -303,7 +303,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 @@ -674,7 +695,7 @@ async function startMitmInternal(
      }
    }
-
+ 
 -  serverProcess = spawn(process.execPath, [resolveMitmServerPath()], {
 +  lifecycle.serverProcess = spawn(process.execPath, [resolveMitmServerPath()], {
      windowsHide: true,
@@ -312,7 +312,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 @@ -691,17 +712,8 @@ async function startMitmInternal(
      stdio: ["ignore", "pipe", "pipe"],
    });
-
+ 
 -  const proc = serverProcess;
 -  serverPid = proc.pid ?? null;
 -
@@ -326,7 +326,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 -  }
 +  const proc = lifecycle.serverProcess;
 +  lifecycle.serverPid = proc.pid ?? null;
-
+ 
    // Buffer recent stderr so a startup failure can be reported with its real
    // cause (capped to avoid unbounded growth on a chatty/looping process). (#3606)
 @@ -724,40 +736,16 @@ async function startMitmInternal(
@@ -337,7 +337,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +    log.error({ err: error }, "MITM child could not be spawned");
 +    releaseExitedBridgeChild(lifecycle, proc, PID_FILE);
 +  });
-
+ 
    // Wait and verify server actually started
 -  const started = await new Promise<boolean>((resolve) => {
 -    let resolved = false;
@@ -370,7 +370,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 -    });
 -  });
 +  const started = await waitForBridgeReady(proc, port);
-
+ 
    if (!started) {
 +    await terminateBridgeChild(proc);
      // Step 3 above already wrote the /etc/hosts entries. Leaving them behind
@@ -379,7 +379,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 @@ -776,32 +764,38 @@ async function startMitmInternal(
    }
    startConfirmed = true;
-
+ 
 +  // Publish only a child that actually started; a failed bind never replaces the live PID.
 +  if (proc.pid !== undefined) {
 +    try {
@@ -397,7 +397,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
      certTrusted,
    };
  }
-
+ 
  /**
   * Kill the MITM server process during stop — either the in-memory
 - * `serverProcess` handle or, if that's gone, the PID recorded in `PID_FILE`.
@@ -424,7 +424,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +    lifecycle.serverPid = null;
      return;
    }
-
+ 
 @@ -809,11 +803,15 @@ async function killMitmServerProcessOnStop(): Promise<void> {
    try {
      if (fs.existsSync(PID_FILE)) {
@@ -452,7 +452,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +  lifecycle.serverProcess = null;
 +  lifecycle.serverPid = null;
  }
-
+ 
  /**
 @@ -846,34 +844,56 @@ export async function stopMitm(
      removeDNSEntry?: (sudoPassword: string) => Promise<void>;
@@ -484,7 +484,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +    if (!canRunPrivileged(sudoPassword) && hasManagedDnsEntries()) {
 +      throw new Error("Missing sudoPassword: remove Agent Bridge DNS entries before stopping.");
 +    }
-
+ 
 -  // 1. Remove DNS entries FIRST — see function doc + module doc above (#1809).
 -  await runPrivilegedMitmStep(
 -    sudoPassword,
@@ -500,11 +500,11 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 +    if (hasManagedDnsEntries()) {
 +      throw new Error("Agent Bridge DNS entries remain after cleanup; listener kept running.");
 +    }
-
+ 
 -  // 2. Kill server process (in-memory or from PID file)
 -  await killMitmServerProcessOnStop();
 +    writeBridgeIntent(path.join(resolveMitmDataDir(), "mitm"), false);
-
+ 
 -  // 3. Clean up
 -  clearCachedPassword(); // Clear password from memory when proxy stops
 -  try {
@@ -514,7 +514,7 @@ index 1ba0058fda6cd935ea81ba17ba4a997742f8774b..6512d52c965494cbc70eb9843902405c
 -  }
 +    // 2. Kill server process (in-memory or from PID file)
 +    await killMitmServerProcessOnStop();
-
+ 
 -  return {
 -    running: false,
 -    pid: null,

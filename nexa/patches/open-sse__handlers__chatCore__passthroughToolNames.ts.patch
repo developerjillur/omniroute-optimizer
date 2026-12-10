@@ -1,13 +1,13 @@
 diff --git a/open-sse/handlers/chatCore/passthroughToolNames.ts b/open-sse/handlers/chatCore/passthroughToolNames.ts
-index 6a4c0cac3877ff0f3462ff13a93cee861861a83d..be4e067fb86b29b2d547775c3810c8069c6d2512 100644
+index 7792c652d60cf85dcd300aeefc676ea3ddea778c..74bb1d5d3468d80bb82047f7586817ea5f183f08 100644
 --- a/open-sse/handlers/chatCore/passthroughToolNames.ts
 +++ b/open-sse/handlers/chatCore/passthroughToolNames.ts
-@@ -97,7 +97,7 @@ export function normalizeOpenAIToolFinishReasons(responseBody: unknown): void {
-     // `length` means the output-token limit cut the turn, possibly inside a tool call.
-     // Keep it, or the client runs a half-written call and the cache stores it.
+@@ -114,7 +114,7 @@ export function normalizeOpenAIToolFinishReasons(responseBody: unknown): void {
+   for (const choice of response.choices) {
+     // An explicit incomplete finish can accompany a half-written tool call.
      if (
 -      choice.message?.tool_calls?.length > 0 &&
 +      (choice.message?.tool_calls?.length ?? 0) > 0 &&
        choice.finish_reason !== "tool_calls" &&
-       choice.finish_reason !== "length"
+       !isIncompleteFinishReason(choice.finish_reason)
      ) {

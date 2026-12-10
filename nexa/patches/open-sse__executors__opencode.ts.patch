@@ -1,8 +1,8 @@
 diff --git a/open-sse/executors/opencode.ts b/open-sse/executors/opencode.ts
-index 1610fdd63a7a581f8d01d17810b2edff80da004f..0a90b04435bb2f4abc85a87b45ec52363d61623d 100644
+index 72a8b8868c8861b7d736831a3ccfeb79139f6818..ba16f494cfd80b41362afdea531a76b7a54b9fc6 100644
 --- a/open-sse/executors/opencode.ts
 +++ b/open-sse/executors/opencode.ts
-@@ -667,7 +667,7 @@ export class OpencodeExecutor extends BaseExecutor {
+@@ -609,7 +609,7 @@ export class OpencodeExecutor extends BaseExecutor {
      const decoder = new TextDecoder();
      const encoder = new TextEncoder();
      let buffer = "";
@@ -11,7 +11,7 @@ index 1610fdd63a7a581f8d01d17810b2edff80da004f..0a90b04435bb2f4abc85a87b45ec5236
      let closed = false;
      const stream = new ReadableStream<Uint8Array>({
        async start(controller) {
-@@ -786,7 +786,7 @@ export class OpencodeExecutor extends BaseExecutor {
+@@ -728,7 +728,7 @@ export class OpencodeExecutor extends BaseExecutor {
        const accounts = listForRequest(input.body, this.accountHealth, input.credentials);
        if (accounts.length === 1 && accounts[0]?.fingerprint === "") this.nextAccountIdx = 0;
        else if (this.nextAccountIdx >= accounts.length) this.nextAccountIdx = 0;
@@ -20,7 +20,7 @@ index 1610fdd63a7a581f8d01d17810b2edff80da004f..0a90b04435bb2f4abc85a87b45ec5236
        // Request-scoped attribution prefix for rotation logs: message head,
        // empty when absent (never n/a/none/fabricated). The existing motif
        // stays byte-identical after the prefix.
-@@ -1090,7 +1090,7 @@ export class OpencodeExecutor extends BaseExecutor {
+@@ -1032,7 +1032,7 @@ export class OpencodeExecutor extends BaseExecutor {
          // and wait (bounded) before the next account; a client abort stops the loop.
          const pauseMs = transientRetryDelayMs(transientStreak, transientPausedMs);
          if (pauseMs > 0 && lastResult !== null && isOpencodeTransientFailoverBackoffEnabled()) {
@@ -29,24 +29,25 @@ index 1610fdd63a7a581f8d01d17810b2edff80da004f..0a90b04435bb2f4abc85a87b45ec5236
            transientPausedMs += pauseMs;
            log?.info?.(
              "OPENCODE",
-@@ -1562,9 +1562,9 @@ export class OpencodeExecutor extends BaseExecutor {
-     // Off, unpublished or invalid: the registered base URL. A gated free-tier request keeps
-     // the inference contract's constant and never consults the catalog.
+@@ -1504,9 +1504,9 @@ export class OpencodeExecutor extends BaseExecutor {
+     // Off, unpublished or invalid: the registered base URL (or operator override).
+     // A gated free-tier request keeps the inference contract's constant and never consults the catalog.
      const base =
--      Boolean(model) && isGatedFreeTierRequest(this._surface(), this.provider, model)
-+      typeof model === "string" && model.length > 0 && isGatedFreeTierRequest(this._surface(), this.provider, model)
+-      Boolean(model) && isGatedFreeTierRequest(surface, this.provider, model)
++      typeof model === "string" && model.length > 0 && isGatedFreeTierRequest(surface, this.provider, model)
          ? freeTierDispatchBase()
--        : (getPublishedBaseUrl(this.provider) ?? this.config.baseUrl);
-+        : (getPublishedBaseUrl(this.provider) ?? this.resolveBaseUrl(null));
-     return opencodeEndpointUrl(this._requestFormat, this._surface(), base, model, stream);
+-        : (customBase ?? getPublishedBaseUrl(this.provider, model) ?? this.config.baseUrl);
++        : (customBase ?? getPublishedBaseUrl(this.provider, model) ?? this.resolveBaseUrl(null));
+     const requestFormat = this._requestFormat ?? resolveOpencodeTargetFormat(this.provider, model);
+     return opencodeEndpointUrl(requestFormat, surface, base, model, stream);
    }
- 
-@@ -1594,7 +1594,7 @@ export class OpencodeExecutor extends BaseExecutor {
+@@ -1537,7 +1537,8 @@ export class OpencodeExecutor extends BaseExecutor {
      // 2026-10-21 answers 403 "Model access is disabled" to a real API key while serving
      // `Bearer public` — the credential flips with the lane; see opencodeFreeTierContract.ts.
-     const gatedScope =
--      Boolean(model) && isGatedFreeTierRequest(this._surface(), this.provider, model);
-+      typeof model === "string" && model.length > 0 && isGatedFreeTierRequest(this._surface(), this.provider, model);
+     const surface = this._surface(credentials);
+-    const gatedScope = Boolean(model) && isGatedFreeTierRequest(surface, this.provider, model);
++    const gatedScope =
++      typeof model === "string" && model.length > 0 && isGatedFreeTierRequest(surface, this.provider, model);
      const freeTier = gatedScope ? resolveFreeTierCredential() : null;
      // #8467: honor Extra API Keys rotation via BaseExecutor.resolveEffectiveKey.
      // Fall back to accessToken only when no apiKey/extras resolve to a key.

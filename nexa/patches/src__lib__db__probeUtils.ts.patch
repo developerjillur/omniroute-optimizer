@@ -15,7 +15,7 @@ index 3b7f936479fdc9ab724666f3366cdac688699b10..f40eea22d6697135ebf2fe40ec4db15e
 -  close(): void;
 -};
 +type OpenDbFn<Adapter> = (filePath: string, options?: Record<string, unknown>) => Adapter;
-
+ 
  /**
   * Retries opening a SQLite database probe when the initial attempt fails with
 @@ -111,11 +104,11 @@ type OpenDbFn = (

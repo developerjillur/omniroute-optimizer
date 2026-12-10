@@ -1,16 +1,16 @@
 diff --git a/open-sse/services/accountFallback.ts b/open-sse/services/accountFallback.ts
-index aeef74504f0c6b7bd65cff476479bad1795440bd..cb5ca66a20ce701e02f28b5470222786de490d18 100644
+index 284444477697790f063aaa9a051fb8240614df4c..37092b32443c9b87a7278b83d003d2564a678bea 100644
 --- a/open-sse/services/accountFallback.ts
 +++ b/open-sse/services/accountFallback.ts
-@@ -60,6 +60,7 @@ import {
+@@ -67,6 +67,7 @@ import {
  import { resolveUseUpstream429BreakerHints } from "../../src/shared/utils/providerHints";
- import { getCodexModelScope } from "../config/codexQuotaScopes.ts";
+ import { getCodexModelLockScope } from "../config/codexQuotaScopes.ts";
  import {
 +  getAntigravityQuotaFamily,
    getQuotaScopedModelForProvider,
    isAntigravityQuotaProvider,
  } from "./antigravityQuotaFamily.ts";
-@@ -1157,6 +1158,18 @@ export function clearAllModelLockouts(): void {
+@@ -1254,6 +1255,18 @@ export function clearAllModelLockouts(): void {
   * Check if a specific model on a specific account is locked
   * @returns {boolean}
   */
@@ -29,7 +29,7 @@ index aeef74504f0c6b7bd65cff476479bad1795440bd..cb5ca66a20ce701e02f28b5470222786
  export function isModelLocked(
    provider: string,
    connectionId: string,
-@@ -1166,7 +1179,7 @@ export function isModelLocked(
+@@ -1263,7 +1276,7 @@ export function isModelLocked(
    return exactModelLock.isAnyKeyLocked(
      modelLockouts,
      cleanupModelLockKey,
@@ -37,8 +37,8 @@ index aeef74504f0c6b7bd65cff476479bad1795440bd..cb5ca66a20ce701e02f28b5470222786
 +    getReadableModelLockKeys(provider, connectionId, model)
    );
  }
-
-@@ -1182,7 +1195,7 @@ export function getModelLockoutInfo(
+ 
+@@ -1279,7 +1292,7 @@ export function getModelLockoutInfo(
    const entry = exactModelLock.findLatestLockEntry(
      modelLockouts,
      cleanupModelLockKey,
@@ -47,7 +47,7 @@ index aeef74504f0c6b7bd65cff476479bad1795440bd..cb5ca66a20ce701e02f28b5470222786
    );
    if (!entry) return null;
    return {
-@@ -1196,7 +1209,7 @@ export function getModelLockoutInfo(
+@@ -1295,7 +1308,7 @@ export function getModelLockoutInfo(
  export function scanTransientModelLock(provider: string, model: string | null | undefined) {
    if (!model) return null;
    const marker = "__omniroute_connection_probe__";

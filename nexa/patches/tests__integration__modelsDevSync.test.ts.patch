@@ -40,7 +40,7 @@ index 7fd675a142d63f82f26398584fed674a8038a0bb..facafc86d4ec1550a2c95aeed480443d
 +  const { SQLITE_FILE } = await import("../../src/lib/db/core.ts");
 +  assert.equal(SQLITE_FILE, join(testDataDir, "storage.sqlite"));
  });
-
+ 
 -after(() => {
 -  if (existsSync(TEST_DB)) unlinkSync(TEST_DB);
 +after(async () => {
@@ -51,7 +51,7 @@ index 7fd675a142d63f82f26398584fed674a8038a0bb..facafc86d4ec1550a2c95aeed480443d
 +  else process.env.DATA_DIR = originalDataDir;
 +  rmSync(testDataDir, { recursive: true, force: true });
  });
-
+ 
 -describe("modelsDevSync — integration: live fetch → DB → retrieve", () => {
 +describe("modelsDevSync — integration: supplier response → DB → retrieve", () => {
    it("fetches, saves pricing, and retrieves from DB", async () => {
@@ -60,7 +60,7 @@ index 7fd675a142d63f82f26398584fed674a8038a0bb..facafc86d4ec1550a2c95aeed480443d
 @@ -31,7 +40,7 @@ describe("modelsDevSync — integration: live fetch → DB → retrieve", () =>
        clearModelsDevCapabilities,
      } = await import("../../src/lib/modelsDevSync.ts");
-
+ 
 -    // 1. Sync from live API
 +    // 1. Sync through the production fetch and transformation pipeline.
      const result = await syncModelsDev({ dryRun: false, syncCapabilities: true });
@@ -69,7 +69,7 @@ index 7fd675a142d63f82f26398584fed674a8038a0bb..facafc86d4ec1550a2c95aeed480443d
 @@ -41,15 +50,18 @@ describe("modelsDevSync — integration: live fetch → DB → retrieve", () =>
        `should have capabilities, got ${result.capabilityCount}`
      );
-
+ 
 -    // 2. Retrieve pricing from DB
 +    // 2. Reopen SQLite before looking up saved data.
 +    assert.ok(existsSync(join(testDataDir, "storage.sqlite")));
@@ -77,7 +77,7 @@ index 7fd675a142d63f82f26398584fed674a8038a0bb..facafc86d4ec1550a2c95aeed480443d
 +    resetDbInstance();
      const pricing = getModelsDevPricing();
      assert.ok(Object.keys(pricing).length > 0, "should have pricing in DB");
-
+ 
      // 3. Verify specific known models
      assert.ok(pricing.openai, "openai pricing should exist");
      assert.ok(pricing.openai["gpt-4o"], "gpt-4o pricing should exist in openai");
@@ -85,38 +85,38 @@ index 7fd675a142d63f82f26398584fed674a8038a0bb..facafc86d4ec1550a2c95aeed480443d
 -    assert.ok(pricing.openai["gpt-4o"].output > 0, "gpt-4o output price should be > 0");
 +    assert.equal(pricing.openai["gpt-4o"].input, 2.5);
 +    assert.equal(pricing.openai["gpt-4o"].output, 10);
-
+ 
      assert.ok(pricing.anthropic, "anthropic pricing should exist");
      const claudeModels = Object.keys(pricing.anthropic).filter((m) => m.includes("claude"));
 @@ -148,7 +160,7 @@ describe("modelsDevSync — resolution order: user > models.dev > LiteLLM > defa
-
+ 
    it("getPricing() merges all layers correctly", async () => {
      const { getPricing } = await import("../../src/lib/db/settings.ts");
 -    const { syncModelsDev, clearModelsDevPricing, saveModelsDevPricing } =
 +    const { syncModelsDev, clearModelsDevPricing } =
        await import("../../src/lib/modelsDevSync.ts");
      const { updatePricing, resetPricing } = await import("../../src/lib/db/settings.ts");
-
+ 
 @@ -156,13 +168,15 @@ describe("modelsDevSync — resolution order: user > models.dev > LiteLLM > defa
      clearModelsDevPricing();
-
+ 
      // Sync models.dev pricing
 -    await syncModelsDev({ dryRun: false, syncCapabilities: false });
 +    const sync = await syncModelsDev({ dryRun: false, syncCapabilities: false });
 +    assert.equal(sync.success, true, sync.error);
-
+ 
      // Get merged pricing
      const merged = await getPricing();
-
+ 
      // Should have openai pricing (either from models.dev or hardcoded defaults)
 -    assert.ok(merged.openai || merged.cx, "should have openai/cx pricing in merged result");
 +    assert.equal(merged["unknown-provider"]["some-model"].input, 1);
 +    assert.equal(merged.openai["gpt-4o"].input, 2.5);
-
+ 
      // Add a user override
      await updatePricing({
 @@ -181,6 +195,7 @@ describe("modelsDevSync — resolution order: user > models.dev > LiteLLM > defa
-
+ 
      // Reset the override
      await resetPricing("openai", "gpt-4o");
 +    assert.equal((await getPricing()).openai["gpt-4o"].input, 2.5);

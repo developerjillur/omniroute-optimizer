@@ -4,7 +4,7 @@ index 55e7576c1a215040aa3eadfbd36aafc57252845e..98816345ab9b93e4dc75060d6fd4ec3d
 +++ b/src/app/api/v1/models/catalogPricing.ts
 @@ -25,7 +25,7 @@
   */
-
+ 
  import { getCachedPricing } from "@/lib/db/readCache";
 -import { findModelPricing, findProviderPricing } from "@/lib/db/settings/pricing";
 +import { findPricingRow, getProviderPricingTables } from "@/lib/db/settings/pricing";

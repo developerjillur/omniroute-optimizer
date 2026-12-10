@@ -5,18 +5,18 @@ index 43eee96b24d184cedcd72684378fb583ac649b77..9692a996ea85718aff4e96e5a21a909a
 @@ -3,7 +3,9 @@ import net from "node:net";
  import { randomBytes, timingSafeEqual } from "node:crypto";
  import { readFileSync, writeFileSync } from "node:fs";
-
+ 
 -const listenPort = Number(process.env.CDP_PROXY_LISTEN_PORT) || 9223;
 +const requestedPort = process.env.CDP_PROXY_LISTEN_PORT;
 +const listenPort = requestedPort === "0" ? 0 : Number(requestedPort) || 9223;
 +const listenHost = process.env.CDP_PROXY_LISTEN_HOST || "0.0.0.0";
  const upstreamHost = "127.0.0.1";
  const upstreamPort = Number(process.env.CDP_PROXY_UPSTREAM_PORT) || 9222;
-
+ 
 @@ -132,6 +134,6 @@ server.on("upgrade", (request, socket, head) => {
    upstream.on("error", () => socket.destroy());
  });
-
+ 
 -server.listen(listenPort, "0.0.0.0", () => {
 -  console.error(`[cdp-proxy] listening on 0.0.0.0:${listenPort}`);
 +server.listen(listenPort, listenHost, () => {

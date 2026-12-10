@@ -5,16 +5,16 @@ index 264790933607086db2a7891829446bc13c734178..dbb0c28255902833440eaa58c598cb77
 @@ -181,7 +181,7 @@ test("deleteSubscription unbinds and removes its proxy rows", async () => {
    assert.equal(subRow, undefined);
  });
-
+ 
 -test("global→rule switch re-evaluates binding: drops global, binds the selected provider scope", async () => {
 +test("global→rule switch re-evaluates binding: drops global, binds the selected provider scope", async (t) => {
    await reset();
    const db = core.getDbInstance();
-
+ 
 @@ -204,21 +204,16 @@ test("global→rule switch re-evaluates binding: drops global, binds the selecte
    assert.ok(before, "global mode should resolve the node for any connection");
    assert.equal(before?.proxy.host, "10.0.0.5");
-
+ 
 -  // Switch to RULE mode targeting provider provA. updateSubscription must
 -  // detach the previous global binding (unapplySubscription) and re-bind the
 -  // pool to the selected provider scope. Stub fetch so syncSubscription's
@@ -40,13 +40,13 @@ index 264790933607086db2a7891829446bc13c734178..dbb0c28255902833440eaa58c598cb77
 +  });
 +  assert.equal(updated?.status, "ok", updated?.error ?? "the subscription must resync");
 +  assert.deepEqual(updated.ruleProviders, ["provA"]);
-
+ 
    // The global binding must be gone.
    const afterGlobal = await proxies.resolveProxyForConnectionFromRegistry("connAny");
 @@ -233,6 +228,43 @@ test("global→rule switch re-evaluates binding: drops global, binds the selecte
    assert.equal(afterRule?.proxy.host, "10.0.0.5");
  });
-
+ 
 +test("a scope change keeps previously synced nodes when the same feed cannot refresh", async (t) => {
 +  await reset();
 +  const db = core.getDbInstance();
@@ -89,7 +89,7 @@ index 264790933607086db2a7891829446bc13c734178..dbb0c28255902833440eaa58c598cb77
  // real local (127.0.0.1) HTTP server failed with "Fetch failed: Subscription URL is not
 @@ -241,12 +273,12 @@ test("global→rule switch re-evaluates binding: drops global, binds the selecte
  // is proven end-to-end through assertSafeFetchTarget's SSRF guard.
-
+ 
  function startLocalSubscriptionServer(
 -  body: string
 +  body: string | (() => string)

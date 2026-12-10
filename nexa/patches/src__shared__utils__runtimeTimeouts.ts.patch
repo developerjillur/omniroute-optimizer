@@ -5,7 +5,7 @@ index 518a77317bb849313589beef4bf797ef20f12960..d676877b7af30040e4c220947d88e622
 @@ -249,6 +249,19 @@ export function getUpstreamTimeoutConfig(
    };
  }
-
+ 
 +// A provider count is a preflight with a local fallback. It does not need the
 +// generation timeout of a long-running model.
 +export function getProviderTokenCountTimeoutMs(

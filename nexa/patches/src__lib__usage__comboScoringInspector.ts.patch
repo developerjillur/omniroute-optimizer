@@ -21,7 +21,7 @@ index 52953dea1702db52ba4b282b427763db4174ad7f..cc67e58777e5594b6e5fdf769b9e966c
 +  }
 +  return validateWeights(explicit) ? explicit : normalized;
  }
-
+ 
  function resolveInspectorWeights(combo: ComboRecord | undefined): InspectorWeights {
 @@ -194,6 +200,7 @@ function buildEmptyAutopilotReport(options: ComboScoringInspectorOptions): Combo
        degradedCount: 0,

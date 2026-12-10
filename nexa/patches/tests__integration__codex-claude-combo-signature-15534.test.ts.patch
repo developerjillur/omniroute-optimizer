@@ -1,5 +1,5 @@
 diff --git a/tests/integration/codex-claude-combo-signature-15534.test.ts b/tests/integration/codex-claude-combo-signature-15534.test.ts
-index 3890dadf5d0f01049c9a9cb3f733ff8871ee2f16..7cbeb7a12c4108c00d9609b24446e233db558c34 100644
+index 3890dadf5d0f01049c9a9cb3f733ff8871ee2f16..7c580bd30bd30d8887e48465613e8c330d1fec8c 100644
 --- a/tests/integration/codex-claude-combo-signature-15534.test.ts
 +++ b/tests/integration/codex-claude-combo-signature-15534.test.ts
 @@ -14,13 +14,12 @@ import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
@@ -20,12 +20,12 @@ index 3890dadf5d0f01049c9a9cb3f733ff8871ee2f16..7cbeb7a12c4108c00d9609b24446e233
 + *    upstream. An unpositioned rejection removes historical thinking while
 + *    preserving the active tool cycle verbatim.
   */
-
+ 
  const harness = await createChatPipelineHarness("codex-claude-sig-15534");
 @@ -156,13 +155,13 @@ function codexResponsesSse() {
      .join("");
  }
-
+ 
 -function anthropicSignature400() {
 +function anthropicSignature400(message: string) {
    return new Response(
@@ -41,7 +41,7 @@ index 3890dadf5d0f01049c9a9cb3f733ff8871ee2f16..7cbeb7a12c4108c00d9609b24446e233
 @@ -261,7 +260,7 @@ test("#15534 real path: codex encrypted reasoning never sends a signed thinking
    }
  });
-
+ 
 -test("#15534 real path: a foreign signed-empty historical block is sanitized, rejected once, and recovered without touching the active tool cycle", async () => {
 +test("#15534 real path: a positioned rejection removes the dependent thinking suffix and preserves the active tool call and result", async () => {
    await seedConnection("claude", { apiKey: "sk-claude-15534-foreign" });
@@ -49,7 +49,7 @@ index 3890dadf5d0f01049c9a9cb3f733ff8871ee2f16..7cbeb7a12c4108c00d9609b24446e233
      name: "sig-15534-foreign",
 @@ -271,7 +270,7 @@ test("#15534 real path: a foreign signed-empty historical block is sanitized, re
    });
-
+ 
    // Deliberately FOREIGN signed-empty thinking in HISTORICAL turns, plus a
 -  // complete active tool cycle whose thinking must survive recovery verbatim.
 +  // complete active tool cycle behind the reported rejection position.
@@ -66,11 +66,11 @@ index 3890dadf5d0f01049c9a9cb3f733ff8871ee2f16..7cbeb7a12c4108c00d9609b24446e233
 +    }
      return buildClaudeResponse("Recovered after signature retry", "claude-opus-5-5");
    };
-
+ 
 @@ -328,10 +329,7 @@ test("#15534 real path: a foreign signed-empty historical block is sanitized, re
-
+ 
    assert.equal(claudeBodies.length, 2, "recovery is bounded to one retry");
-
+ 
 -  // First wire body: the foreign signed thinking in HISTORICAL turns must NOT
 -  // reach Anthropic as a signed `thinking` block (claudeHelper's historical
 -  // sanitization converts it to redacted_thinking); the signed form only
@@ -82,7 +82,7 @@ index 3890dadf5d0f01049c9a9cb3f733ff8871ee2f16..7cbeb7a12c4108c00d9609b24446e233
 @@ -360,7 +358,10 @@ test("#15534 real path: a foreign signed-empty historical block is sanitized, re
      "active tool_use is present on the first attempt"
    );
-
+ 
 -  // Retry body: historical thinking removed, active-cycle thinking preserved.
 +  const activeThinking = clientBody.messages[3].content[0];
 +  assert.deepEqual(firstThinking.find((b) => b.signature === "ACTIVE_CYCLE_SIG"), activeThinking);
@@ -130,7 +130,7 @@ index 3890dadf5d0f01049c9a9cb3f733ff8871ee2f16..7cbeb7a12c4108c00d9609b24446e233
 +  ];
 +  const toolResult = { type: "tool_result", tool_use_id: "toolu_native_15534", content: "ready" };
 +  const bodies: OutboundBody[] = [];
-+  globalThis.fetch = async (url, init = {}) => {
++  globalThis.fetch = async (url, init: RequestInit = {}) => {
 +    assert.equal(new URL(String(url)).hostname, "api.anthropic.com");
 +    assert.equal(typeof init.body, "string");
 +    bodies.push(JSON.parse(String(init.body)));

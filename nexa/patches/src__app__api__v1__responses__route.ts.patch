@@ -1,5 +1,5 @@
 diff --git a/src/app/api/v1/responses/route.ts b/src/app/api/v1/responses/route.ts
-index f95a93e6137c04330bd0e180a2addf782c087bde..4de34fe5fb99aff7d8cb0fe00affb9fdee8d983a 100644
+index 502532466126e07597fb421b9f994206ff3ef545..0e4971ca646fe98d8edda25f9ef8400bd699defd 100644
 --- a/src/app/api/v1/responses/route.ts
 +++ b/src/app/api/v1/responses/route.ts
 @@ -6,7 +6,7 @@ import { CORS_HEADERS } from "@/shared/utils/cors";
@@ -11,25 +11,39 @@ index f95a93e6137c04330bd0e180a2addf782c087bde..4de34fe5fb99aff7d8cb0fe00affb9fd
  import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
  import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
  import {
-@@ -239,8 +239,11 @@ async function postHandler(request: any) {
-       const { signal: streamSignal, deadlineController } = createStreamDeadlineSignal(
+@@ -239,14 +239,21 @@ async function postHandler(request: any) {
          request.signal
        );
-+      const stream = startTrackedStream(correlationId, () =>
-+        handleChat(resolved, null, resolvedBody, correlationId, streamSignal)
-+      );
-       const handlerResponse = releaseChatAdmissionAfterHandler(
--        handleChat(resolved, null, resolvedBody, correlationId, streamSignal),
-+        stream.response,
-         admission.lease,
-         { signal: streamSignal }
-       );
-@@ -254,7 +257,7 @@ async function postHandler(request: any) {
+       const keepaliveFrame = buildRequestKeepaliveFrame(resolvedBody);
+-      const dispatch = () =>
+-        releaseChatAdmissionAfterHandler(
++      // The tracked stream is started inside dispatch: the required-key transport runs dispatch
++      // in its own authorization context. The id header is added to the shared headers object
++      // before the keepalive response reads it (dispatch runs first on every path).
++      const extraHeaders: Record<string, string> = { "X-Correlation-Id": correlationId };
++      const dispatch = () => {
++        const stream = startTrackedStream(correlationId, () =>
+           handleChat(resolved, null, resolvedBody, correlationId, streamSignal).then((response) =>
+             formatResponsesContextOverflow(response, keepaliveFrame)
+-          ),
+-          admission.lease,
+-          { signal: streamSignal }
++          )
+         );
++        extraHeaders["X-OmniRoute-Request-Id"] = stream.id;
++        return releaseChatAdmissionAfterHandler(stream.response, admission.lease, {
++          signal: streamSignal,
++        });
++      };
+       return await withRequiredApiKeyKeepalive(dispatch, {
+         signal: streamSignal,
+         thresholdMs,
+@@ -256,7 +263,7 @@ async function postHandler(request: any) {
            intervalMs: SSE_HEARTBEAT_INTERVAL_MS,
          },
          errorFrame: OPENAI_RESPONSES_ERROR_FRAME,
 -        extraHeaders: { "X-Correlation-Id": correlationId },
-+        extraHeaders: { "X-Correlation-Id": correlationId, "X-OmniRoute-Request-Id": stream.id },
++        extraHeaders,
          correlationId,
          deadlineController,
        });

@@ -1,10 +1,10 @@
 diff --git a/src/lib/db/databaseSettings.ts b/src/lib/db/databaseSettings.ts
-index eceb4abfad48ed74faeb70ad9a79c01e83f09066..aafd97601697ea653bd52a84cbc50a2ad6c43b4a 100644
+index 79c2eb8210ae1da14c32e42e32547d15f4f9800e..33acd4ca4ef4ae6e9f7a3033cfda5e6d04bb6c83 100644
 --- a/src/lib/db/databaseSettings.ts
 +++ b/src/lib/db/databaseSettings.ts
-@@ -500,7 +500,7 @@ export function getDatabaseSettings(): DatabaseSettings {
+@@ -503,7 +503,7 @@ export function getDatabaseSettings(): DatabaseSettings {
  }
-
+ 
  export function updateDatabaseSettings(
 -  updates: Partial<UserDatabaseSettings>
 +  updates: { [Section in keyof UserDatabaseSettings]?: Partial<UserDatabaseSettings[Section]> }

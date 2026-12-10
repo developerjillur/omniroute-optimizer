@@ -1,8 +1,8 @@
 diff --git a/src/app/(dashboard)/dashboard/costs/components/ApiKeyUsageLimitCard.tsx b/src/app/(dashboard)/dashboard/costs/components/ApiKeyUsageLimitCard.tsx
-index 76111c0beeeee1db747bc25085f46965a7b212d8..a7477ab3623e6c55ffc4cd5093b2515377d0be78 100644
+index 2657c3bb36637624cb4f7fc875daad626a8bd144..742ca0e131b70095c211a7896ff0e428274e5e4e 100644
 --- a/src/app/(dashboard)/dashboard/costs/components/ApiKeyUsageLimitCard.tsx
 +++ b/src/app/(dashboard)/dashboard/costs/components/ApiKeyUsageLimitCard.tsx
-@@ -89,11 +89,18 @@ export function ApiKeyUsageLimitCard({
+@@ -94,11 +94,18 @@ export function ApiKeyUsageLimitCard({
    const [saving, setSaving] = useState(false);
    const [error, setError] = useState<string | null>(null);
  

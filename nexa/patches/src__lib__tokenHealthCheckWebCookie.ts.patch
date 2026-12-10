@@ -5,9 +5,9 @@ index e54df232738cd087409b2a7fa27c7026f6a6dcc1..108d44babe6f636547089152f215f724
 @@ -34,7 +34,7 @@ export interface WebCookieProbeConnection {
    lastHealthCheckAt?: string | null;
  }
-
+ 
 -type LogFn = (...msg: unknown[]) => void;
 +type LogFn = (message: string, ...args: unknown[]) => void;
-
+ 
  /** True when `provider` is a catalogued web-cookie provider this module can probe. */
  export function isWebCookieHealthProbeCandidate(provider: unknown): boolean {

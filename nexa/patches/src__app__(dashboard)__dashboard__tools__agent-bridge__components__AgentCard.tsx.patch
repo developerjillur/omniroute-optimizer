@@ -1,5 +1,5 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentCard.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentCard.tsx
-index 0a0217e3592a430d6fc219820eb70dfb4d7bdcf7..bf0aa1320c25c5c6d49268df61a45fac43c0a705 100644
+index 43bf957fef69c20c3fd333b0a64b6b75a7054597..e1fa55fd9f46e58f69d263b3d65f7bd0d61714fb 100644
 --- a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentCard.tsx
 +++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentCard.tsx
 @@ -14,8 +14,7 @@ import { ModelMappingTable } from "./ModelMappingTable";
@@ -9,9 +9,9 @@ index 0a0217e3592a430d6fc219820eb70dfb4d7bdcf7..bf0aa1320c25c5c6d49268df61a45fac
 -import type { AgentStateEntry, AgentBridgeServerState } from "../AgentBridgePageClient";
 -import type { MappingRow } from "./ModelMappingTable";
 +import type { AgentStateEntry, AgentBridgeServerState, MappingRow } from "../types";
-
+ 
  const RISK_STORAGE_KEY_PREFIX = "omniroute-agentbridge-risk-dismissed-";
-
+ 
 @@ -64,7 +63,7 @@ export function AgentCard({
    const setupCompleted = agentState?.setup_completed ?? false;
    // Fix #8656 Issue A: Use server-level cert trust as fallback
@@ -19,5 +19,5 @@ index 0a0217e3592a430d6fc219820eb70dfb4d7bdcf7..bf0aa1320c25c5c6d49268df61a45fac
 -  const certTrusted = agentState?.cert_trusted ?? serverState.certTrusted ?? false;
 +  const certTrusted = serverState.certTrusted ?? agentState?.cert_trusted ?? false;
    const isInvestigating = target.viability === "investigating";
-
+ 
    const getStatusBadge = () => {

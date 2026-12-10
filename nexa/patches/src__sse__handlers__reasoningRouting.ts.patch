@@ -5,7 +5,7 @@ index ff94673ad69e0c6caa58439b0ea3c37e06e8f456..06b85cb9db76455ad293f73c3bb38dcb
 @@ -43,17 +43,9 @@ async function resolveDecision(input: Parameters<typeof resolveReasoningRoutingR
    }
  }
-
+ 
 -/**
 - * Either the rewritten request, or a `response` to short-circuit with. Declared
 - * rather than inferred: two of the three returns carry only `response`, so the
@@ -20,13 +20,13 @@ index ff94673ad69e0c6caa58439b0ea3c37e06e8f456..06b85cb9db76455ad293f73c3bb38dcb
 +type AppliedDecision =
 +  | { body: unknown; modelStr: string; response: null }
 +  | { response: Response };
-
+ 
  function applyDecision(
    request: Request,
 @@ -71,7 +63,7 @@ function applyDecision(
      };
    }
-
+ 
 -  return validateApiKeyRoutingTarget(request, policy.apiKey, apiKeyInfo, decision.targetModel).then(
 +  return validateApiKeyRoutingTarget(request, policy.apiKey ?? null, apiKeyInfo, decision.targetModel).then(
      (rejection) => {
@@ -34,7 +34,7 @@ index ff94673ad69e0c6caa58439b0ea3c37e06e8f456..06b85cb9db76455ad293f73c3bb38dcb
          log.warn("REASONING_ROUTE", `Rule ${decision.rule.id} target rejected by API key policy`);
 @@ -157,7 +149,7 @@ export async function applyReasoningRouting({
    }
-
+ 
    const applied = await applyDecision(request, body, policy, apiKeyInfo, decision);
 -  if (applied.response) {
 +  if (!("modelStr" in applied)) {

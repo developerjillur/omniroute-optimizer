@@ -1,13 +1,13 @@
 diff --git a/src/app/api/v1/models/catalogCache.ts b/src/app/api/v1/models/catalogCache.ts
-index 4c8cf5d5d7edf761f502679544cc9c38b1c93292..8ff67323648232f0323e770372926a002d932e26 100644
+index c5fef2481ecd8d8ee0341023ec797e1702c53abe..0f1e62dbbe3c1f04a58a252f8d355476ba0c7a33 100644
 --- a/src/app/api/v1/models/catalogCache.ts
 +++ b/src/app/api/v1/models/catalogCache.ts
-@@ -277,7 +277,7 @@ const catalogInFlight = new Map<string, InFlightBuild>();
-
+@@ -292,7 +292,7 @@ const catalogInFlight = new Map<string, InFlightBuild>();
+ 
  let _catalogBuilderRuns = 0;
-
--function buildCatalogCacheKey(request: Request, catalogSettings?: CatalogCacheOptions): string {
-+export function buildCatalogCacheKey(request: Request, catalogSettings?: CatalogCacheOptions): string {
-   const url = new URL(request.url);
-   const prefix = url.searchParams.get("prefix") || "";
-   const apiKey = extractApiKey(request) || "";
+ 
+-function buildCatalogCacheKey(
++export function buildCatalogCacheKey(
+   request: Request,
+   catalogSettings?: CatalogCacheOptions,
+   launch: LaunchCatalogCacheIdentity | null = launchCatalogCacheIdentity(request)

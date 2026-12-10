@@ -1,8 +1,8 @@
 diff --git a/open-sse/services/modelFamilyFallback.ts b/open-sse/services/modelFamilyFallback.ts
-index f234f72f67288946555e16073244644ea4c10a84..afc8dbf4e00544d989f202b80c8b5455f26cbd3f 100644
+index 4c0d9fdfbefa6c8cc07405ee290c1d76499f4baf..e0654d63e7d696bf624086f54d6927ad30bb562e 100644
 --- a/open-sse/services/modelFamilyFallback.ts
 +++ b/open-sse/services/modelFamilyFallback.ts
-@@ -304,6 +304,9 @@ export function getNextFamilyFallback(
+@@ -305,6 +305,9 @@ export function getNextFamilyFallback(
  ): string | null {
    const resolved = resolveProviderFamilyCandidates(currentModel, providerHint);
    if (!resolved) return null;

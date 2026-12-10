@@ -1,8 +1,8 @@
 diff --git a/open-sse/handlers/responseTranslator.ts b/open-sse/handlers/responseTranslator.ts
-index 65c69f38fb394ace988ba6330edfe7cc9c5f4964..f193efffe1aa32d4192794b961347335f9604c4c 100644
+index 74c95d28d0186520f481e892182b104129e3bac5..da13ed00165d0ed9365de580c082586fbf938710 100644
 --- a/open-sse/handlers/responseTranslator.ts
 +++ b/open-sse/handlers/responseTranslator.ts
-@@ -14,6 +14,7 @@ import {
+@@ -16,6 +16,7 @@ import {
    pickCacheCreationInPrompt,
  } from "../utils/pickCacheCreationTokens.ts";
  import {
@@ -10,7 +10,7 @@ index 65c69f38fb394ace988ba6330edfe7cc9c5f4964..f193efffe1aa32d4192794b961347335
    normalizeOpenAICompatibleFinishReasonString,
    openAIFinishReasonToClaudeStopReason,
  } from "../utils/finishReason.ts";
-@@ -327,6 +328,7 @@ export function translateNonStreamingResponse(
+@@ -363,6 +364,7 @@ export function translateNonStreamingResponse(
      // truncated or filtered turn, not a clean stop.
      const finishReason = computeFinishReason({
        toolCallIndex: toolCalls.length,
@@ -18,7 +18,7 @@ index 65c69f38fb394ace988ba6330edfe7cc9c5f4964..f193efffe1aa32d4192794b961347335
        incompleteReason: toRecord(response.incomplete_details).reason,
      });
  
-@@ -848,6 +850,8 @@ function convertOpenAINonStreamingToClaude(
+@@ -907,6 +909,8 @@ function convertOpenAINonStreamingToClaude(
  
    let hasTextOrReasoning = false;
  
@@ -27,7 +27,7 @@ index 65c69f38fb394ace988ba6330edfe7cc9c5f4964..f193efffe1aa32d4192794b961347335
    const reasoningText = resolveReasoningText(messageObj);
    // `requestedThinking === false` (client explicitly opted out): mirror the
    // streaming translator's gate. When ordinary content is present, reasoning
-@@ -858,7 +862,7 @@ function convertOpenAINonStreamingToClaude(
+@@ -917,7 +921,7 @@ function convertOpenAINonStreamingToClaude(
    // `requestedThinking === undefined` (legacy callers that do not pass it)
    // keeps the original "always a thinking block" relay.
    const suppressThinking = requestedThinking === false;
@@ -36,7 +36,7 @@ index 65c69f38fb394ace988ba6330edfe7cc9c5f4964..f193efffe1aa32d4192794b961347335
      hasTextOrReasoning = true;
      content.push({
        type: "thinking",
-@@ -866,60 +870,72 @@ function convertOpenAINonStreamingToClaude(
+@@ -926,60 +930,72 @@ function convertOpenAINonStreamingToClaude(
      });
    }
  

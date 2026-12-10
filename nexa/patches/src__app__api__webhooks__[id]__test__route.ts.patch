@@ -3,7 +3,7 @@ index c94f18ec494dbd162a0676258074af602ab0d8fb..368e5c9e877ae202ee5f755ea0304ade
 --- a/src/app/api/webhooks/[id]/test/route.ts
 +++ b/src/app/api/webhooks/[id]/test/route.ts
 @@ -19,7 +19,7 @@ const MAX_RESPONSE_BODY = 2048;
-
+ 
  async function testFetch(
    url: string,
 -  body: Record<string, unknown>,
@@ -14,12 +14,12 @@ index c94f18ec494dbd162a0676258074af602ab0d8fb..368e5c9e877ae202ee5f755ea0304ade
 @@ -99,15 +99,15 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
      };
      const testPayload = { event: "test.ping", timestamp: new Date().toISOString(), data: testData };
-
+ 
 -    let payloadSent: Record<string, unknown>;
 +    let payloadSent: object;
      let fetchUrl: string;
      let extraHeaders: Record<string, string> = {};
-
+ 
      if (kind === "slack") {
 -      payloadSent = buildSlackPayload("test.ping", testData) as Record<string, unknown>;
 +      payloadSent = buildSlackPayload("test.ping", testData);

@@ -8,7 +8,7 @@ index 3c6df55bf9c6c454ca2339d7a60aabdac62f93f8..ea1e9cd1f869ef08efbb93f3ae441bb7
  import { recordProviderQuotaResetEventIfChanged } from "@/lib/db/quotaResetEvents";
 -import { ACTIVE_TTL_MS, parseDate, type QuotaCacheEntry, type QuotaInfo } from "./quotaCacheState";
 +import { isFreshQuotaObservation, parseDate, type QuotaCacheEntry, type QuotaInfo } from "./quotaCacheState";
-
+ 
  /**
   * #4438 — Decide whether a quota snapshot row is worth persisting.
 @@ -61,8 +61,7 @@ function savedCodexSnapshotMatches(

@@ -1,0 +1,13 @@
+diff --git a/tests/unit/cli-sqlite-construction-fallback-8826.test.ts b/tests/unit/cli-sqlite-construction-fallback-8826.test.ts
+index f604b2ba01716c2d3276c41f7cc22f0c211af8d3..338b932434eb83037bbe3d1959c30322a1bde89d 100644
+--- a/tests/unit/cli-sqlite-construction-fallback-8826.test.ts
++++ b/tests/unit/cli-sqlite-construction-fallback-8826.test.ts
+@@ -59,7 +59,7 @@ test("#8826: openOmniRouteDb() falls back to node:sqlite when better-sqlite3 nat
+ 
+   assert.ok(result.db, "openOmniRouteDb() should return a working db adapter");
+   assert.equal(
+-    result.db.driver,
++    (result.db as unknown as { driver?: string }).driver,
+     "node:sqlite",
+     "should fall back to node:sqlite when better-sqlite3 constructor throws (#8826)"
+   );

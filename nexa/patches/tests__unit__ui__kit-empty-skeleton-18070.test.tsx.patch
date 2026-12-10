@@ -1,17 +1,17 @@
-diff --git a/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/kit-empty-skeleton-18070.test.tsx b/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/kit-empty-skeleton-18070.test.tsx
-index 51ea9509018f8db9e7b742a9c91137e011bbcd42..91af23a4f38adc732a2f23cc747ccb36278abe45 100644
---- a/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/kit-empty-skeleton-18070.test.tsx
-+++ b/src/app/(dashboard)/dashboard/providers/[id]/components/__tests__/kit-empty-skeleton-18070.test.tsx
-@@ -8,12 +8,12 @@ import EmptyConnectionsPlaceholder from "../EmptyConnectionsPlaceholder";
- import ProviderParamFilterSection from "../ProviderParamFilterSection";
- import type { ProviderMessageTranslator } from "../../providerPageHelpers";
-
+diff --git a/tests/unit/ui/kit-empty-skeleton-18070.test.tsx b/tests/unit/ui/kit-empty-skeleton-18070.test.tsx
+index 3f4ed29eaf417fe00ad751dedae1c1fd674ab5c3..8c2a7a9fc68a0bcf4c73bc17c983fd21c5a2c13d 100644
+--- a/tests/unit/ui/kit-empty-skeleton-18070.test.tsx
++++ b/tests/unit/ui/kit-empty-skeleton-18070.test.tsx
+@@ -8,12 +8,12 @@ import EmptyConnectionsPlaceholder from "@/app/(dashboard)/dashboard/providers/[
+ import ProviderParamFilterSection from "@/app/(dashboard)/dashboard/providers/[id]/components/ProviderParamFilterSection";
+ import type { ProviderMessageTranslator } from "@/app/(dashboard)/dashboard/providers/[id]/providerPageHelpers";
+ 
 -const stableTranslate = (key: string) => key;
 +const stableTranslate = Object.assign((key: string) => key, { rich: (key: string) => key });
  vi.mock("next-intl", () => ({
    useTranslations: () => stableTranslate,
  }));
-
+ 
 -const notify = { notify: vi.fn(), success: vi.fn(), error: vi.fn() };
 +const notify = { success: vi.fn(), error: vi.fn() };
  vi.mock("@/store/notificationStore", () => ({

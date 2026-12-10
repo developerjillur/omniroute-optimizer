@@ -1,8 +1,8 @@
 diff --git a/src/sse/services/auth.ts b/src/sse/services/auth.ts
-index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb31e43eb0 100644
+index b6b0cac6ef3ec7d2c4ee1bb8da8c164a7ab2196a..635511216d32bfd29441f1c37e0ad14effd54b41 100644
 --- a/src/sse/services/auth.ts
 +++ b/src/sse/services/auth.ts
-@@ -5,6 +5,20 @@ import { qoderSupportsCallerTools } from "@omniroute/open-sse/services/qoderCapa
+@@ -12,6 +12,20 @@ import {
  import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
  import { randomUUID } from "crypto";
  import { getProviderSearchPool } from "@omniroute/open-sse/services/providerConnectionPool.ts";
@@ -20,10 +20,10 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
 +  GOOGLE_VERIFICATION_MESSAGE,
 +} from "@/lib/providers/googleAccountHealth";
 +import { setGoogleAccountVerification } from "./googleAccountVerification.ts";
+ import { getActiveAntigravityVerificationCooldown } from "@omniroute/open-sse/services/antigravityVerification.ts";
  import { hydrateConnectionProviderSpecificData } from "./compatibleNodeBaseUrl.ts"; // #13452
  import { extractGoogApiKeyHeader } from "./googApiKeyAuth.ts";
- import {
-@@ -69,6 +83,7 @@ import { getP2CLatencyPenalties } from "@omniroute/open-sse/services/connectionL
+@@ -84,6 +98,7 @@ import { getP2CLatencyPenalties } from "@omniroute/open-sse/services/connectionL
  import {
    getCachedClaudeQuotaScopeDecision as readClaudeScope,
    getQuotaCache,
@@ -31,7 +31,7 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
    getQuotaWindowStatus,
    hydrateCodexQuotaCacheForRequest,
    isQuotaExhaustedForRequest,
-@@ -89,6 +104,7 @@ import {
+@@ -104,6 +119,7 @@ import {
  } from "./quotaPreflightPolicy";
  export { shouldApplyQuotaCutoff, resolveMinRemainingPercent } from "./quotaPreflightPolicy";
  import { isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
@@ -39,15 +39,15 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
  import {
    getQuotaScopeLabelForProvider,
    isAntigravityQuotaProvider,
-@@ -116,6 +132,7 @@ import {
+@@ -131,6 +147,7 @@ import {
    hasPerModelQuota,
    hasPerModelFailureScope,
    getRuntimeProviderProfile,
 +  type ProviderProfile,
    recordModelLockoutFailure as recordModelLockoutFailureBase,
-   retryHintBypassesMaxCooldownMs,
    isAuthoritativeRetryHintSource,
-@@ -892,6 +909,7 @@ async function materializeConnection(
+   upstreamResetDateIsAuthoritative,
+@@ -913,6 +930,7 @@ async function materializeConnection(
    } = {}
  ) {
    const providerSpecificData = await hydrateConnectionProviderSpecificData(connection);
@@ -55,40 +55,43 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
    const apiKeyHealth = providerSpecificData.apiKeyHealth as Record<string, KeyHealth> | undefined;
    if (apiKeyHealth) syncHealthFromDB(connection.id, apiKeyHealth);
    const releaseOAuthSession =
-@@ -1106,6 +1124,8 @@ export async function getProviderCredentials(
+@@ -1161,6 +1179,8 @@ export async function getProviderCredentials(
      // Fetched early so the session-affinity-pin override (#5903) can consult
      // the TTL before forcedConnectionId narrows the connection pool.
      const settings = await getCachedSettings();
 +    const cachedQuotaFilteringEnabled =
 +      resolveResilienceSettings(settings).quotaPreflight.cachedQuotaFilteringEnabled !== false;
      const sessionAffinityTtlMs = resolveSessionAffinityTtlMs(provider, options, settings);
-
+ 
      // Fix #922: Check for aliases (nvidia/nvidia_nim) to ensure credentials are found
-@@ -1118,6 +1138,7 @@ export async function getProviderCredentials(
-     let connections = (Array.isArray(connectionsRaw) ? connectionsRaw : [])
-       .map(createLazyConnectionView)
-       .filter((conn) => conn.id.length > 0);
-+    if (isGoogleCloudAccount(provider)) connections = connections.filter((conn) => !hasGoogleTermsBlock(conn));
+@@ -1177,6 +1197,8 @@ export async function getProviderCredentials(
+       activeInventoryConnections,
+       options.serviceKind
+     );
++    if (isGoogleCloudAccount(provider))
++      connections = connections.filter((conn) => !hasGoogleTermsBlock(conn));
      if (isAlibabaModelStudioProvider(provider)) {
        for (const conn of connections) {
          rehydrateAlibabaFreeDrainedModelLocks(
-@@ -1132,13 +1153,14 @@ export async function getProviderCredentials(
+@@ -1191,6 +1213,7 @@ export async function getProviderCredentials(
      if (allowedConnections && allowedConnections.length > 0) {
        connections = connections.filter((conn) => allowedConnections.includes(conn.id));
      }
 +    connections = restrictModelTestConnections(connections);
      // The active, key-scoped pool before any pin narrows it: per-account catalogs (antigravity/agy)
      // judge "does some account list the model" over the whole pool, not just the pinned account.
-     const inventoryPoolConnections = connections;
+     // Codex entitlements and Azure deployment ownership are known across all active accounts,
+@@ -1202,7 +1225,8 @@ export async function getProviderCredentials(
      let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
      if (forcedConnectionId && !connections.some((c) => c.id === forcedConnectionId)) {
        const pinnedRaw = await getCachedProviderConnectionById(forcedConnectionId);
--      const pinnedRow = pinnedRaw ? toProviderConnection(pinnedRaw) : null;
-+      const pinnedRow = pinnedRaw && !hasGoogleTermsBlock(pinnedRaw) ? toProviderConnection(pinnedRaw) : null;
-       const nowMs = Date.now();
-       const decision = selectExplicitInactiveProbe({
-         forcedConnectionId,
-@@ -1181,7 +1203,7 @@ export async function getProviderCredentials(
+-      const candidate = pinnedRaw ? toProviderConnection(pinnedRaw) : null;
++      const candidate =
++        pinnedRaw && !hasGoogleTermsBlock(pinnedRaw) ? toProviderConnection(pinnedRaw) : null;
+       const pinnedRow =
+         !options.serviceKind ||
+         isMediaServiceEnabled(candidate?.providerSpecificData, options.serviceKind)
+@@ -1250,7 +1274,7 @@ export async function getProviderCredentials(
        affinityStore.driver === "redis" && options.sessionKey && sessionAffinityTtlMs > 0
          ? await affinityStore.get(options.sessionKey, provider, sessionAffinityTtlMs)
          : undefined;
@@ -97,7 +100,7 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
        forcedConnectionId =
          applySessionAffinityPin({
            affinityRecord,
-@@ -1196,7 +1218,7 @@ export async function getProviderCredentials(
+@@ -1273,7 +1297,7 @@ export async function getProviderCredentials(
            isCodexScopeUnavailable,
            isQuotaPolicyBlocked: (c) =>
              !bypassQuotaPolicy &&
@@ -105,8 +108,8 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
 +            evaluateQuotaLimitPolicy(provider, c, requestedModel).blocked,
          }) ?? forcedConnectionId;
      }
-
-@@ -1214,9 +1236,9 @@ export async function getProviderCredentials(
+ 
+@@ -1291,9 +1315,9 @@ export async function getProviderCredentials(
          excludedConnectionIds,
          connections,
          allowRateLimitedConnections,
@@ -118,7 +121,7 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
            const conn = connections.find((candidate) => candidate.id === connectionId);
            return isQuotaExhaustedForRequest(
              connectionId,
-@@ -1277,6 +1299,7 @@ export async function getProviderCredentials(
+@@ -1362,6 +1386,7 @@ export async function getProviderCredentials(
          allConnections = allConnections.filter((conn) => allowedConnections.includes(conn.id));
        }
        const blockedByKeyPolicyCount = connectionsBeforeKeyPolicy - allConnections.length;
@@ -126,7 +129,7 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
        // A scoped pool may contain an allowed but inactive account. Excluding
        // unrelated siblings does not turn that account's unavailability into a
        // permission failure. Preserve 403 for an explicitly forbidden pin.
-@@ -1416,6 +1439,7 @@ export async function getProviderCredentials(
+@@ -1508,6 +1533,7 @@ export async function getProviderCredentials(
        advertisedModelsByConnection.delete(forcedConnectionId);
      }
      // Filter out unavailable accounts and excluded connection
@@ -134,23 +137,22 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
      let availableConnections = connections.filter((c) => {
        if (excludedConnectionIds.has(c.id)) {
          connectionFilterStatus.set(c.id, "excluded");
-@@ -1453,6 +1477,13 @@ export async function getProviderCredentials(
+@@ -1545,7 +1571,11 @@ export async function getProviderCredentials(
          return false;
        }
        if (!allowSuppressedConnections && explicitProbeKind !== "probe") {
+-        if (getActiveAntigravityVerificationCooldown(c)) {
 +        if (
-+          verificationBlockedIdentities.has(googleAccountIdentity(c)) &&
-+          !isTerminalConnectionStatusForModel(c, provider, requestedModel)
++          getActiveAntigravityVerificationCooldown(c) ||
++          (verificationBlockedIdentities.has(googleAccountIdentity(c)) &&
++            !isTerminalConnectionStatusForModel(c, provider, requestedModel))
 +        ) {
-+          connectionFilterStatus.set(c.id, "verificationRequired");
-+          return false;
-+        }
-         if (!allowRateLimitedConnections && isAccountUnavailable(c.rateLimitedUntil)) {
-           connectionFilterStatus.set(c.id, "rateLimited");
+           connectionFilterStatus.set(c.id, "verificationRequired");
            return false;
-@@ -1560,6 +1591,24 @@ export async function getProviderCredentials(
+         }
+@@ -1658,6 +1688,24 @@ export async function getProviderCredentials(
      });
-
+ 
      if (availableConnections.length === 0) {
 +      if (
 +        connections.length > 0 &&
@@ -173,16 +175,16 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
        // Only plan-eligible accounts may contribute to this model's retry/cooldown hint.
        const planEligible = filterCodexPlanEligible(provider, connections, requestedModel);
        const cooldownStates: CooldownInspectionState[] = planEligible.map((connection) => {
-@@ -1721,7 +1770,7 @@ export async function getProviderCredentials(
+@@ -1839,7 +1887,7 @@ export async function getProviderCredentials(
        }
      }
-
+ 
 -    if (!bypassQuotaPolicy) {
 +    if (!bypassQuotaPolicy && cachedQuotaFilteringEnabled) {
        policyEligibleConnections = peakHourEligibleConnections.filter((connection) => {
          const evaluation = evaluateQuotaLimitPolicy(provider, connection, requestedModel);
          quotaResults.set(connection.id, { blocked: evaluation.blocked, exhausted: false });
-@@ -1797,10 +1846,12 @@ export async function getProviderCredentials(
+@@ -1915,10 +1963,12 @@ export async function getProviderCredentials(
      for (const c of policyEligibleConnections) {
        // Hosted image requests have independent eligibility; cached text quota
        // exhaustion cannot veto them or penalize their candidate ranking.
@@ -199,9 +201,9 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
          quotaResults.set(c.id, { blocked: false, exhausted: false });
        }
        const existing = quotaResults.get(c.id);
-@@ -1820,6 +1871,22 @@ export async function getProviderCredentials(
+@@ -1938,6 +1988,22 @@ export async function getProviderCredentials(
      }
-
+ 
      if (withQuota.length === 0 && exhaustedQuota.length > 0) {
 +      // A sibling excluded after an upstream failure can still have quota.
 +      // Preserve that request's failure instead of classifying the whole pool
@@ -222,7 +224,7 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
        const earliestResetAt = getEarliestFutureDate(
          exhaustedQuota.map((c) => {
            if (resolveProviderId(provider) === "claude") {
-@@ -1879,7 +1946,10 @@ export async function getProviderCredentials(
+@@ -2016,7 +2082,10 @@ export async function getProviderCredentials(
          allRateLimited: true,
          retryAfter,
          retryAfterHuman: formatRetryAfter(retryAfter),
@@ -234,7 +236,7 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
          lastErrorCode: 429,
        };
      }
-@@ -1928,6 +1998,8 @@ export async function getProviderCredentials(
+@@ -2086,6 +2155,8 @@ export async function getProviderCredentials(
      >;
      const providerOverride = providerStrategyOverrides[resolvedId] || {};
      const strategy = providerOverride.fallbackStrategy || settings.fallbackStrategy || "fill-first";
@@ -243,27 +245,27 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
      let commitSelectionSideEffects: (() => Promise<void> | void) | undefined;
      let connection = leasePolicy.activeLease
        ? allOrderedConnections.find(
-@@ -1960,7 +2032,8 @@ export async function getProviderCredentials(
-             options.sessionKey,
+@@ -2127,7 +2198,8 @@ export async function getProviderCredentials(
              allOrderedConnections,
              sessionAffinityTtlMs,
--            affinityRecord
-+            affinityRecord,
+             affinityRecord,
+-            pickNewSessionPin
++            pickNewSessionPin,
 +            !nativeClaudeSession
            )
          : null;
      const affinityConnection = connection
-@@ -1971,7 +2044,8 @@ export async function getProviderCredentials(
-             provider,
-             options.sessionKey,
+@@ -2140,7 +2212,8 @@ export async function getProviderCredentials(
              allOrderedConnections,
--            sessionAffinityTtlMs
-+            sessionAffinityTtlMs,
+             sessionAffinityTtlMs,
+             undefined,
+-            pickNewSessionPin
++            pickNewSessionPin,
 +            !nativeClaudeSession
            );
      if (affinityConnection) {
        connection = affinityConnection;
-@@ -2162,13 +2236,17 @@ export async function getProviderCredentials(
+@@ -2333,7 +2406,10 @@ export async function getProviderCredentials(
        }
      } else {
        // Default: fill-first (already sorted by priority in getProviderConnections)
@@ -273,20 +275,20 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
 +          orderedConnections[0])
 +        : orderedConnections[0];
      }
-
-     if (
+ 
+     // Spread concurrent OAuth sessions over peer accounts — except when expiry-first runs in
+@@ -2346,6 +2422,7 @@ export async function getProviderCredentials(
        options.reserveOAuthSession === true &&
        connection?.authType === "oauth" &&
--      !selectedByApiKeyPreference
-+      !selectedByApiKeyPreference &&
-+      !nativeClaudeSession
+       !selectedByApiKeyPreference &&
++      !nativeClaudeSession &&
+       !keepDeadlinePick
      ) {
        const selectedPriority = connection.priority || 999;
-       const selectedAvailability = getOAuthSessionAvailability(connection.id, options.sessionKey);
-@@ -2192,6 +2270,17 @@ export async function getProviderCredentials(
+@@ -2370,6 +2447,17 @@ export async function getProviderCredentials(
        if (moreAvailablePeer) connection = moreAvailablePeer;
      }
-
+ 
 +    if (nativeClaudeSession && !affinityConnection && connection) {
 +      const pin = planSessionAffinityConnection(
 +        provider,
@@ -301,9 +303,9 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
      let exclusiveLease: ExclusiveConnectionLease | undefined;
      if (options.lease) {
        const candidateIds = allOrderedConnections.map((candidate) => candidate.id);
-@@ -2301,6 +2390,18 @@ export async function getProviderCredentialsWithQuotaPreflight(
+@@ -2479,6 +2567,18 @@ export async function getProviderCredentialsWithQuotaPreflight(
    );
-
+ 
    const resilience = resolveResilienceSettings(await getCachedSettings());
 +  if (resilience.quotaPreflight.cachedQuotaFilteringEnabled === false) {
 +    return getProviderCredentials(
@@ -319,8 +321,8 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
 +  }
    const { warnThresholdPercent } = resilience.quotaPreflight;
    let pendingCredentialSelection: Awaited<ReturnType<typeof getProviderCredentials>> | undefined;
-
-@@ -2552,13 +2653,13 @@ async function applyEgressIpLockout(
+ 
+@@ -2730,13 +2830,13 @@ async function applyEgressIpLockout(
      const family = egressBucketedLockProviders();
      const familyPlaceholders = family.map(() => "?").join(",");
      const siblingIds = db
@@ -336,7 +338,7 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
      const now = Date.now();
      let cooledCount = 0;
      for (const id of siblingIds) {
-@@ -2627,7 +2728,7 @@ export async function markAccountUnavailable(
+@@ -2805,7 +2905,7 @@ export async function markAccountUnavailable(
    errorText: string,
    provider: string | null = null,
    model: string | null = null,
@@ -345,18 +347,21 @@ index ee6ea15091f5810edfc0df087a18fff448a2c8d2..f3ebdab74a3f8e23dca27e2f6d02fadb
    options: {
      persistUnavailableState?: boolean;
      /** Caller is the combo engine — it records its own model-level lockouts. */
-@@ -2720,6 +2821,14 @@ export async function markAccountUnavailable(
-     if (isOpencodeFreeTierRefusalForProvider(provider, status, errorText))
+@@ -2900,6 +3000,17 @@ export async function markAccountUnavailable(
        return { shouldFallback: true, cooldownMs: 0 };
-
+     }
+ 
++    // The identity-wide Google verification marker is set first; a challenge the antigravity
++    // classifier below also recognises then continues into its persisted cooldown handling.
 +    if (
 +      isGoogleVerificationFailure(provider, status, errorText) &&
 +      !(await shouldIsolateProbeFailures())
 +    ) {
 +      await setGoogleAccountVerification(connectionId, true);
-+      return { shouldFallback: true, cooldownMs: 0, reason: "project_route_error" };
++      if (!isAntigravityAccountVerificationRequired(provider, options.upstreamErrorBody, errorText))
++        return { shouldFallback: true, cooldownMs: 0, reason: "project_route_error" };
 +    }
 +
-     // A stream content stall gave up on this one request (usually a long reasoning turn
-     // with no output yet); cooling the account for it takes healthy capacity out of routing.
      if (
+       status === 403 &&
+       isAntigravityAccountVerificationRequired(provider, options.upstreamErrorBody, errorText)

@@ -9,11 +9,11 @@ index c03cf2b0796e10ab6020a6e1357573af52c8c3ba..ceba86bfa40b2a5fbd8f629f471e6c4d
 +  isModelLocked,
    lockModel,
  } from "../../open-sse/services/accountFallback.ts";
-
+ 
 @@ -83,6 +84,29 @@ test("saved family reader preserves the lock sets and deadlines of hydration", (
    }
  });
-
+ 
 +test("restored Gemini tier deadlines preserve the shared deadline and keep sibling tiers independent", (t) => {
 +  const now = Date.parse("2099-01-01T00:00:00Z");
 +  t.mock.method(Date, "now", () => now);

@@ -1,14 +1,14 @@
 diff --git a/open-sse/translator/request/openai-to-claude/thinkingConfig.ts b/open-sse/translator/request/openai-to-claude/thinkingConfig.ts
-index 20e631c6dae0b86540a0e4ee2125f1fd757212aa..df7e1f96709474c5c1e61f6bfef870bb95ef049f 100644
+index 754d7e4617c79899dd7c8ab097ea4fe5fe64a8bd..39cfb27830259ba8f0ff6eeccc7f5da5aee571a5 100644
 --- a/open-sse/translator/request/openai-to-claude/thinkingConfig.ts
 +++ b/open-sse/translator/request/openai-to-claude/thinkingConfig.ts
-@@ -59,8 +59,8 @@ function explicitThinkingConfig(
+@@ -65,8 +65,8 @@ function explicitThinkingConfig(
    return {
      thinking: {
        type: thinkingType,
--      ...(thinking.budget_tokens && { budget_tokens: thinking.budget_tokens }),
+-      ...(budgetTokens && { budget_tokens: budgetTokens }),
 -      ...(thinking.max_tokens && { max_tokens: thinking.max_tokens }),
-+      ...(thinking.budget_tokens ? { budget_tokens: thinking.budget_tokens } : {}),
++      ...(budgetTokens ? { budget_tokens: budgetTokens } : {}),
 +      ...(thinking.max_tokens ? { max_tokens: thinking.max_tokens } : {}),
      },
    };

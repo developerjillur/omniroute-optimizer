@@ -8,20 +8,20 @@ index 199416bfc80099199b7383aa7c5b61411b2f3f3f..443ca92409eb1bba5367d6ed60e289bc
  import path from "node:path";
 +import { MemoryType } from "../../src/lib/memory/types.ts";
  import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
-
+ 
  const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-reindex-"));
 @@ -23,6 +24,7 @@ const core = await import("../../src/lib/db/core.ts");
  const { updateSettings } = await import("@/lib/db/settings");
  const localDb = { updateSettings };
  const memoryStore = await import("../../src/lib/memory/store.ts");
 +const { getMemoryReindexQueue } = await import("../../src/lib/db/memoryVec.ts");
-
+ 
  const reindexRoute = await import("../../src/app/api/memory/reindex/route.ts");
  const { POST } = reindexRoute;
 @@ -42,13 +44,13 @@ async function makeAuthPostRequest(body: unknown) {
    });
  }
-
+ 
 -async function seedMemory(apiKeyId = "api-key-1") {
 +async function seedMemory(key: string) {
    return memoryStore.createMemory({
@@ -38,7 +38,7 @@ index 199416bfc80099199b7383aa7c5b61411b2f3f3f..443ca92409eb1bba5367d6ed60e289bc
    });
 @@ -80,9 +82,10 @@ test("POST /api/memory/reindex — without force: returns {started:true, pending
  });
-
+ 
  test("POST /api/memory/reindex — force=true marks all memories needs_reindex=1", async () => {
 -  // Seed some memories first
 -  await seedMemory("api-key-1");
@@ -47,7 +47,7 @@ index 199416bfc80099199b7383aa7c5b61411b2f3f3f..443ca92409eb1bba5367d6ed60e289bc
 +  const second = await seedMemory("memory-b");
 +  assert.notEqual(first.id, second.id);
 +  assert.deepEqual(getMemoryReindexQueue(2), []);
-
+ 
    const req = await makeAuthPostRequest({ force: true });
    const res = await POST(req);
 @@ -90,9 +93,11 @@ test("POST /api/memory/reindex — force=true marks all memories needs_reindex=1
@@ -63,5 +63,5 @@ index 199416bfc80099199b7383aa7c5b61411b2f3f3f..443ca92409eb1bba5367d6ed60e289bc
 +    [first.id, second.id].sort()
 +  );
  });
-
+ 
  test("POST /api/memory/reindex — 401 without auth when requireLogin=true", async () => {

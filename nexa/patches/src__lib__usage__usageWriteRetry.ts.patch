@@ -1,5 +1,5 @@
 diff --git a/src/lib/usage/usageWriteRetry.ts b/src/lib/usage/usageWriteRetry.ts
-index 865e469c50eef6d642486c1181777d0a166b4e20..2278f6fed70e134f2f8a5c24ab1ff3f35b4e525c 100644
+index 56ed002f527218f304e906dbb7cd1ff4422dd51a..19f55e01ea587782b2626d29e1fb672dbfad36a8 100644
 --- a/src/lib/usage/usageWriteRetry.ts
 +++ b/src/lib/usage/usageWriteRetry.ts
 @@ -1,3 +1,4 @@
@@ -7,7 +7,7 @@ index 865e469c50eef6d642486c1181777d0a166b4e20..2278f6fed70e134f2f8a5c24ab1ff3f3
  import { serializeUsageEvidence } from "./storedUsageEvidence";
  import { resolveUsageProvenance } from "./callContentProvenance";
  /**
-@@ -139,7 +140,7 @@
+@@ -153,7 +154,7 @@ function prepareEntry(
    return {
      entry,
      timestamp,
@@ -16,7 +16,7 @@ index 865e469c50eef6d642486c1181777d0a166b4e20..2278f6fed70e134f2f8a5c24ab1ff3f3
      // Ordinary terminal writes always resolve ownership from effective history.
      // Historical snapshot restoration belongs to the authenticated JSON importer.
      billingTeamId: resolveBillingTeamIdForApiKeyAt(entry.apiKeyId, timestamp),
-@@ -183,6 +184,7 @@
+@@ -198,6 +199,7 @@ function insertEntry(db: ReturnType<typeof getDbInstance>, prepared: PreparedEnt
      accountIdentity,
    } = prepared;
    const { providerCredits, providerCostUsd } = readReportedCost(entry.provider, entry.tokens);
@@ -24,7 +24,7 @@ index 865e469c50eef6d642486c1181777d0a166b4e20..2278f6fed70e134f2f8a5c24ab1ff3f3
    // Only a row that is actually inserted counts toward its session (dedup no-ops do not).
    // A lock fails the whole write, so the deferred retry replays the row and its session.
    const agentSessionId = recordAgentSession(db, prepared.agentSession, isWriteLockError);
-@@ -190,11 +192,11 @@
+@@ -206,11 +208,11 @@ function insertEntry(db: ReturnType<typeof getDbInstance>, prepared: PreparedEnt
      `
      INSERT INTO usage_history (provider, model, connection_id, account_key, account_label,
        account_label_priority, api_key_id, api_key_name, billing_team_id,
@@ -38,7 +38,7 @@ index 865e469c50eef6d642486c1181777d0a166b4e20..2278f6fed70e134f2f8a5c24ab1ff3f3
    `
    ).run(
      entry.provider ? resolveProviderId(entry.provider) : null,
-@@ -210,6 +212,8 @@
+@@ -226,6 +228,8 @@ function insertEntry(db: ReturnType<typeof getDbInstance>, prepared: PreparedEnt
      tokensOutput,
      getPromptCacheReadTokensOrNull(entry.tokens),
      getPromptCacheCreationTokensOrNull(entry.tokens),

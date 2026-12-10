@@ -9,7 +9,7 @@ index a0c4ce0ee0e9ecf12980409705ac5a9730dc0b41..0e1a15eb3054fa7df2a3ada53c4eee46
 +import { compressMcpDescription } from "../descriptionCompressor.ts";
  import { MCP_TOOLS, MCP_TOOL_MAP, createComboInput, createComboTool } from "../schemas/tools.ts";
  import { createMcpServer } from "../server.ts";
-
+ 
 @@ -88,7 +89,11 @@ describe("omniroute_create_combo handler (via MCP dispatch)", () => {
      const { tools } = await client.listTools();
      const tool = tools.find((t) => t.name === "omniroute_create_combo");
@@ -21,5 +21,5 @@ index a0c4ce0ee0e9ecf12980409705ac5a9730dc0b41..0e1a15eb3054fa7df2a3ada53c4eee46
 +      compressMcpDescription(createComboTool.description).compressed,
 +    ]).toContain(tool?.description);
    });
-
+ 
    it("should POST to /api/combos and return the created combo on success", async () => {

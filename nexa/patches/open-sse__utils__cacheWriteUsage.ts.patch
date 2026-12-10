@@ -1,11 +1,11 @@
 diff --git a/open-sse/utils/cacheWriteUsage.ts b/open-sse/utils/cacheWriteUsage.ts
-index 76de032c74774f171a43766d8f463863e634de88..d9ed2333ba5728109e4b1bd179fa9e414b5bf436 100644
+index 95b5b05ba678b3ed53d464f7eff6c329a242ce9e..19afe8a336f751ffe1968e2e99a943bb9c5b0080 100644
 --- a/open-sse/utils/cacheWriteUsage.ts
 +++ b/open-sse/utils/cacheWriteUsage.ts
-@@ -35,7 +35,20 @@
-       input.cache_write_tokens ??
+@@ -36,7 +36,20 @@ function sources(value: unknown) {
        usage.cache_write_tokens ??
-       usage.cacheCreation,
+       usage.cacheCreation ??
+       usage.cache_created_input_tokens, // DigitalOcean Chat Completions
 -    rawTiers: usage.cache_creation ?? prompt.cache_creation ?? input.cache_creation,
 +    rawTiers:
 +      usage.cache_creation ??

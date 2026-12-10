@@ -1,8 +1,8 @@
 diff --git a/open-sse/handlers/chatCore/streamingPipeline.ts b/open-sse/handlers/chatCore/streamingPipeline.ts
-index 936aa76805440034192c1a092009d123efef84a1..b0f486e588209aea75b0dfd25d6ff3929c858870 100644
+index 1215b27c1c5c674146790297583538155f649dd0..1db5236a4af56df4f8a70cf2edf8e16949d6aef4 100644
 --- a/open-sse/handlers/chatCore/streamingPipeline.ts
 +++ b/open-sse/handlers/chatCore/streamingPipeline.ts
-@@ -95,6 +95,8 @@ export function assembleStreamingPipeline(
+@@ -130,6 +130,8 @@ export function assembleStreamingPipeline(
      /** Total lifetime budget for this stream (see resolveStreamActiveTimeoutMs).
       * Omitted falls back to STREAM_ACTIVE_TIMEOUT_MS; 0 leaves the watchdog off. */
      activeTimeoutMs?: number;
@@ -11,7 +11,7 @@ index 936aa76805440034192c1a092009d123efef84a1..b0f486e588209aea75b0dfd25d6ff392
    },
    deps: StreamingPipelineDeps = DEFAULT_DEPS
  ) {
-@@ -112,6 +114,8 @@ export function assembleStreamingPipeline(
+@@ -147,6 +149,8 @@ export function assembleStreamingPipeline(
      args.streamController,
      {
        contentStallTimeoutMs: args.contentStallTimeoutMs,

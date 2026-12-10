@@ -2,7 +2,8 @@ diff --git a/tests/unit/build/schemathesis-nightly-isolation.test.ts b/tests/uni
 index d9d776aa87c8e36c8126ee88642a2e349e0268cd..c1ca7d3ca44d235fc1a9e4bad1f11606e31462c8 100644
 --- a/tests/unit/build/schemathesis-nightly-isolation.test.ts
 +++ b/tests/unit/build/schemathesis-nightly-isolation.test.ts
-@@ -131,7 +131,17 @@ test("unhealthy server exhausts readiness with a blocking failure", async (t) =>
+@@ -130,9 +130,19 @@ test("unhealthy server exhausts readiness with a blocking failure", async (t) =>
+   const f = fixture(t);
    const listener = await listen(t);
    await new Promise<void>((resolve) => listener.server.close(() => resolve()));
 -  const result = f.run(start, { PORT: listener.port, PROBE_MODE: "unhealthy" });
@@ -21,3 +22,4 @@ index d9d776aa87c8e36c8126ee88642a2e349e0268cd..c1ca7d3ca44d235fc1a9e4bad1f11606
 +  assert.match(result.stdout, /did not become healthy after 30 attempts/);
    assert.notEqual(start["continue-on-error"], true);
  });
+ 

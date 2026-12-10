@@ -1,5 +1,5 @@
 diff --git a/open-sse/handlers/chatCore/attemptLogging.ts b/open-sse/handlers/chatCore/attemptLogging.ts
-index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcfe5a5df93 100644
+index 7d0344ac984db9f42d7e898ca5c516477256cf31..173070efa9f4687c5a48f766122a8367f56a83c8 100644
 --- a/open-sse/handlers/chatCore/attemptLogging.ts
 +++ b/open-sse/handlers/chatCore/attemptLogging.ts
 @@ -7,6 +7,12 @@ import type {
@@ -15,9 +15,9 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
  /**
   * chatCore per-attempt logging persistence (Quality Gate v2 / Fase 9 — chatCore god-file
   * decomposition, #3501).
-@@ -41,7 +47,9 @@ import {
- } from "../../utils/proxyFetch.ts";
- import { clientSessionIdFromRawRequest } from "./clientSessionId.ts";
+@@ -47,7 +53,9 @@ import {
+   type ContextTokenProvenance,
+ } from "./contextTokenMeasurement.ts";
  
 -const OMITTED_VIDEO_TRANSCRIPT_REQUEST = { _omniroute_omitted: "video-transcript" };
 +const OMITTED_VIDEO_TRANSCRIPT_REQUEST = {
@@ -26,7 +26,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
  
  interface VideoLogCloneState {
    source: Record<string, unknown>;
-@@ -56,7 +64,7 @@ function mutableVideoLogMessage(
+@@ -62,7 +70,7 @@ function mutableVideoLogMessage(
    messageIndex: number,
    originalContainer: unknown[],
    originalMessage: Record<string, unknown>,
@@ -35,7 +35,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
  ): Record<string, unknown> {
    if (!state.rootClone) state.rootClone = { ...state.source };
    let containerClone = state.containers.get(container);
-@@ -69,7 +77,8 @@ function mutableVideoLogMessage(
+@@ -75,7 +83,8 @@ function mutableVideoLogMessage(
    let messageClone = state.messages.get(messageKey);
    if (!messageClone) {
      messageClone = { ...originalMessage };
@@ -45,7 +45,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
      state.messages.set(messageKey, messageClone);
      containerClone[messageIndex] = messageClone;
    }
-@@ -121,7 +130,7 @@ function mutableVideoLogMessage(
+@@ -127,7 +136,7 @@ function mutableVideoLogMessage(
  export function applyVideoBridgeLogRedaction(
    body: unknown,
    redaction: VideoBridgeLogRedactionEntry[] | null | undefined,
@@ -54,7 +54,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
  ): unknown {
    if (!redaction || redaction.length === 0) {
      return failClosedOnMiss ? OMITTED_VIDEO_TRANSCRIPT_REQUEST : body;
-@@ -156,10 +165,15 @@ export function applyVideoBridgeLogRedaction(
+@@ -162,10 +171,15 @@ export function applyVideoBridgeLogRedaction(
      // check, at zero extra cost.
      const expectedPartType = container === "input" ? "input_text" : "text";
  
@@ -72,7 +72,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
  
        // Derived-prompt dispatches (pipeline-strategy stages, smart-auto-pipeline,
        // context-handoff summaries — #12430 item 4) embed the transcript as a
-@@ -179,7 +193,7 @@ export function applyVideoBridgeLogRedaction(
+@@ -185,7 +199,7 @@ export function applyVideoBridgeLogRedaction(
            messageIndex,
            originalContainer,
            originalMessage as Record<string, unknown>,
@@ -81,7 +81,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
          );
  
          // Re-read from the (possibly already-cloned) message so a second
-@@ -189,7 +203,9 @@ export function applyVideoBridgeLogRedaction(
+@@ -195,7 +209,9 @@ export function applyVideoBridgeLogRedaction(
          // needs no regex and is safe. replaceAll (not replace): a stage/summary
          // prompt can quote the transcript back more than once.
          const currentText =
@@ -92,7 +92,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
          messageClone.content = currentText.replaceAll(fullText, redactedText);
          redacted = true;
          matchedEntry = true;
-@@ -213,7 +229,7 @@ export function applyVideoBridgeLogRedaction(
+@@ -219,7 +235,7 @@ export function applyVideoBridgeLogRedaction(
            messageIndex,
            originalContainer,
            originalMessage as Record<string, unknown>,
@@ -101,7 +101,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
          );
  
          const contentClone = messageClone.content as unknown[];
-@@ -222,7 +238,8 @@ export function applyVideoBridgeLogRedaction(
+@@ -228,7 +244,8 @@ export function applyVideoBridgeLogRedaction(
          matchedEntry = true;
        }
      }
@@ -111,7 +111,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
    }
  
    const result = redacted && cloneState.rootClone ? cloneState.rootClone : body;
-@@ -243,7 +260,10 @@ export function applyVideoBridgeLogRedaction(
+@@ -249,7 +266,10 @@ export function applyVideoBridgeLogRedaction(
   * summary under `.summary` (see createStructuredSSECollector in
   * streamPayloadCollector.ts) -- check both shapes rather than assuming one.
   */
@@ -123,7 +123,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
    if (sourceFormat !== FORMATS.OPENAI_RESPONSES) return null;
    if (!clientResponse || typeof clientResponse !== "object") return null;
    const record = clientResponse as { id?: unknown; summary?: unknown };
-@@ -257,6 +277,29 @@ export function extractResponsesId(sourceFormat: unknown, clientResponse: unknow
+@@ -263,6 +283,29 @@ export function extractResponsesId(sourceFormat: unknown, clientResponse: unknow
    return null;
  }
  
@@ -151,9 +151,9 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
 +}
 +
  export type PersistAttemptLogsArgs = {
+   buyerCostMicro?: number | null;
    upstreamHttpSelection?: HttpAttemptSelection | null;
-   status: number;
-@@ -298,7 +341,10 @@ export type PersistAttemptLogsContext = {
+@@ -311,7 +354,10 @@ export type PersistAttemptLogsContext = {
    model: string | null | undefined;
    skillRequestId: string;
    detailedLoggingEnabled: boolean;
@@ -165,7 +165,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
    pendingRequestId: unknown;
    pendingRequestGeneration?: string;
    clientRawRequest: { endpoint?: string; headers?: unknown; body?: unknown } | null | undefined;
-@@ -341,15 +387,18 @@ export type PersistAttemptLogsContext = {
+@@ -357,15 +403,18 @@ export type PersistAttemptLogsContext = {
  };
  
  function toConnectionId(value: unknown): string | null {
@@ -187,7 +187,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
    if (initialConnectionId === finalConnectionId) return null;
  
    return {
-@@ -379,15 +428,26 @@ export function resolveRequestLifecycleEvent(input: {
+@@ -395,15 +444,26 @@ export function resolveRequestLifecycleEvent(input: {
  }):
    | { name: "request.completed"; payload: RequestCompletedPayload }
    | { name: "request.failed"; payload: RequestFailedPayload } {
@@ -222,7 +222,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
      return {
        name: "request.completed",
        payload: {
-@@ -395,8 +455,14 @@ export function resolveRequestLifecycleEvent(input: {
+@@ -411,8 +471,14 @@ export function resolveRequestLifecycleEvent(input: {
          status: "success",
          model: model || "unknown",
          provider: provider || "unknown",
@@ -239,9 +239,9 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
          latencyMs,
          comboName: resolvedComboName,
        },
-@@ -522,11 +588,12 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
-     videoContentRemoved,
-   } = ctx;
+@@ -540,11 +606,12 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
+   if (status !== 200) discardSessionTurnAttempt(clientRawRequest?.body, ctx.agentContext);
+   const model = args.servedModel || ctx.model;
    const initialConnectionId = toConnectionId(connectionId);
 -  const finalConnectionId = toConnectionId(credentials?.connectionId) || initialConnectionId;
 +  const finalConnectionId =
@@ -254,7 +254,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
    );
  
    // The upstream response can quote a video transcript in arbitrary prose,
-@@ -536,7 +603,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
+@@ -554,7 +621,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
    const redactedRequest = applyVideoBridgeLogRedaction(
      body,
      videoBridgeLogRedaction,
@@ -263,7 +263,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
    );
    // The observed signal and its per-part shadow normally arrive together.
    // If the shadow is missing or even one entry fails to match after request
-@@ -556,12 +623,19 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
+@@ -574,12 +641,19 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
      ? captureReasoningSnapshotMeta(retainedResponse)
      : null;
  
@@ -285,7 +285,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
        resourceType: "provider_warning",
        status: "warning",
        requestId: skillRequestId,
-@@ -611,13 +685,22 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
+@@ -629,13 +703,22 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
  
    if (pipelinePayloads) {
      if (providerRequest !== undefined && !pipelinePayloads.providerRequest) {
@@ -311,7 +311,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
      }
      if (retainedError) {
        pipelinePayloads.error = {
-@@ -636,7 +719,8 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
+@@ -654,7 +737,8 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
        const earlyClientBytes = takeEarlyKeepaliveBytes(correlationId);
        if (earlyClientBytes.length > 0) {
          const existingStreamChunks =
@@ -321,7 +321,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
          pipelinePayloads.streamChunks = {
            ...existingStreamChunks,
            client: [...earlyClientBytes, ...(existingStreamChunks.client ?? [])],
-@@ -658,8 +742,38 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
+@@ -676,8 +760,38 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
    // first byte left for the provider. Null when nothing was dispatched
    // (rejected before egress) — mirrors the addedWait late-read above.
    const upstreamDispatchedAt = readUpstreamDispatchedAt();
@@ -360,15 +360,7 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
      pendingRequestId: ctx.pendingRequestId,
      pendingRequestGeneration: ctx.pendingRequestGeneration,
      method: "POST",
-@@ -670,11 +784,15 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
-     provider,
-     connectionId: finalConnectionId || undefined,
-     duration: Date.now() - startTime,
--    ttftMs: typeof ttft === "number" && Number.isFinite(ttft) && ttft >= 0 ? ttft : null,
-+    ttftMs:
-+      typeof ttft === "number" && Number.isFinite(ttft) && ttft >= 0
-+        ? ttft
-+        : null,
+@@ -694,7 +808,8 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
      tokens: tokens || {},
      // Estimated-token flag, computed here where tokens still carry the marker
      // (it does not survive spreads or JSON round-trips to the sink).
@@ -378,9 +370,9 @@ index ad33519e88f9f9cfca25eb35813c1c18902a96bc..4f8944cc0844c79c58452de90abf9fcf
      // Encrypted-reasoning observation: stream-side flag plus duration, and
      // the two request bodies so the sink can read effort values
      // (requested from the client body, upstream from the post-strip body).
-@@ -727,7 +845,11 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
-     modelPinned: modelPinned || false,
-     sessionTag: sessionTag || null,
+@@ -751,7 +866,11 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
+         ? measureContextTokenCounts(providerRequest, ctx.contextTokenProvenance)
+         : undefined,
      clientSessionId: clientSessionIdFromRawRequest(clientRawRequest),
 -    responseId: extractResponsesId(sourceFormat, clientResponse),
 +    responseId:

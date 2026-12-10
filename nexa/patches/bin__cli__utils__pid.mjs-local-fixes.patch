@@ -1,12 +1,15 @@
 diff --git a/bin/cli/utils/pid.mjs b/bin/cli/utils/pid.mjs
-index 8c4eed38af368ba6f405d7540ad63e5de073c397..4de26d3293d1a2597ef9ab2fafd5a6c3e98111a0 100644
+index ea2edcc36dc607f2bc21123444347ed20a94b73e..718d9db1f5f9b98cd2398cdef5fa9bb8d1266eb1 100644
 --- a/bin/cli/utils/pid.mjs
 +++ b/bin/cli/utils/pid.mjs
-@@ -220,13 +220,15 @@ export function cleanupPidFile(service) {
+@@ -220,13 +220,18 @@ export function cleanupPidFile(service) {
    } catch {}
  }
-
+ 
 -export function killAllSubprocesses() {
++/**
++ * @param {{ pidIdentity?: any, processKill?: (pid: number, signal?: string | number) => unknown }} [options]
++ */
 +export function killAllSubprocesses({ pidIdentity, processKill = process.kill } = {}) {
    for (const service of SERVICES) {
      const pid = readRawPid(service);

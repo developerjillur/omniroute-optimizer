@@ -1,5 +1,5 @@
 diff --git a/src/lib/db/providers.ts b/src/lib/db/providers.ts
-index 7c7c1a9967fbc8ac1152e9f638ab02df2fee6c46..d0d4a5e85df35595401ec92be5277398a432513f 100644
+index 364c6c1fd69b0fcadcad5489888954bc283c39d3..0195246abce9bf8fe2ca918d532b3e6c77b0325d 100644
 --- a/src/lib/db/providers.ts
 +++ b/src/lib/db/providers.ts
 @@ -2,6 +2,7 @@
@@ -10,7 +10,7 @@ index 7c7c1a9967fbc8ac1152e9f638ab02df2fee6c46..d0d4a5e85df35595401ec92be5277398
  import { v4 as uuidv4 } from "uuid";
  import * as codexFences from "./codexConnectionFences";
  import {
-@@ -46,6 +47,11 @@ import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/desi
+@@ -51,6 +52,11 @@ import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/desi
  import { reconcileCodexUsageHistory } from "./providers/usageIdentityReconciliation";
  import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
  import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
@@ -22,7 +22,7 @@ index 7c7c1a9967fbc8ac1152e9f638ab02df2fee6c46..d0d4a5e85df35595401ec92be5277398
  import { sameM365Account } from "@/lib/providers/m365Identity";
  
  import {
-@@ -1088,6 +1094,24 @@ function buildMergedConnectionUpdate(
+@@ -1111,6 +1117,24 @@ function buildMergedConnectionUpdate(
    return merged;
  }
  
@@ -47,7 +47,7 @@ index 7c7c1a9967fbc8ac1152e9f638ab02df2fee6c46..d0d4a5e85df35595401ec92be5277398
  export async function updateProviderConnection(
    id: string,
    data: JsonRecord,
-@@ -1110,6 +1134,12 @@ export async function updateProviderConnection(
+@@ -1133,6 +1157,12 @@ export async function updateProviderConnection(
      if (!existing) return null;
  
      const existingCamel = toRecord(rowToCamel(existing));
@@ -60,7 +60,7 @@ index 7c7c1a9967fbc8ac1152e9f638ab02df2fee6c46..d0d4a5e85df35595401ec92be5277398
      const merged = buildMergedConnectionUpdate(data, existingCamel, opts);
      const existingRecord = toRecord(existing);
  
-@@ -1178,6 +1208,8 @@ export { mergeConnectionProviderSpecificData } from "./providers/providerSpecifi
+@@ -1201,6 +1231,8 @@ export { mergeConnectionProviderSpecificData } from "./providers/providerSpecifi
  // one connection by id and patches its providerSpecificData gets both functions
  // from this registration instead (open-sse/utils/registeredConnectionStore.ts).
  registerConnectionStore({

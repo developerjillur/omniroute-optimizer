@@ -1,8 +1,8 @@
 diff --git a/open-sse/executors/kiro.ts b/open-sse/executors/kiro.ts
-index 51c81ae00ba68bbd6309e4e539a8467323a700eb..b447bccef79f794b31c75f60504962fd574c227c 100644
+index b8a32f2a08025c9127cdc276f20c6dad672646ac..2187cc979d109c28c0c882dbfd1610d8f81cf2ea 100644
 --- a/open-sse/executors/kiro.ts
 +++ b/open-sse/executors/kiro.ts
-@@ -1210,6 +1210,7 @@ export class KiroExecutor extends BaseExecutor {
+@@ -1208,6 +1208,7 @@ export class KiroExecutor extends BaseExecutor {
      );
  
      // Pipe response body through transform stream

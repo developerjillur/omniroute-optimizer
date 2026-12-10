@@ -11,11 +11,11 @@ index 13dfa946c684ec2e33d34155e247a439c13aff28..b6661d6e99029e0a2ddda2d8daadeea7
 +const LOOPBACK = "127.0.0.1";
  const TOKEN = "test-secret-token-13679";
  const TOKEN_HEADER = "X-Omni-Cdp-Token";
-
+ 
 @@ -29,16 +28,19 @@ function waitForListening(server: http.Server): Promise<void> {
    });
  }
-
+ 
 -function waitForProxyReady(child: ChildProcess): Promise<void> {
 +function waitForProxyReady(child: ChildProcess): Promise<number> {
    return new Promise((resolve, reject) => {
@@ -38,7 +38,7 @@ index 13dfa946c684ec2e33d34155e247a439c13aff28..b6661d6e99029e0a2ddda2d8daadeea7
 @@ -52,7 +54,7 @@ function waitForProxyReady(child: ChildProcess): Promise<void> {
    });
  }
-
+ 
 -function startUpstream(): Promise<{ server: http.Server; receivedAnyRequest: () => boolean }> {
 +async function startUpstream() {
    let received = false;
@@ -57,7 +57,7 @@ index 13dfa946c684ec2e33d34155e247a439c13aff28..b6661d6e99029e0a2ddda2d8daadeea7
 +  assert.ok(address && typeof address === "object");
 +  return { server, port: address.port, receivedAnyRequest: () => received };
  }
-
+ 
 -function startProxy(): ChildProcess {
 +function startProxy(upstreamPort: number): ChildProcess {
    return spawn(process.execPath, [PROXY_SCRIPT], {
@@ -72,7 +72,7 @@ index 13dfa946c684ec2e33d34155e247a439c13aff28..b6661d6e99029e0a2ddda2d8daadeea7
 +    },
    });
  }
-
+ 
 -function requestProxy(headers: Record<string, string>): Promise<number | null> {
 -  return new Promise((resolve) => {
 +function requestProxy(port: number, headers: Record<string, string>): Promise<number | undefined> {
@@ -91,18 +91,18 @@ index 13dfa946c684ec2e33d34155e247a439c13aff28..b6661d6e99029e0a2ddda2d8daadeea7
      req.end();
    });
  }
-
+ 
  test("cdp-proxy.mjs must reject a request with no CDP token once CDP_PROXY_TOKEN is set (#13679)", async () => {
    const upstream = await startUpstream();
 -  const proxy = startProxy();
 +  const proxy = startProxy(upstream.port);
-
+ 
    try {
 -    await waitForProxyReady(proxy);
 -    const status = await requestProxy({});
 +    const port = await waitForProxyReady(proxy);
 +    const status = await requestProxy(port, {});
-
+ 
 -    assert.notEqual(
 -      status,
 -      200,
@@ -115,17 +115,17 @@ index 13dfa946c684ec2e33d34155e247a439c13aff28..b6661d6e99029e0a2ddda2d8daadeea7
        upstream.receivedAnyRequest(),
        false,
 @@ -120,11 +124,11 @@ test("cdp-proxy.mjs must reject a request with no CDP token once CDP_PROXY_TOKEN
-
+ 
  test("cdp-proxy.mjs forwards the request once the caller presents the configured token (#13679)", async () => {
    const upstream = await startUpstream();
 -  const proxy = startProxy();
 +  const proxy = startProxy(upstream.port);
-
+ 
    try {
 -    await waitForProxyReady(proxy);
 -    const status = await requestProxy({ [TOKEN_HEADER]: TOKEN });
 +    const port = await waitForProxyReady(proxy);
 +    const status = await requestProxy(port, { [TOKEN_HEADER]: TOKEN });
-
+ 
      assert.equal(
        status,

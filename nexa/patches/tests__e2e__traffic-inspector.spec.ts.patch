@@ -58,7 +58,7 @@ index 3afe4c131a431da187ff3eb5cd976e253d72b3a7..e6198e6239fd477ad67c1efeda7a1b2f
 +    })
 +  );
  }
-
+ 
 -async function isAuthenticated(page: Page): Promise<boolean> {
 -  return !page.url().includes("/login");
 -}
@@ -78,7 +78,7 @@ index 3afe4c131a431da187ff3eb5cd976e253d72b3a7..e6198e6239fd477ad67c1efeda7a1b2f
 +    await gotoDashboardRoute(page, inspector);
 +    await expect(page.getByTestId("capture-toolbar")).toBeVisible();
 +  });
-
+ 
    test("page renders with heading", async ({ page }) => {
 -    await navigateToInspector(page);
 -    if (!(await isAuthenticated(page))) {
@@ -90,7 +90,7 @@ index 3afe4c131a431da187ff3eb5cd976e253d72b3a7..e6198e6239fd477ad67c1efeda7a1b2f
 +      page.locator("#main-content").getByRole("heading", { level: 1, name: "Traffic Inspector" })
      ).toBeVisible();
    });
-
+ 
    test("capture sources toolbar is visible", async ({ page }) => {
 -    await navigateToInspector(page);
 -    if (!(await isAuthenticated(page))) {
@@ -107,7 +107,7 @@ index 3afe4c131a431da187ff3eb5cd976e253d72b3a7..e6198e6239fd477ad67c1efeda7a1b2f
 +    await expect(bridge).toBeDisabled();
 +    await expect(bridge).toHaveAttribute("aria-pressed", "true");
    });
-
+ 
 -  test("filter bar is visible (profile selector + pause + clear)", async ({ page }) => {
 -    await navigateToInspector(page);
 -    if (!(await isAuthenticated(page))) {
@@ -132,7 +132,7 @@ index 3afe4c131a431da187ff3eb5cd976e253d72b3a7..e6198e6239fd477ad67c1efeda7a1b2f
 +    await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
 +    await expect(page.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
    });
-
+ 
 -  test("request list panel renders (may be empty)", async ({ page }) => {
 -    await navigateToInspector(page);
 -    if (!(await isAuthenticated(page))) {
@@ -149,7 +149,7 @@ index 3afe4c131a431da187ff3eb5cd976e253d72b3a7..e6198e6239fd477ad67c1efeda7a1b2f
 +    await expect(list.getByTestId("request-row")).toHaveCount(1);
 +    await expect(list.getByTestId("request-row")).toContainText(capturePath);
    });
-
+ 
 -  test("detail pane and tabs are visible", async ({ page }) => {
 -    await navigateToInspector(page);
 -    if (!(await isAuthenticated(page))) {
@@ -180,7 +180,7 @@ index 3afe4c131a431da187ff3eb5cd976e253d72b3a7..e6198e6239fd477ad67c1efeda7a1b2f
 +    await tab.click();
 +    await expect(tab).toHaveAttribute("aria-selected", "true");
    });
-
+ 
 -  test("clicking a request row (if any) updates the detail pane", async ({ page }) => {
 -    await navigateToInspector(page);
 -    if (!(await isAuthenticated(page))) {
@@ -207,7 +207,7 @@ index 3afe4c131a431da187ff3eb5cd976e253d72b3a7..e6198e6239fd477ad67c1efeda7a1b2f
 +    await page.getByTestId("request-row").filter({ hasText: capturePath }).click();
 +    await expect(pane.getByRole("tablist")).toBeVisible();
    });
-
+ 
 -  test("Record session button starts recording", async ({ page }) => {
 -    await navigateToInspector(page);
 -    if (!(await isAuthenticated(page))) {
@@ -243,7 +243,7 @@ index 3afe4c131a431da187ff3eb5cd976e253d72b3a7..e6198e6239fd477ad67c1efeda7a1b2f
 +    await bar.getByRole("button", { name: "Stop", exact: true }).click();
 +    await expect(bar.getByTestId("rec-indicator")).toHaveCount(0);
    });
-
+ 
    test("Export .har button is present", async ({ page }) => {
 -    await navigateToInspector(page);
 -    if (!(await isAuthenticated(page))) {
@@ -256,7 +256,7 @@ index 3afe4c131a431da187ff3eb5cd976e253d72b3a7..e6198e6239fd477ad67c1efeda7a1b2f
 -    await expect(exportBtn).toBeVisible({ timeout: 5000 });
 +    await expect(page.getByRole("button", { name: "Export .har", exact: true })).toBeVisible();
    });
-
+ 
 -  test("WebSocket live indicator is shown (connected or disconnected)", async ({ page }) => {
 -    await navigateToInspector(page);
 -    if (!(await isAuthenticated(page))) {
@@ -271,7 +271,7 @@ index 3afe4c131a431da187ff3eb5cd976e253d72b3a7..e6198e6239fd477ad67c1efeda7a1b2f
 +  test("the stream status is visible", async ({ page }) => {
 +    await expect(page.getByTestId("live-indicator")).toBeVisible();
    });
-
+ 
 -  test("Replay button appears when a request is selected", async ({ page }) => {
 -    await navigateToInspector(page);
 -    if (!(await isAuthenticated(page))) {

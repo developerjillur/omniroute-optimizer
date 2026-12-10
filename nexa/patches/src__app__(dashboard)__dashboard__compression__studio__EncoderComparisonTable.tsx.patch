@@ -1,5 +1,5 @@
 diff --git a/src/app/(dashboard)/dashboard/compression/studio/EncoderComparisonTable.tsx b/src/app/(dashboard)/dashboard/compression/studio/EncoderComparisonTable.tsx
-index 66a0a9bf27d79d9d99eb833d0e92f3d4b4cb34a9..0342b580cf2d8086cdff13914cace807e562f52e 100644
+index 07255b83663e82608c2cf31463600d0977ea4b0e..4a0ea3ef0ed7ea7e9d432f772fdbce774fd85510 100644
 --- a/src/app/(dashboard)/dashboard/compression/studio/EncoderComparisonTable.tsx
 +++ b/src/app/(dashboard)/dashboard/compression/studio/EncoderComparisonTable.tsx
 @@ -23,7 +23,8 @@ export function EncoderComparisonTable({ comparison }: { comparison: EncoderComp
@@ -9,6 +9,6 @@ index 66a0a9bf27d79d9d99eb833d0e92f3d4b4cb34a9..0342b580cf2d8086cdff13914cace807
 -  ].sort((a, b) => (a.size?.tokens ?? Infinity) - (b.size?.tokens ?? Infinity));
 +  ];
 +  rows.sort((a, b) => (a.size?.tokens ?? Infinity) - (b.size?.tokens ?? Infinity));
-
+ 
    return (
      <section data-testid="encoder-comparison" className="rounded border border-border p-2 text-xs">

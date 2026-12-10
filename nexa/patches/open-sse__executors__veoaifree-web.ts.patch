@@ -1,8 +1,8 @@
 diff --git a/open-sse/executors/veoaifree-web.ts b/open-sse/executors/veoaifree-web.ts
-index ce09ff1774f57d7fc763444e6baa15e7f9f82db3..b6c79ce538d526bdf03ccd9f4a4b267d2b9033dc 100644
+index 18c4ee346738668a13766786f3a31b02dcec96fd..463b885122183129f1deb357e06645ca22f8e4c0 100644
 --- a/open-sse/executors/veoaifree-web.ts
 +++ b/open-sse/executors/veoaifree-web.ts
-@@ -882,7 +882,7 @@ export class VeoAIFreeWebExecutor extends BaseExecutor {
+@@ -926,7 +926,7 @@ export class VeoAIFreeWebExecutor extends BaseExecutor {
      if (intent === "tts") {
        const voiceMatch = systemText.match(/voice:\s*(\S+)/);
        const langMatch = systemText.match(/lang:\s*(\S+)/);

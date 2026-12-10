@@ -13,7 +13,7 @@ index 1d4404cae0bfe18d1d4e3b429af2c7fb0b834cf9..16824f792ad37901866bce4a84b032e5
      return request.method === "PATCH" ? route.PATCH(request, context) : route.GET(request, context);
 @@ -204,12 +204,17 @@ test("Commander exposes explicit model access mode and unrestricted alias", () =
  });
-
+ 
  test("transport errors cannot print upstream details or credentials", async () => {
 +  const paths: string[] = [];
    globalThis.fetch = async (input) => {

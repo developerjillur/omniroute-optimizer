@@ -4,7 +4,7 @@ index 1d32891e0092c852e100a14634f46c82fe5b8737..a0c44a744bb0c1a0cdc85c7f3b41e3eb
 +++ b/src/lib/proxySubscription/subscriptionService.ts
 @@ -386,18 +386,28 @@ function persistSubscriptionRow(
  }
-
+ 
  async function refreshAfterUpdate(
 -  id: string,
 +  previous: ProxySubscriptionRecord,
@@ -42,5 +42,5 @@ index 1d32891e0092c852e100a14634f46c82fe5b8737..a0c44a744bb0c1a0cdc85c7f3b41e3eb
 -  return refreshAfterUpdate(id, payload, enabledChanged);
 +  return refreshAfterUpdate(existing, payload, enabledChanged);
  }
-
+ 
  export async function setSubscriptionEnabled(

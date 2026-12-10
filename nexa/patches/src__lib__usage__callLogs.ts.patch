@@ -1,8 +1,8 @@
 diff --git a/src/lib/usage/callLogs.ts b/src/lib/usage/callLogs.ts
-index da7b687f068b93303ff37207ba1d582e0b0ed422..cc13acfdf8ba46e6a0624d0b02ec7614990855db 100644
+index 0518fae2b83ac7a2391371847fbe4dd79dfdf495..0901a80f451750578fc7914c5c12f7658d8ca9a9 100644
 --- a/src/lib/usage/callLogs.ts
 +++ b/src/lib/usage/callLogs.ts
-@@ -4,6 +4,7 @@
+@@ -5,6 +5,7 @@ import {
    UPSTREAM_HTTP_ATTEMPT,
    type UpstreamHttpSummary,
  } from "@/shared/utils/upstreamHttp";
@@ -10,7 +10,7 @@ index da7b687f068b93303ff37207ba1d582e0b0ed422..cc13acfdf8ba46e6a0624d0b02ec7614
  /**
   * Structured call log management.
   *
-@@ -122,6 +123,7 @@
+@@ -139,6 +140,7 @@ type CallLogSummaryRow = {
    cache_creation_tier_status?: string | null;
    cache_write_cost_usd?: number | null;
    cache_write_priced_tokens?: number | null;
@@ -18,7 +18,7 @@ index da7b687f068b93303ff37207ba1d582e0b0ed422..cc13acfdf8ba46e6a0624d0b02ec7614
    tokens_reasoning: number | null;
    tokens_compressed: number | null;
    reasoning_source?: string | null;
-@@ -245,6 +247,8 @@
+@@ -262,6 +264,8 @@ function buildArtifact(
      tokensOut: number;
      tokensCacheRead: number | null;
      tokensCacheCreation: number | null;
@@ -27,7 +27,7 @@ index da7b687f068b93303ff37207ba1d582e0b0ed422..cc13acfdf8ba46e6a0624d0b02ec7614
      tokensReasoning: number | null;
      tokensCompressed: number | null;
      requestType: string | null;
-@@ -280,6 +284,8 @@
+@@ -297,6 +301,8 @@ function buildArtifact(
          out: logEntry.tokensOut,
          cacheRead: logEntry.tokensCacheRead,
          cacheWrite: logEntry.tokensCacheCreation,
@@ -36,7 +36,7 @@ index da7b687f068b93303ff37207ba1d582e0b0ed422..cc13acfdf8ba46e6a0624d0b02ec7614
          reasoning: logEntry.tokensReasoning,
          compressed: logEntry.tokensCompressed,
        },
-@@ -454,6 +460,8 @@
+@@ -484,6 +490,8 @@ function mapSummaryRow(row: CallLogSummaryRow) {
        out: toNumber(row.tokens_out),
        cacheRead: row.tokens_cache_read != null ? toNumber(row.tokens_cache_read) : null,
        cacheWrite: row.tokens_cache_creation != null ? toNumber(row.tokens_cache_creation) : null,
@@ -45,7 +45,7 @@ index da7b687f068b93303ff37207ba1d582e0b0ed422..cc13acfdf8ba46e6a0624d0b02ec7614
        reasoning: row.tokens_reasoning != null ? toNumber(row.tokens_reasoning) : null,
        compressed: row.tokens_compressed != null ? toNumber(row.tokens_compressed) : null,
      },
-@@ -662,24 +670,10 @@
+@@ -705,24 +713,10 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
        ? 1
        : null;
    const reasoningDurationMs = reasoningObservation.source === "encrypted" ? streamDurationMs : null;
@@ -74,7 +74,7 @@ index da7b687f068b93303ff37207ba1d582e0b0ed422..cc13acfdf8ba46e6a0624d0b02ec7614
    const errorType = toStoredErrorType(
      classifyCallLogError(entry.status, entry.error, entry.provider)
    );
-@@ -701,7 +695,17 @@
+@@ -744,7 +738,17 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
          tokens: entry.tokens,
          isSuccess,
        });
@@ -93,7 +93,7 @@ index da7b687f068b93303ff37207ba1d582e0b0ed422..cc13acfdf8ba46e6a0624d0b02ec7614
    let cacheWriteEstimate = estimateApiEquivalentCacheWrite(null, cacheWriteUsage, {
      provider: rawProvider,
      model: entry.model || "",
-@@ -748,6 +752,15 @@
+@@ -789,6 +793,15 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
      cacheCreationTierStatus: cacheWriteUsage.status,
      cacheWriteCostUsd: cacheWriteEstimate.knownTierCostUsd,
      cacheWritePricedTokens: cacheWriteEstimate.pricedTokens,
@@ -109,7 +109,7 @@ index da7b687f068b93303ff37207ba1d582e0b0ed422..cc13acfdf8ba46e6a0624d0b02ec7614
      tokensReasoning,
      reasoningSource: reasoningObservation.source,
      reasoningChars: reasoningObservation.chars,
-@@ -862,6 +875,15 @@
+@@ -917,6 +930,15 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
    // Optional column (migration 191) — only fixed identifiers are spliced in.
    const resilienceCol = hasResilienceColumn ? ", resilience_actions" : "";
    const resilienceParam = hasResilienceColumn ? ", @resilienceActions" : "";
@@ -122,24 +122,24 @@ index da7b687f068b93303ff37207ba1d582e0b0ed422..cc13acfdf8ba46e6a0624d0b02ec7614
 +    ? ", native_session_tag, native_cache_group_tag"
 +    : "";
 +  const nativeUsageParam = hasNativeUsageColumns ? ", @nativeSessionTag, @nativeCacheGroupTag" : "";
-   const insertStmt = db.prepare(
-     `
-       INSERT INTO call_logs (
-@@ -879,7 +901,7 @@
+   // Optional columns (#21831, one migration) — reset_at is epoch ms like detail_pending_until.
+   const quotaCol = prepared.hasQuotaColumns
+     ? ", quota_id, quota_window, retry_delay_ms, reset_at"
+@@ -942,7 +964,7 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
          has_request_body, has_response_body, has_pipeline_details, request_summary,
          correlation_id, model_pinned, session_tag, client_session_id, response_id, error_type,
          video_content_removed, has_content, usage_provenance, usage_evidence,
--        added_wait_ms, added_wait_cause, queue_wait_ms${resilienceCol}
-+        added_wait_ms, added_wait_cause, queue_wait_ms${resilienceCol}${nativeUsageCol}
+-        added_wait_ms, added_wait_cause, queue_wait_ms, buyer_cost_micro, context_token_counts${resilienceCol}${quotaCol}
++        added_wait_ms, added_wait_cause, queue_wait_ms, buyer_cost_micro, context_token_counts${resilienceCol}${quotaCol}${nativeUsageCol}
        )
        VALUES (
          @id, @timestamp, @method, @path, @status, @model, @requestedModel, @provider,
-@@ -896,7 +918,7 @@
+@@ -960,7 +982,7 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
          @hasRequestBody, @hasResponseBody, @hasPipelineDetails, @requestSummary,
          @correlationId, @modelPinned, @sessionTag, @clientSessionId, @responseId, @errorType,
          @videoContentRemoved, @hasContent, @usageProvenance, @usageEvidence,
--        @addedWaitMs, @addedWaitCause, @queueWaitMs${resilienceParam}
-+        @addedWaitMs, @addedWaitCause, @queueWaitMs${resilienceParam}${nativeUsageParam}
+-        @addedWaitMs, @addedWaitCause, @queueWaitMs, @buyerCostMicro, @contextTokenCounts${resilienceParam}${quotaParam}
++        @addedWaitMs, @addedWaitCause, @queueWaitMs, @buyerCostMicro, @contextTokenCounts${resilienceParam}${quotaParam}${nativeUsageParam}
        )
      `
    );

@@ -4,7 +4,7 @@ index 7eaf39295dc17cc37dcf8c320613526e15db88ab..a7720426ce9377c1c30d67ae7f96321d
 +++ b/src/lib/proxyHealth/scheduler.ts
 @@ -180,9 +180,9 @@ interface CollectedProbe {
  }
-
+ 
  /** Phase 1 of the sweep: probe every proxy in batches, decide nothing yet. */
 -async function collectProbeResults(
 -  proxies: Array<{ id: string }>,
@@ -18,7 +18,7 @@ index 7eaf39295dc17cc37dcf8c320613526e15db88ab..a7720426ce9377c1c30d67ae7f96321d
 @@ -198,10 +198,10 @@ async function collectProbeResults(
    return collected;
  }
-
+ 
 -async function probeBatchMember(
 -  proxy: { id: string },
 +async function probeBatchMember<T extends { id: string }>(
@@ -30,7 +30,7 @@ index 7eaf39295dc17cc37dcf8c320613526e15db88ab..a7720426ce9377c1c30d67ae7f96321d
    // Spread the departures: without this the whole batch leaves at the same tick and a
    // shared egress IP hits the target with CONCURRENCY simultaneous requests.
 @@ -297,7 +297,7 @@ export async function __decideOneResultForTesting(
-
+ 
  async function decideOneResult(
    raw: CollectedProbe,
 -  final: CollectedProbe,

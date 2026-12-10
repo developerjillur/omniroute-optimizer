@@ -5,7 +5,7 @@ index 7a98436d12522e7456a003900fa8310f77930391..525413d0029b298a2e6f11535821d041
 @@ -54,6 +54,18 @@ test("per-1M rates become plain per-token decimal strings", () => {
    assert.equal(String(3.3 / 1_000_000), "0.0000032999999999999997");
  });
-
+ 
 +test("catalog pricing prefers a requested provider's base override and inherits unrelated alias prices", () => {
 +  const base = { input: 3, output: 4 };
 +  const tier = { input: 5, output: 7 };

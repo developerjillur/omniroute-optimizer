@@ -1,5 +1,5 @@
 diff --git a/open-sse/handlers/chatCore/serviceTier.ts b/open-sse/handlers/chatCore/serviceTier.ts
-index f2cd877add00670803f3d9431c1c8eb5fce74085..2adca3d096e7780487a1e2f976a8855f7833b0c0 100644
+index 7eecb0163fb155f90b6f7743cd941862ec20d8c3..5e3209d8515f76e8586fa72f722d57bddc125c4b 100644
 --- a/open-sse/handlers/chatCore/serviceTier.ts
 +++ b/open-sse/handlers/chatCore/serviceTier.ts
 @@ -1,13 +1,4 @@
@@ -17,9 +17,9 @@ index f2cd877add00670803f3d9431c1c8eb5fce74085..2adca3d096e7780487a1e2f976a8855f
  
  import {
    getCodexRequestDefaults,
-@@ -16,12 +7,16 @@ import {
- } from "@/lib/providers/requestDefaults";
- import { scopeCodexServiceTierDefault } from "../../config/codexServiceTierModels.ts";
+@@ -63,12 +54,16 @@ export function applyModelReasoningEffort(
+   return body;
+ }
  
 -/** The effective service tier carried through a request: "standard" or a normalized Codex tier. */
 -export type EffectiveServiceTier = "standard" | CodexServiceTier;
@@ -38,7 +38,7 @@ index f2cd877add00670803f3d9431c1c8eb5fce74085..2adca3d096e7780487a1e2f976a8855f
   * default applies, falling back to "standard".
   */
  export function resolveEffectiveServiceTier(
-@@ -29,6 +24,13 @@ export function resolveEffectiveServiceTier(
+@@ -76,6 +71,13 @@ export function resolveEffectiveServiceTier(
    providerSpecificData: unknown,
    requestBody?: unknown
  ): EffectiveServiceTier {
@@ -52,7 +52,7 @@ index f2cd877add00670803f3d9431c1c8eb5fce74085..2adca3d096e7780487a1e2f976a8855f
    if (provider !== "codex") return "standard";
    const requestRecord =
      requestBody && typeof requestBody === "object" && !Array.isArray(requestBody)
-@@ -48,8 +50,8 @@ export function resolveEffectiveServiceTier(
+@@ -95,8 +97,8 @@ export function resolveEffectiveServiceTier(
  }
  
  /**
@@ -63,7 +63,7 @@ index f2cd877add00670803f3d9431c1c8eb5fce74085..2adca3d096e7780487a1e2f976a8855f
   * and otherwise descends through nested `response` envelopes up to `maxDepth` levels.
   */
  export function resolveReportedServiceTier(
-@@ -59,7 +61,7 @@ export function resolveReportedServiceTier(
+@@ -106,7 +108,7 @@ export function resolveReportedServiceTier(
  ): EffectiveServiceTier | null {
    if (
      maxDepth <= 0 ||
@@ -72,7 +72,7 @@ index f2cd877add00670803f3d9431c1c8eb5fce74085..2adca3d096e7780487a1e2f976a8855f
      !payload ||
      typeof payload !== "object" ||
      Array.isArray(payload)
-@@ -67,6 +69,15 @@ export function resolveReportedServiceTier(
+@@ -114,6 +116,15 @@ export function resolveReportedServiceTier(
      return null;
    }
    const record = payload as Record<string, unknown>;

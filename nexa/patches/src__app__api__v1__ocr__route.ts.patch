@@ -14,6 +14,6 @@ index 7a73c41d760659a283921bf1fc57938e0b550848..a637d038b65a87f0e5e286138e5d5620
 +  if (!hasMaterializedCredentials(credentials)) {
 +    return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, `No eligible credentials for provider: ${resolvedProvider}`);
 +  }
-
+ 
    const tokenReadyCredentials = await resolveVertexOcrAccessToken(resolvedProvider, credentials);
    const ocrCredentials = resolveOcrCredentials(tokenReadyCredentials, resolvedProvider);

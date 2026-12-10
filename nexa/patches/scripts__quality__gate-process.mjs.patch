@@ -1,8 +1,8 @@
 diff --git a/scripts/quality/gate-process.mjs b/scripts/quality/gate-process.mjs
-index 356a538a8ff4bcae7baa325cbe7909dd3e7507b8..8028aed1385e1bcb2872a100038a6b3867b43440 100644
+index 2dd7ce96e43da8139562149c42fa86941b2ed72c..c5d53cf6a9bcc0b356d2f160074d117693d3e6ff 100644
 --- a/scripts/quality/gate-process.mjs
 +++ b/scripts/quality/gate-process.mjs
-@@ -47,6 +47,10 @@ export async function runGateProcess(command, args, options) {
+@@ -94,6 +94,10 @@ export async function runGateProcess(command, args, options) {
      settled = true;
      resolveDone();
    };
@@ -13,7 +13,7 @@ index 356a538a8ff4bcae7baa325cbe7909dd3e7507b8..8028aed1385e1bcb2872a100038a6b38
    const killTree = (killSignal) => {
      if (!child?.pid) return;
      try {
-@@ -63,7 +67,7 @@ export async function runGateProcess(command, args, options) {
+@@ -110,7 +114,7 @@ export async function runGateProcess(command, args, options) {
          process.kill(-child.pid, killSignal);
        }
      } catch (error) {
@@ -22,23 +22,25 @@ index 356a538a8ff4bcae7baa325cbe7909dd3e7507b8..8028aed1385e1bcb2872a100038a6b38
      }
    };
    const terminate = (reason) => {
-@@ -119,7 +123,14 @@ export async function runGateProcess(command, args, options) {
-             process.kill(-child.pid, 0);
-             terminate("ORPHANED_DESCENDANTS");
-           } catch (error) {
--            if (error.code !== "ESRCH") terminate("CLEANUP_ERROR");
-+            if (error.code === "ESRCH") {
+@@ -163,8 +167,15 @@ export async function runGateProcess(command, args, options) {
+         exitSignal = receivedSignal;
+         if (process.platform !== "win32" && child.pid) {
+           try {
+-            if (hasLiveGroupMembers(child.pid)) terminate("ORPHANED_DESCENDANTS");
+-          } catch {
++            if (hasLiveGroupMembers(child.pid)) {
++              terminate("ORPHANED_DESCENDANTS");
++            } else {
 +              // The owned process group has gone. Its numeric ID can be reused.
 +              clearTimeout(escalation);
 +              escalation = null;
-+            } else {
-+              rememberCleanupError(error);
-+              terminate("CLEANUP_ERROR");
 +            }
++          } catch (error) {
++            rememberCleanupError(error);
+             terminate("CLEANUP_ERROR");
            }
          }
-       });
-@@ -146,6 +157,15 @@ export async function runGateProcess(command, args, options) {
+@@ -192,6 +203,15 @@ export async function runGateProcess(command, args, options) {
      signal?.removeEventListener("abort", cancel);
      closeSync(fd);
    }

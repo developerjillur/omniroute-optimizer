@@ -1,9 +1,9 @@
 diff --git a/src/app/(dashboard)/dashboard/costs/quota-share/components/PoolWizard.tsx b/src/app/(dashboard)/dashboard/costs/quota-share/components/PoolWizard.tsx
-index 37575920e423ab5d0b113b165786f9df122c24cb..478b7330adb229b0f034b8ed84b3f035fd57381e 100644
+index 79790d4304969ae2611250d2fdbcc36ccb700013..250d3aa76f97133c935edcbece70080ccbbead35 100644
 --- a/src/app/(dashboard)/dashboard/costs/quota-share/components/PoolWizard.tsx
 +++ b/src/app/(dashboard)/dashboard/costs/quota-share/components/PoolWizard.tsx
-@@ -35,11 +35,12 @@ import { quotaModelName } from "@/lib/quota/quotaModelNaming";
- import type {
+@@ -39,11 +39,12 @@ import type {
+   BorrowMode,
    Policy,
    PoolAllocation,
 +  ProviderPlan,
@@ -13,18 +13,18 @@ index 37575920e423ab5d0b113b165786f9df122c24cb..478b7330adb229b0f034b8ed84b3f035
    QuotaWindow,
  } from "@/lib/quota/dimensions";
 -import type { QuotaPool } from "@/lib/db/quotaPools";
-
- // ────────────────────────────────────────────────────────────────────────────
- // Types (mirror what CreatePoolModal/EditAllocationsModal expect)
-@@ -58,10 +59,7 @@ interface ApiKey {
+ import Card from "@/shared/components/Card";
+ import BorrowModeField from "./BorrowModeField";
+ 
+@@ -64,10 +65,7 @@ interface ApiKey {
    name?: string;
  }
-
+ 
 -interface PlanInfo {
 -  dimensions: QuotaDimension[];
 -  source: "auto" | "manual";
 -}
 +type PlanInfo = Pick<ProviderPlan, "dimensions" | "source">;
-
+ 
  interface QuotaGroup {
    id: string;

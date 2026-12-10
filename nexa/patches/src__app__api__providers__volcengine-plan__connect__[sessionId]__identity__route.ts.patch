@@ -2,10 +2,12 @@ diff --git a/src/app/api/providers/volcengine-plan/connect/[sessionId]/identity/
 index 31ccc921c89c915fa071b8c77914525b83eb0bbd..4a01f27dfa6f1fcb99c7480dfde403d49402f8aa 100644
 --- a/src/app/api/providers/volcengine-plan/connect/[sessionId]/identity/route.ts
 +++ b/src/app/api/providers/volcengine-plan/connect/[sessionId]/identity/route.ts
-@@ -14,5 +14,5 @@ export async function POST(
+@@ -13,7 +13,7 @@ import { volcenginePlanIdentitySchema } from "@/shared/validation/schemas/volcen
+ export async function POST(
    request: Request,
    { params }: { params: Promise<{ sessionId: string }> }
 -): Promise<NextResponse> {
 +): Promise<Response> {
    const auth = await requireManagementAuth(request);
    if (auth) return auth;
+ 

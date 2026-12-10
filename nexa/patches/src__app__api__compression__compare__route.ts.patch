@@ -5,7 +5,7 @@ index 08a7f045ec5958a1a2bd02c156480db66554cc84..133d61846277add5b95bf42a0edf332e
 @@ -17,7 +17,7 @@ const CompareRequestSchema = z.object({
    engineIds: z.array(z.string()).min(1).optional(),
  });
-
+ 
 -function messagesToText(messages: Array<{ role: string; content: unknown }>): string {
 +function messagesToText(messages: Array<{ role: string; content?: unknown }>): string {
    return messages

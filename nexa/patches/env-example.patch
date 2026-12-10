@@ -1,8 +1,8 @@
 diff --git a/.env.example b/.env.example
-index a1b65c7a6126cbfb07e14013c46a99728c71ac60..2aea93b3e8d4709e85d9f9b418f8b91a669d6df5 100644
+index 320c56faeb221f32a1c548a4a6552df54a00b0fe..ff08f60ff32ae5bb9368dc1d8db8e82d5bb48ded 100644
 --- a/.env.example
 +++ b/.env.example
-@@ -2135,6 +2135,8 @@ CURSOR_USER_AGENT="Cursor/3.4"
+@@ -2336,6 +2336,8 @@ CURSOR_USER_AGENT="Cursor/3.4"
  # ── Upstream fetch (provider calls) ──
  # FETCH_TIMEOUT_MS=600000            # Total request timeout (default: 600000 = 10 min)
  #                                     # Also drives anthropic-compatible-cc-* X-Stainless-Timeout.
@@ -11,7 +11,7 @@ index a1b65c7a6126cbfb07e14013c46a99728c71ac60..2aea93b3e8d4709e85d9f9b418f8b91a
  # FETCH_HEADERS_TIMEOUT_MS=600000    # Time to receive response headers
  # Maximum response-header wait (ms) for streaming requests. Default: 110000; 0 disables.
  # OMNIROUTE_FETCH_START_TIMEOUT_CAP_MS=110000
-@@ -3509,6 +3511,14 @@ APP_LOG_TO_FILE=true
+@@ -3789,6 +3791,14 @@ APP_LOG_TO_FILE=true
  # ── MITM debug proxy (development only) ──
  # Used by: src/mitm/server.cjs — captures upstream traffic for inspection.
  # MITM_LOCAL_PORT=443
@@ -26,10 +26,10 @@ index a1b65c7a6126cbfb07e14013c46a99728c71ac60..2aea93b3e8d4709e85d9f9b418f8b91a
  # MITM_DISABLE_TLS_VERIFY=0
  # Idle socket timeout (ms) for proxied connections; sockets idle past this are torn
  # down to avoid leaking half-open tunnels (src/mitm/socketTimeouts.ts, server.cjs).
-@@ -4371,6 +4381,17 @@ OMNIROUTE_ANTIGRAVITY_TIMING_TELEMETRY=false
+@@ -4674,6 +4684,17 @@ OMNIROUTE_ANTIGRAVITY_TIMING_TELEMETRY=false
  # OMNIROUTE_MEDIA_MODEL=auto
  # OMNIROUTE_MEDIA_API_KEY=
-
+ 
 +# Cloud sync accepts signed responses; unsigned compatibility is opt-in.
 +# OMNIROUTE_CLOUD_SYNC_ALLOW_UNVERIFIED=false
 +

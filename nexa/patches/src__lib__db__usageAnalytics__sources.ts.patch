@@ -1,26 +1,26 @@
 diff --git a/src/lib/db/usageAnalytics/sources.ts b/src/lib/db/usageAnalytics/sources.ts
-index 960f22fd0badc38ec2fcffd544632c16c9d21187..fc6357946f19b59c390b4bb7bc5251f5099a13b1 100644
+index c9b6da66122ca6f2462de178d501c82023470f56..f70906f310fc464998ba21a86e762df881240c26 100644
 --- a/src/lib/db/usageAnalytics/sources.ts
 +++ b/src/lib/db/usageAnalytics/sources.ts
-@@ -127,6 +127,8 @@
-           tokens_cache_read,
-           tokens_cache_read as cached_input_tokens,
+@@ -134,6 +134,8 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
+             THEN COALESCE(tokens_input, 0) - tokens_cache_read
+             ELSE 0 END as known_fresh_input,
            tokens_cache_creation,
 +          tokens_cache_creation_5m,
 +          tokens_cache_creation_1h,
            tokens_reasoning,
            service_tier,
            success,
-@@ -153,6 +155,8 @@
-           0 as tokens_cache_read,
-           total_cache_read_tokens as cached_input_tokens,
+@@ -168,6 +170,8 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
+             THEN COALESCE(total_input_tokens, 0) - total_cache_read_tokens
+             ELSE 0 END as known_fresh_input,
            0 as tokens_cache_creation,
 +          NULL as tokens_cache_creation_5m,
 +          NULL as tokens_cache_creation_1h,
            0 as tokens_reasoning,
            'standard' as service_tier,
            1 as success,
-@@ -173,7 +177,8 @@
+@@ -188,7 +192,8 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
      : `(SELECT
            timestamp, provider, model,
            tokens_input, tokens_output,
@@ -28,9 +28,9 @@ index 960f22fd0badc38ec2fcffd544632c16c9d21187..fc6357946f19b59c390b4bb7bc5251f5
 +          tokens_cache_read, tokens_cache_creation,
 +          tokens_cache_creation_5m, tokens_cache_creation_1h, tokens_reasoning,
            tokens_cache_read as cached_input_tokens,
-           service_tier, success, latency_ms,
-           connection_id, account_key, api_key_id, api_key_name,
-@@ -231,7 +236,7 @@
+           CASE WHEN typeof(tokens_cache_read) = 'integer'
+             AND tokens_cache_read BETWEEN 0 AND 9007199254740991
+@@ -253,7 +258,7 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
      ? `(
          SELECT timestamp, provider, model, service_tier,
            tokens_input, tokens_output,
@@ -39,7 +39,7 @@ index 960f22fd0badc38ec2fcffd544632c16c9d21187..fc6357946f19b59c390b4bb7bc5251f5
            ${RAW_COST_COLUMNS},
            0 as is_aggregated
          FROM usage_history
-@@ -245,6 +250,8 @@
+@@ -267,6 +272,8 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
            total_output_tokens as tokens_output,
            0 as tokens_cache_read,
            0 as tokens_cache_creation,
@@ -48,7 +48,7 @@ index 960f22fd0badc38ec2fcffd544632c16c9d21187..fc6357946f19b59c390b4bb7bc5251f5
            0 as tokens_reasoning,
            ${SUMMARY_COST_COLUMNS},
            1 as is_aggregated
-@@ -253,7 +260,7 @@
+@@ -275,7 +282,7 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
        )`
      : `(SELECT timestamp, provider, model, service_tier,
            tokens_input, tokens_output,

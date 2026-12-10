@@ -1,18 +1,18 @@
 diff --git a/src/sse/handlers/chatHelpers.ts b/src/sse/handlers/chatHelpers.ts
-index 08488469d4a81198aa5058637455ac00c33273f1..a4aee9f2a3574d252829db8f490b63d7e15c1ed1 100644
+index 372b9beaa89a3f8efb0170451363ab39a451d025..a1b0d246820bad6eea7cb9aac007338a7011c472 100644
 --- a/src/sse/handlers/chatHelpers.ts
 +++ b/src/sse/handlers/chatHelpers.ts
-@@ -68,7 +68,7 @@ import {
+@@ -78,7 +78,7 @@ import {
  } from "../../shared/utils/featureFlags";
-
+ 
  import { noteProxyOutcome } from "./proxyOutcomeMemory";
 -import { logProxyJournal } from "./proxyJournal";
 +import { logProxyJournal, type ProxyJournalInput } from "./proxyJournal";
  import type { AttemptJournalEntry } from "./proxyJournal";
  import { logTranslationEvent } from "../../lib/translatorEvents";
  import { getRuntimeProviderProfile } from "@omniroute/open-sse/services/accountFallback.ts";
-@@ -1019,7 +1019,7 @@ export function isEarlyEofSiblingFailoverOn(): boolean {
-
+@@ -1065,7 +1065,7 @@ export function isEarlyEofSiblingFailoverOn(): boolean {
+ 
  export function decideProxyResolutionFailure(
    err: unknown,
 -  env: { PROXY_FAIL_OPEN?: string } = process.env
@@ -20,8 +20,8 @@ index 08488469d4a81198aa5058637455ac00c33273f1..a4aee9f2a3574d252829db8f490b63d7
  ): null {
    if ((env.PROXY_FAIL_OPEN ?? "").trim().toLowerCase() === "true") {
      log.warn(
-@@ -1142,6 +1142,13 @@ export function mergeAppliedProxySink(
-
+@@ -1194,6 +1194,13 @@ export function mergeAppliedProxySink(
+ 
  // Async because the egress-IP lookup lazy-imports proxyEgress; callers treat
  // this as fire-and-forget logging (the internal try/catch swallows everything).
 +type ChatLogInput = Omit<ProxyJournalInput, "tlsFingerprintUsed" | "rotationAccount" | "correlationId"> &
@@ -34,7 +34,7 @@ index 08488469d4a81198aa5058637455ac00c33273f1..a4aee9f2a3574d252829db8f490b63d7
  export async function safeLogEvents({
    result,
    proxyInfo,
-@@ -1156,7 +1163,7 @@ export async function safeLogEvents({
+@@ -1208,7 +1215,7 @@ export async function safeLogEvents({
    tlsFingerprintUsed = false,
    rotationAccount = null,
    correlationId = null,

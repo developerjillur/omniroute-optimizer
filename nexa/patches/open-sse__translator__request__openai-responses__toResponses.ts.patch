@@ -1,8 +1,8 @@
 diff --git a/open-sse/translator/request/openai-responses/toResponses.ts b/open-sse/translator/request/openai-responses/toResponses.ts
-index 76b3bb83e7c42c59ad44f2de1be786d3966538a6..cda2eb926a6e9383d432410e639b90ffdaaf339b 100644
+index cf92f7c5a3f03bfc8830e06edaa44a0ca3ac6f21..5611014870b0b2572822cbfed79ebb8fa1aed8b4 100644
 --- a/open-sse/translator/request/openai-responses/toResponses.ts
 +++ b/open-sse/translator/request/openai-responses/toResponses.ts
-@@ -426,6 +426,10 @@ export function openaiToOpenAIResponsesRequest(
+@@ -428,6 +428,10 @@ export function openaiToOpenAIResponsesRequest(
          input.push({
            type: "message",
            role: "assistant",

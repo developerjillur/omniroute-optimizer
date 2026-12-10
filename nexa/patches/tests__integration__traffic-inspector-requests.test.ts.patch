@@ -7,7 +7,7 @@ index 7f46042abf9f07d065bd1efcdf1726e4a011b584..3bf59becb28a174003ffd1a35663a80c
  import path from "node:path";
  import { randomUUID } from "node:crypto";
 +import { createServer } from "node:http";
-
+ 
  const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-ti-reqs-"));
  process.env.DATA_DIR = TEST_DATA_DIR;
 @@ -19,6 +20,7 @@ const { globalTrafficBuffer } = await import("../../src/mitm/inspector/buffer.ts
@@ -17,7 +17,7 @@ index 7f46042abf9f07d065bd1efcdf1726e4a011b584..3bf59becb28a174003ffd1a35663a80c
 +const replayRoute = await import("../../src/app/api/tools/traffic-inspector/requests/[id]/replay/route.ts");
  const annotationRoute =
    await import("../../src/app/api/tools/traffic-inspector/requests/[id]/annotation/route.ts");
-
+ 
 @@ -181,3 +183,57 @@ test("PUT /requests/[id]/annotation: rejects annotation > 10000 chars", async ()
    });
    assert.equal(res.status, 400);

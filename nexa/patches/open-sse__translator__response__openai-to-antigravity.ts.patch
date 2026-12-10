@@ -1,13 +1,13 @@
 diff --git a/open-sse/translator/response/openai-to-antigravity.ts b/open-sse/translator/response/openai-to-antigravity.ts
-index 17ff2e6113d11adc5627abef3500a7daf8af1862..702059e58bd23f024597a6fca866c9edda3298a7 100644
+index 9d1143d8d2791a19c737db2d22ad9e22c164d318..0e6db4935226f381a8270c9623b65319b7cf2871 100644
 --- a/open-sse/translator/response/openai-to-antigravity.ts
 +++ b/open-sse/translator/response/openai-to-antigravity.ts
-@@ -36,7 +36,7 @@ export function openaiToAntigravityResponse(chunk, state) {
+@@ -39,7 +39,7 @@ export function openaiToAntigravityResponse(chunk, state) {
    if (!state._responseId) state._responseId = chunk.id || `resp_${Date.now()}`;
    if (!state._modelVersion) state._modelVersion = chunk.model || "";
  
 -  const parts = [];
 +  const parts: Record<string, unknown>[] = [];
  
-   // Thinking/reasoning → thought part
-   if (delta.reasoning_content) {
+   // Thinking/reasoning → thought part. OpenRouter and Groq name the field `reasoning`;
+   // reasoning_content wins, and a value that is not a string is not a thought.

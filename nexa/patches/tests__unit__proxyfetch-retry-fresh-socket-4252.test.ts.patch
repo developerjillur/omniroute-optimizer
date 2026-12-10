@@ -12,7 +12,7 @@ index a7a015119e2acc2a27eb5f6c3a12b5f4fe538737..5b7b44cba8f1165b62cce7d8bab55b33
 +    nativeCalls++;
 +    return new Response("native-should-not-fire", { status: 200 });
 +  };
-
+ 
    const res = await proxyFetch(
 -    "https://provider.example.test/v1/chat/completions",
 -    { method: "POST" },
@@ -20,7 +20,7 @@ index a7a015119e2acc2a27eb5f6c3a12b5f4fe538737..5b7b44cba8f1165b62cce7d8bab55b33
 +    { method: "GET" },
      { undiciFetch: mockUndici, nativeFetch: mockNative }
    );
-
+ 
 @@ -76,3 +78,26 @@ test("#4252 a transient socket failure retries on a FRESH (no-keep-alive) dispat
      "retry must NOT reuse the same pooled dispatcher (would grab another stale socket)"
    );

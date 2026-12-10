@@ -1,5 +1,5 @@
 diff --git a/src/app/api/copilot/chat/route.ts b/src/app/api/copilot/chat/route.ts
-index d36669f9c78d7dc262f328aedb0cad70429951a7..a897e44d4fd072f48e19c31e240ef4a36944f09e 100644
+index ba074c3516ba5fb33f15c3ebd159c19c3725796d..f33266fbb459e1480ff75eb9517b01aaaf102aa7 100644
 --- a/src/app/api/copilot/chat/route.ts
 +++ b/src/app/api/copilot/chat/route.ts
 @@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
@@ -9,7 +9,7 @@ index d36669f9c78d7dc262f328aedb0cad70429951a7..a897e44d4fd072f48e19c31e240ef4a3
 -import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 +import { formatValidationMessage, isValidationFailure, validateBody } from "@/shared/validation/helpers";
  import { sanitizeErrorMessage, buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
-
+ 
  const copilotRequestSchema = z.object({
 @@ -33,7 +33,9 @@ export async function POST(request: Request) {
      const rawBody = await request.json();
@@ -20,5 +20,5 @@ index d36669f9c78d7dc262f328aedb0cad70429951a7..a897e44d4fd072f48e19c31e240ef4a3
 +        status: 400,
 +      });
      }
-
-     const response = await processCopilotChat(validation.data);
+ 
+     const response = await processCopilotChat(validation.data, request);

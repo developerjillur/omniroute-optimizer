@@ -4,10 +4,10 @@ index ed20a21fa1639d15dc8e3d3b820d9b08f7507c2f..30ddfbc1a0aa231becd75af15187a97c
 +++ b/src/lib/db/adapters/types.ts
 @@ -28,7 +28,7 @@ export interface SqliteAdapter {
    pragma(pragmaStr: string, options?: { simple?: boolean }): unknown;
-
+ 
    /** Retorna uma função que quando chamada executa fn em uma transação DEFERRED */
 -  transaction<T>(fn: (...args: unknown[]) => T): (...args: unknown[]) => T;
 +  transaction<T, Args extends unknown[] = unknown[]>(fn: (...args: Args) => T): (...args: Args) => T;
-
+ 
    /** Executa fn em uma transação IMMEDIATE (adquire write lock imediatamente) */
    immediate(fn: () => void): void;

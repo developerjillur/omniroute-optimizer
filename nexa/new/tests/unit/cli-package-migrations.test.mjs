@@ -42,6 +42,6 @@ test("CLI pins migrations after loading configured environment and before comman
   const source = fs.readFileSync(new URL("../../bin/omniroute.mjs", import.meta.url), "utf8");
   assert.ok(source.indexOf("loadEnvFile();") < source.indexOf("pinPackageMigrations(ROOT);"));
   assert.ok(
-    source.indexOf("pinPackageMigrations(ROOT);") < source.indexOf("const { createProgram }")
+    source.indexOf("pinPackageMigrations(ROOT);") < source.indexOf("const { createProgram")
   );
 });

@@ -5,7 +5,7 @@ index 84020a0ba3b96e4df6fe7e628f00f03714ebc87b..c7a6fd49debd0b1d8b3c2de5a618ca11
 @@ -84,7 +84,7 @@ function quantumExtras(quantumLock?: { enabled: boolean }) {
      : { configPatch: {}, applyOpts: {} };
  }
-
+ 
 -function messagesToText(messages: Array<{ role: string; content: unknown }>): string {
 +function messagesToText(messages: Array<{ role: string; content?: unknown }>): string {
    return messages

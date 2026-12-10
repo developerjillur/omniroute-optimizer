@@ -2,7 +2,8 @@ diff --git a/src/mitm/_internal/ingest.cjs b/src/mitm/_internal/ingest.cjs
 index 55dd731e3095a3b9214e3224096c201ad1984057..dd7b78ad97d8002c8e9a900b8054e2aac0ac6c2c 100644
 --- a/src/mitm/_internal/ingest.cjs
 +++ b/src/mitm/_internal/ingest.cjs
-@@ -58,4 +58,11 @@ function buildIngestEntry(opts) {
+@@ -57,6 +57,13 @@ function buildIngestEntry(opts) {
+ 
  // Failed posts since start. Without a count, a broken capture path looks like an empty capture.
  let ingestFailures = 0;
 +// Inspector delivery is best-effort. A stalled local dashboard must not occupy
@@ -12,9 +13,11 @@ index 55dd731e3095a3b9214e3224096c201ad1984057..dd7b78ad97d8002c8e9a900b8054e2aa
 +const DELIVERY_TIMEOUT_MS = 5_000;
 +const waiting = [];
 +let active = 0;
-
+ 
  function recordIngestFailure(reason) {
-@@ -81,5 +88,21 @@ async function postIngestEntry(baseUrl, token, entry, fetchImpl) {
+   ingestFailures += 1;
+@@ -80,7 +87,23 @@ function getIngestFailureCount() {
+ async function postIngestEntry(baseUrl, token, entry, fetchImpl) {
    const doFetch = fetchImpl || globalThis.fetch;
    if (!token || !baseUrl || typeof doFetch !== "function") return false;
 +  const deadline = performance.now() + DELIVERY_TIMEOUT_MS;
@@ -36,7 +39,9 @@ index 55dd731e3095a3b9214e3224096c201ad1984057..dd7b78ad97d8002c8e9a900b8054e2aa
 +    }
      const res = await doFetch(`${baseUrl}${INGEST_PATH}`, {
        method: "POST",
-@@ -89,11 +112,20 @@ async function postIngestEntry(baseUrl, token, entry, fetchImpl) {
+       headers: {
+@@ -88,13 +111,22 @@ async function postIngestEntry(baseUrl, token, entry, fetchImpl) {
+         Authorization: `Bearer ${token}`,
        },
        body: JSON.stringify(entry),
 +      signal: AbortSignal.timeout(remaining),
@@ -60,3 +65,4 @@ index 55dd731e3095a3b9214e3224096c201ad1984057..dd7b78ad97d8002c8e9a900b8054e2aa
 +    else active--;
    }
  }
+ 

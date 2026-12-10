@@ -10,7 +10,7 @@ index dec2e6078689747e70a63976acd7c5fc6ddbaf48..5e8c930433efbebe5d8ca3d5d201c2c3
 -import type { AgentBridgePageData } from "./AgentBridgePageClient";
 +import type { AgentBridgePageData } from "./types";
  import { normalizeAgentBridgeState } from "./normalizeState";
-
+ 
  /**
 @@ -12,8 +12,7 @@ export default async function AgentBridgePage() {
    // Check if any providers are configured (D15)
@@ -23,7 +23,7 @@ index dec2e6078689747e70a63976acd7c5fc6ddbaf48..5e8c930433efbebe5d8ca3d5d201c2c3
      // If DB not ready yet, show empty state gracefully
      hasProviders = false;
 @@ -21,22 +20,7 @@ export default async function AgentBridgePage() {
-
+ 
    // Fetch initial AgentBridge state from the REST API
    // Falls back to a safe default if the API isn't ready yet
 -  let initialData: AgentBridgePageData = {
@@ -43,7 +43,7 @@ index dec2e6078689747e70a63976acd7c5fc6ddbaf48..5e8c930433efbebe5d8ca3d5d201c2c3
 -    mappings: {},
 -  };
 +  let initialData: AgentBridgePageData | null = null;
-
+ 
    try {
      const base =
 @@ -45,6 +29,7 @@ export default async function AgentBridgePage() {

@@ -13,7 +13,7 @@ index e42a492a404fd6c9fd510e6b59fd2d4e7a4f6264..a8fd7450bedd8d7e6a0ae2e62f305836
 @@ -26,7 +25,7 @@ import {
  import { getModelInfo } from "@/sse/services/model";
  import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
-
+ 
 -const action = <T extends string>(name: T, shape: z.ZodRawShape) =>
 +const action = <T extends string, Shape extends z.ZodRawShape>(name: T, shape: Shape) =>
    z.object({ action: z.literal(name), ...shape });
@@ -22,7 +22,7 @@ index e42a492a404fd6c9fd510e6b59fd2d4e7a4f6264..a8fd7450bedd8d7e6a0ae2e62f305836
 @@ -59,6 +58,17 @@ function error(
    );
  }
-
+ 
 +type LeaseFailure = Parameters<typeof buildManagedLeaseSelectionErrorResponse>[0];
 +
 +function isLeaseFailure(selection: object): selection is LeaseFailure {

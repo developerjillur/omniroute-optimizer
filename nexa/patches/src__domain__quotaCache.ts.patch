@@ -1,5 +1,5 @@
 diff --git a/src/domain/quotaCache.ts b/src/domain/quotaCache.ts
-index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc77dc3d14 100644
+index f94819dbd74edf890ee3233562974c9572bc977c..65dfe7e774c09ec541bf8acc2e9ae24ba1180b30 100644
 --- a/src/domain/quotaCache.ts
 +++ b/src/domain/quotaCache.ts
 @@ -8,7 +8,8 @@
@@ -32,7 +32,7 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
  import {
    CODEX_SPARK_QUOTA_SESSION,
    CODEX_SPARK_QUOTA_WEEKLY,
-@@ -64,6 +68,7 @@ import { getRequestQuotaCacheState as getState } from "./quotaCacheReadView";
+@@ -67,6 +71,7 @@ import { getRequestQuotaCacheState as getState } from "./quotaCacheReadView";
  import {
    ACTIVE_TTL_MS,
    EXHAUSTED_MAX_PARK_MS,
@@ -40,7 +40,7 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
    parseDate,
    type QuotaCacheEntry,
    type QuotaInfo,
-@@ -74,8 +79,14 @@ import { isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
+@@ -77,8 +82,14 @@ import { isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
  import { updateQuotaBurnMetrics } from "./quotaBurnMetrics";
  import {
    persistQuotaWindowSnapshots,
@@ -52,21 +52,21 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
 +  isBlockingClaudeQuotaWindow,
 +  shouldRefreshQuotaEntry,
 +} from "./claudeQuotaSchedule";
-
+ 
  // Keep markQuotaHealthy's public import path; the remaining leaf state stays internal.
  export { markQuotaHealthy } from "./quotaCacheState";
-@@ -103,7 +114,6 @@ export interface QuotaWindowObservation {
+@@ -106,7 +117,6 @@ export interface QuotaWindowObservation {
  // ─── Constants ──────────────────────────────────────────────────────────────
-
+ 
  const EXHAUSTED_TTL_MS = 5 * 60 * 1000; // 5 minutes for 429-sourced entries (no resetAt)
 -const EXHAUSTED_REFRESH_MS = 5 * 60 * 1000; // 5 minutes: recheck exhausted accounts (aligned with TTL)
  const REFRESH_INTERVAL_MS = 60 * 1000; // Background tick every 1 minute
  export const DEFAULT_QUOTA_THRESHOLD_PERCENT = 99;
-
-@@ -229,46 +239,35 @@ function earliestResetAt(quotas: Record<string, QuotaInfo>): string | null {
+ 
+@@ -232,46 +242,35 @@ function earliestResetAt(quotas: Record<string, QuotaInfo>): string | null {
    return earliest;
  }
-
+ 
 +function reportedQuotaPercentage(quota: Record<string, unknown>): number | undefined {
 +  if (quota.fractionReported === false || quota.unlimited === true) return undefined;
 +  const percentage = safePercentage(quota.remainingPercentage);
@@ -136,17 +136,17 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
    }
    return result;
  }
-@@ -299,6 +298,7 @@ function isWindowParkReleased(entry: QuotaCacheEntry, now: number): boolean {
-
+@@ -302,6 +301,7 @@ function isWindowParkReleased(entry: QuotaCacheEntry, now: number): boolean {
+ 
  export function __clearForTests() {
    getState().cache.clear();
 +  getState().refreshAttemptedAt.clear();
  }
-
+ 
  function resolveAntigravityQuotaWindowsForModel(
-@@ -428,19 +428,17 @@ export function hydrateCodexQuotaCacheForRequest(
+@@ -431,19 +431,17 @@ export function hydrateCodexQuotaCacheForRequest(
    if (observedAt === null || observedAt > Date.now()) return;
-
+ 
    const { cache } = getState();
 -  const entry = getQuotaCache(connection.id) ||
 -    hydrateQuotaCacheFromSnapshots(connection.id) || {
@@ -174,7 +174,7 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
    if (
      !mergeCodexPersistedQuota(
        entry,
-@@ -546,7 +544,7 @@ function isClaudeQuotaExhaustedForRequest(
+@@ -515,7 +513,7 @@ function isClaudeQuotaExhaustedForRequest(
    if (
      globalWindows.some(
        (quota) =>
@@ -183,7 +183,7 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
          (quota.claudeQuota.kind !== "session" || !sessionRecoveryEnabled)
      )
    ) {
-@@ -555,7 +553,7 @@ function isClaudeQuotaExhaustedForRequest(
+@@ -524,7 +522,7 @@ function isClaudeQuotaExhaustedForRequest(
    if (!requestedModel) return isStandardQuotaExhausted(entry, now);
    return scopedWindows.some(
      (quota) =>
@@ -192,10 +192,10 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
        claudeQuotaMatchesModel(quota.claudeQuota, requestedModel)
    );
  }
-@@ -676,6 +674,15 @@ export function getCachedClaudeQuotaScopeDecision(input: {
+@@ -645,6 +643,15 @@ export function getCachedClaudeQuotaScopeDecision(input: {
        : CONNECTION_SCOPED_CLAUDE_QUOTA;
    }
-
+ 
 +  return classifyCachedClaudeQuota(entry, requestedModel, modelCreditEntitlement, now);
 +}
 +
@@ -208,16 +208,16 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
    const globalWindows = Object.values(entry.quotas).filter(
      (quota): quota is QuotaInfo & { claudeQuota: ClaudeQuotaMetadata } =>
        quota.claudeQuota !== undefined && quota.claudeQuota.kind !== "weekly_scoped"
-@@ -757,7 +764,7 @@ function isQuotaFilterBypassed(
+@@ -726,7 +733,7 @@ function isQuotaFilterBypassed(
    providerSpecificData: unknown
  ): boolean {
    if (provider === "codex") getQuotaCache(connectionId); // expire a replaced owner's override
 -  if (isQuotaHealthy(connectionId)) return true;
 +  if (isQuotaHealthy(connectionId) && resolveProviderId(provider) !== "claude") return true;
    if (isCodexQuotaFilteringDisabled(provider, providerSpecificData)) return true;
-   if (isClaudeExtraUsageAllowed(provider, providerSpecificData)) return true;
+   if (isClaudeExtraUsageBypassingQuota(connectionId, provider, providerSpecificData)) return true;
    // Subscription snapshots cannot decide paid-credit eligibility. The mandatory
-@@ -773,7 +780,10 @@ export function isQuotaExhaustedForRequest(
+@@ -742,7 +749,10 @@ export function isQuotaExhaustedForRequest(
  ): boolean {
    if (isQuotaFilterBypassed(connectionId, provider, requestedModel, providerSpecificData))
      return false;
@@ -227,11 +227,11 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
 +      ? getState().cache.get(connectionId)
 +      : getQuotaCache(connectionId)) || hydrateQuotaCacheFromSnapshots(connectionId);
    if (!entry) return false;
-
+ 
    // Codex releases stale windows independently; another scope's reset cannot clear this one.
-@@ -782,6 +792,12 @@ export function isQuotaExhaustedForRequest(
+@@ -751,6 +761,12 @@ export function isQuotaExhaustedForRequest(
    }
-
+ 
    const now = Date.now();
 +  // A Claude wall is released by refreshed quota evidence, not the clock alone.
 +  if (resolveProviderId(provider) === "claude") {
@@ -242,10 +242,10 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
    const advanced = advancedWindowResetAt(entry, now);
    if (advanced) {
      entry.exhausted = false;
-@@ -795,10 +811,6 @@ export function isQuotaExhaustedForRequest(
+@@ -764,10 +780,6 @@ export function isQuotaExhaustedForRequest(
      return isAntigravityQuotaExhausted(connectionId, entry, requestedModel);
    }
-
+ 
 -  if (resolveProviderId(provider) === "claude") {
 -    return isClaudeQuotaExhaustedForRequest(entry, requestedModel, now, providerSpecificData);
 -  }
@@ -253,10 +253,10 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
    // Standard (non-per-model-quota) providers: check connection-wide aggregate
    return isStandardQuotaExhausted(entry, now);
  }
-@@ -850,6 +862,10 @@ function retainFreshCodexObservations(
+@@ -819,6 +831,10 @@ function retainFreshCodexObservations(
    return retained;
  }
-
+ 
 +function hasWindowlessRefusal(entry: QuotaCacheEntry): boolean {
 +  return entry.exhausted && Object.keys(entry.quotas).length === 0;
 +}
@@ -264,7 +264,7 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
  /**
   * A telemetry-only refresh is not evidence that a real upstream 429 has recovered.
   * Keep its original timestamp so it can still expire normally.
-@@ -860,8 +876,8 @@ function isTelemetryOnlyRefresh(
+@@ -829,8 +845,8 @@ function isTelemetryOnlyRefresh(
    modelQuotas: Record<string, QuotaInfo>
  ): boolean {
    return (
@@ -275,7 +275,7 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
      isStandardQuotaExhausted(prior, Date.now()) &&
      Object.keys(modelQuotas).length === 0 &&
      Object.values(quotas).every((q) => q.fractionReported === false)
-@@ -918,6 +934,16 @@ function setQuotaCacheInner(
+@@ -887,6 +903,16 @@ function setQuotaCacheInner(
    // #4438 — capture the prior entry BEFORE overwriting the cache so we can skip
    // redundant snapshot writes for idle connections whose quota didn't change.
    const prior = priorQuotaEntry(connectionId, provider);
@@ -292,7 +292,7 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
    const retainedCodexWindows =
      provider === "codex"
        ? retainFreshCodexObservations(connectionId, quotas, prior)
-@@ -941,20 +967,89 @@ function setQuotaCacheInner(
+@@ -910,20 +936,89 @@ function setQuotaCacheInner(
        Date.now()
      ),
    };
@@ -303,7 +303,7 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
 +  }
    const codexOwnerEpoch = tagCodexOwnerEpoch(entry);
    getState().cache.set(connectionId, entry);
-
+ 
    if (entry && rawQuotas) {
 -    persistQuotaWindowSnapshots(
 -      connectionId,
@@ -392,15 +392,15 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
    }
    recordCompleteReading(entry, prior, options.complete === true);
  }
-@@ -1029,6 +1124,7 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
+@@ -998,6 +1093,7 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
    if (!snapshots.length) return null;
-
+ 
    const quotas: Record<string, QuotaInfo> = {};
 +  const modelQuotas: Record<string, QuotaInfo> = {};
    let provider = "";
    let fetchedAt = 0;
    let windowDurationMs: number | null = null;
-@@ -1047,10 +1143,12 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
+@@ -1016,10 +1112,12 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
      if (!windowKey) continue;
      provider = provider || snapshot.provider || "";
      let fractionReported: false | undefined;
@@ -413,7 +413,7 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
      } catch {
        // Legacy snapshots need not contain JSON metadata.
      }
-@@ -1069,7 +1167,28 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
+@@ -1038,7 +1136,28 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
        ),
        resetAt: camelSnapshot.nextResetAt ?? snapshot.next_reset_at ?? null,
        fractionReported,
@@ -442,14 +442,14 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
      const snapshotWindowDurationMs =
        camelSnapshot.windowDurationMs ?? snapshot.window_duration_ms ?? null;
      if (snapshotWindowDurationMs && snapshotWindowDurationMs > 0) {
-@@ -1078,20 +1197,24 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
+@@ -1047,20 +1166,24 @@ function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry |
      if (createdAtMs !== null) fetchedAt = Math.max(fetchedAt, createdAtMs);
    }
-
+ 
 -  if (Object.keys(quotas).length === 0) return null;
 +  if (Object.keys(quotas).length === 0 && Object.keys(modelQuotas).length === 0) return null;
    const exhausted = isExhausted(quotas);
-
+ 
    const entry: QuotaCacheEntry = {
      connectionId,
      provider,
@@ -469,10 +469,10 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
    if (codexOwner) entry.codexOwnerEpoch = codexOwner.epoch;
    cache.set(connectionId, entry);
    return entry;
-@@ -1129,6 +1252,17 @@ export function isAccountQuotaExhausted(connectionId: string): boolean {
+@@ -1098,6 +1221,17 @@ export function isAccountQuotaExhausted(connectionId: string): boolean {
    return true;
  }
-
+ 
 +function canEnforceWindowThreshold(
 +  entry: QuotaCacheEntry,
 +  window: QuotaInfo,
@@ -487,16 +487,16 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
  /**
   * Return quota window status for a connection (e.g., session/weekly).
   * Returns null when no cache or no window data is available.
-@@ -1138,7 +1272,7 @@ export function getQuotaWindowStatus(
+@@ -1107,7 +1241,7 @@ export function getQuotaWindowStatus(
    windowName: string,
    thresholdPercent = DEFAULT_QUOTA_THRESHOLD_PERCENT
  ): QuotaWindowStatus | null {
 -  const entry = getQuotaCache(connectionId) || hydrateQuotaCacheFromSnapshots(connectionId);
 +  const entry = getQuotaCacheOrSnapshot(connectionId);
    if (!entry) return null;
-
+ 
    const now = Date.now();
-@@ -1147,43 +1281,22 @@ export function getQuotaWindowStatus(
+@@ -1116,43 +1250,22 @@ export function getQuotaWindowStatus(
    if (!window) return null;
    const observedAt = window.observedAt ?? entry.fetchedAt;
    // Expired Codex evidence is unknown, not a healthy override or proof of a reset.
@@ -506,10 +506,10 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
 -  )
 -    return null;
 +  if (entry.provider === "codex" && !isFreshQuotaObservation(observedAt, now)) return null;
-
+ 
    const remainingPercentage = clampPercent(window.remainingPercentage);
    const usedPercentage = clampPercent(100 - remainingPercentage);
-
+ 
 -  let resetAt = window.resetAt || null;
 -  let windowExpired = false;
 -  if (resetAt) {
@@ -522,7 +522,7 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
 +  const resetAt = window.resetAt || null;
 +  const resetMs = resetAt ? parseDate(resetAt) : null;
 +  const windowExpired = resetMs !== null && resetMs <= now;
-
+ 
 -  // Codex already expires each window by its own age/reset; a sibling's park is unrelated.
    return {
      remainingPercentage,
@@ -547,7 +547,7 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
      ...(window.displayName ? { displayName: window.displayName } : {}),
      ...(window.windowSeconds != null ? { windowSeconds: window.windowSeconds } : {}),
    };
-@@ -1291,6 +1404,11 @@ export function markAccountExhaustedFrom429(connectionId: string, provider: stri
+@@ -1260,6 +1373,11 @@ export function markAccountExhaustedFrom429(connectionId: string, provider: stri
    const owner = provider === "codex" ? readCodexQuotaOwner(connectionId) : null;
    // #14359 — a real upstream 429 is authoritative: drop any healthy override.
    unmarkQuotaHealthy(connectionId);
@@ -559,15 +559,15 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
    getState().cache.set(connectionId, {
      connectionId,
      provider,
-@@ -1309,6 +1427,7 @@ async function refreshEntry(entry: QuotaCacheEntry) {
+@@ -1278,6 +1396,7 @@ async function refreshEntry(entry: QuotaCacheEntry) {
    const { cache, refreshingSet } = getState();
    if (refreshingSet.has(entry.connectionId)) return;
    refreshingSet.add(entry.connectionId);
 +  getState().refreshAttemptedAt.set(entry.connectionId, Date.now());
-
+ 
    try {
      const connection = await getCachedProviderConnectionById(entry.connectionId);
-@@ -1322,8 +1441,9 @@ async function refreshEntry(entry: QuotaCacheEntry) {
+@@ -1291,8 +1410,9 @@ async function refreshEntry(entry: QuotaCacheEntry) {
          ? captureCodexConnectionFence(connection, entry.connectionId)
          : null;
      const proxyInfo = await resolveProxyForConnection(entry.connectionId);
@@ -576,10 +576,10 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
 +    const usage = await runWithProxyContext(proxyInfo?.proxy || null, () =>
 +      getQuotaUsageWithRefreshedToken(connection)
 +    );
-
+ 
      if (usage?.quotas) {
        runWithCodexConnectionFence(
-@@ -1338,6 +1458,18 @@ async function refreshEntry(entry: QuotaCacheEntry) {
+@@ -1307,6 +1427,18 @@ async function refreshEntry(entry: QuotaCacheEntry) {
            ),
          true
        );
@@ -598,9 +598,9 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
      }
    } catch (err) {
      console.warn(
-@@ -1350,15 +1482,7 @@ async function refreshEntry(entry: QuotaCacheEntry) {
+@@ -1319,15 +1451,7 @@ async function refreshEntry(entry: QuotaCacheEntry) {
  }
-
+ 
  function needsRefresh(entry: QuotaCacheEntry, now: number): boolean {
 -  const age = now - entry.fetchedAt;
 -  if (entry.exhausted) {
@@ -613,9 +613,9 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
 -  return age >= ACTIVE_TTL_MS;
 +  return shouldRefreshQuotaEntry(entry, now, getState().refreshAttemptedAt.get(entry.connectionId));
  }
-
+ 
  async function backgroundRefreshTick() {
-@@ -1389,6 +1513,27 @@ export function startBackgroundRefresh() {
+@@ -1358,6 +1482,27 @@ export function startBackgroundRefresh() {
    if (state.refreshTimer) return;
    state.refreshTimer = setInterval(backgroundRefreshTick, REFRESH_INTERVAL_MS);
    state.refreshTimer?.unref?.();
@@ -641,5 +641,5 @@ index 0a22d76a586822d1ce7764bd88ffad95ef9857e0..e6b74fd6fbe50bcbd04cdf7bcf8b87dc
 +      );
 +    });
  }
-
+ 
  /**

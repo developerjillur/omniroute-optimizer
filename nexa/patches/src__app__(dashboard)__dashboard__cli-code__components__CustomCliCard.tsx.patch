@@ -1,8 +1,8 @@
 diff --git a/src/app/(dashboard)/dashboard/cli-code/components/CustomCliCard.tsx b/src/app/(dashboard)/dashboard/cli-code/components/CustomCliCard.tsx
-index 0ba589914f889c68cc154f6d6cb83351109f1af3..55b2d324e57cd258da7d3ae31465ae295996b609 100644
+index e21e442aa795ba886f6d6e04c34bd689a33507d6..9a8d804800ee3b8909089a07c5399488393c09c0 100644
 --- a/src/app/(dashboard)/dashboard/cli-code/components/CustomCliCard.tsx
 +++ b/src/app/(dashboard)/dashboard/cli-code/components/CustomCliCard.tsx
-@@ -41,7 +41,7 @@ export default function CustomCliCard({
+@@ -46,7 +46,7 @@ export default function CustomCliCard({
    const t = useTranslations("cliTools");
    const apiKeySelectId = useId();
    const translateOrFallback = useCallback(

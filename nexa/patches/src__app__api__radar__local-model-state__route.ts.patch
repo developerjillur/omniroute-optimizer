@@ -2,17 +2,21 @@ diff --git a/src/app/api/radar/local-model-state/route.ts b/src/app/api/radar/lo
 index 664e3d0b57583f2f579e65fcccdb2f9d18c3df1b..9975c11dfb5b5d0b1624c195d6fc990821ccf31a 100644
 --- a/src/app/api/radar/local-model-state/route.ts
 +++ b/src/app/api/radar/local-model-state/route.ts
-@@ -120,5 +120,5 @@ export async function PATCH(request: Request): Promise<NextResponse> {
-
+@@ -119,7 +119,7 @@ export async function PATCH(request: Request): Promise<NextResponse> {
+   if (authError) return authError;
+ 
    const body = await readJson(request);
 -  if (!body.ok) return error(body.status, body.message);
 +  if (body.ok === false) return error(body.status, body.message);
    const parsed = overrideSchema.safeParse(body.value);
    if (!parsed.success) return error(400, "Invalid Radar local override");
-@@ -145,5 +145,5 @@ export async function PUT(request: Request): Promise<NextResponse> {
-
+ 
+@@ -144,7 +144,7 @@ export async function PUT(request: Request): Promise<NextResponse> {
+   if (authError) return authError;
+ 
    const body = await readJson(request);
 -  if (!body.ok) return error(body.status, body.message);
 +  if (body.ok === false) return error(body.status, body.message);
    const parsed = tombstoneSchema.safeParse(body.value);
    if (!parsed.success) return error(400, "Invalid Radar tombstone");
+ 

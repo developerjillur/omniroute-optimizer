@@ -1,24 +1,21 @@
 diff --git a/src/lib/usage/providerWindowCosts.ts b/src/lib/usage/providerWindowCosts.ts
-index a76c2a5e5f2c1fe0f8f6cf034434d040f4450360..23f1a75cd38dc07e5bc9f2dc9283b5f8c4efb999 100644
+index 89d0051ac809f23374eabb5ec9ad42f5c1f3606d..c197ca7ca6d8ef39d37ed5557ca07787290b9f0c 100644
 --- a/src/lib/usage/providerWindowCosts.ts
 +++ b/src/lib/usage/providerWindowCosts.ts
-@@ -10,6 +10,7 @@
+@@ -10,10 +10,12 @@ import { setImmediate as yieldToEventLoop } from "node:timers/promises";
  import { getCostSummary } from "@/domain/costRules";
  import { getApiKeys } from "@/lib/db/apiKeys";
  import { getDbInstance } from "@/lib/db/core";
 +import { cacheTtlTokenSql } from "@/lib/db/usageAnalytics/cacheTtl";
  import { getAllProviderLimitsCache, getProviderLimitsCache } from "@/lib/db/providerLimits";
  import { getProviderQuotaWindowStart } from "@/lib/db/quotaResetEvents";
- import { calculateCost } from "@/lib/usage/costCalculator";
-@@ -18,6 +19,7 @@
-   RecordedCostMatcher,
-   type RecordedCostRow,
- } from "./recordedCostMatcher";
+ import { calculateCostDetailed } from "@/lib/usage/costCalculator";
+ import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 +import { GPT_6_1_SOL_LONG_CONTEXT_THRESHOLD } from "@/shared/constants/pricing/shared-tiers";
  
  const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
- const RECORDED_COST_MATCH_TOLERANCE_MS = 30_000;
-@@ -30,6 +32,7 @@
+ const COST_BATCH_SIZE = 512;
+@@ -26,6 +28,7 @@ interface UsageHistoryFilter {
  }
  
  interface AggregatedUsageCostRow {
@@ -26,7 +23,7 @@ index a76c2a5e5f2c1fe0f8f6cf034434d040f4450360..23f1a75cd38dc07e5bc9f2dc9283b5f8
    apiKeyId: string | null;
    apiKeyName: string | null;
    provider: string;
-@@ -40,6 +43,10 @@
+@@ -36,6 +39,10 @@ interface AggregatedUsageCostRow {
    completionTokens: number;
    cacheReadTokens: number;
    cacheCreationTokens: number;
@@ -37,18 +34,7 @@ index a76c2a5e5f2c1fe0f8f6cf034434d040f4450360..23f1a75cd38dc07e5bc9f2dc9283b5f8
    reasoningTokens: number;
    totalTokens: number;
    lastUsed: string | null;
-@@ -64,6 +71,10 @@
-   completionTokens: number;
-   cacheReadTokens: number;
-   cacheCreationTokens: number;
-+  cacheCreation5mTokens?: number;
-+  cacheCreation1hTokens?: number;
-+  costCacheCreation5mTokens?: number;
-+  costCacheCreation1hTokens?: number;
-   reasoningTokens: number;
-   totalTokens: number;
-   timestamp: string | null;
-@@ -162,7 +173,10 @@
+@@ -139,7 +146,10 @@ function getProviderWindowStart(
    connectionId: string | null,
    resetMs: number,
    nowMs: number
@@ -60,7 +46,7 @@ index a76c2a5e5f2c1fe0f8f6cf034434d040f4450360..23f1a75cd38dc07e5bc9f2dc9283b5f8
    if (!connectionId) return null;
    const resetIso = new Date(resetMs).toISOString();
    const start = getProviderQuotaWindowStart(connectionId, resetIso, nowMs);
-@@ -348,7 +362,7 @@
+@@ -315,7 +325,7 @@ function buildUsageHistoryFilter(
  
  function fetchAggregatedUsageRows(filter: UsageHistoryFilter): AggregatedUsageCostRow[] {
    return getDbInstance()
@@ -69,7 +55,7 @@ index a76c2a5e5f2c1fe0f8f6cf034434d040f4450360..23f1a75cd38dc07e5bc9f2dc9283b5f8
        `
        SELECT
          NULLIF(api_key_id, '') as apiKeyId,
-@@ -356,11 +370,15 @@
+@@ -323,11 +333,15 @@ function fetchAggregatedUsageRows(filter: UsageHistoryFilter): AggregatedUsageCo
          LOWER(provider) as provider,
          LOWER(model) as model,
          COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
@@ -85,7 +71,7 @@ index a76c2a5e5f2c1fe0f8f6cf034434d040f4450360..23f1a75cd38dc07e5bc9f2dc9283b5f8
          COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
          COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,
          MAX(timestamp) as lastUsed,
-@@ -369,6 +387,8 @@
+@@ -337,6 +351,8 @@ function fetchAggregatedUsageRows(filter: UsageHistoryFilter): AggregatedUsageCo
          COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_output ELSE 0 END), 0) as costCompletionTokens,
          COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_cache_read ELSE 0 END), 0) as costCacheReadTokens,
          COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_cache_creation ELSE 0 END), 0) as costCacheCreationTokens,
@@ -94,13 +80,17 @@ index a76c2a5e5f2c1fe0f8f6cf034434d040f4450360..23f1a75cd38dc07e5bc9f2dc9283b5f8
          COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_reasoning ELSE 0 END), 0) as costReasoningTokens
        FROM usage_history
        WHERE ${filter.whereSql}
-@@ -377,16 +397,17 @@
-         COALESCE(NULLIF(api_key_name, ''), ''),
+@@ -346,6 +362,9 @@ function fetchAggregatedUsageRows(filter: UsageHistoryFilter): AggregatedUsageCo
          LOWER(provider),
          LOWER(model),
--        COALESCE(NULLIF(service_tier, ''), 'standard')
-+        COALESCE(NULLIF(service_tier, ''), 'standard'),
-+        longContext
+         COALESCE(NULLIF(service_tier, ''), 'standard'),
++        longContext,
++        ${cacheTtlTokenSql().five},
++        ${cacheTtlTokenSql().hour},
+         COALESCE(tokens_input, 0),
+         COALESCE(tokens_output, 0),
+         COALESCE(tokens_cache_read, 0),
+@@ -355,7 +374,7 @@ function fetchAggregatedUsageRows(filter: UsageHistoryFilter): AggregatedUsageCo
        ORDER BY totalTokens DESC
        `
      )
@@ -108,108 +98,22 @@ index a76c2a5e5f2c1fe0f8f6cf034434d040f4450360..23f1a75cd38dc07e5bc9f2dc9283b5f8
 +    .all(filter.params) as AggregatedUsageCostRow[];
  }
  
- function fetchUsageRequestCountByApiKey(filter: UsageHistoryFilter): Map<string, number> {
-   const rows = getDbInstance()
--    .prepare<{ apiKeyId: string; requestCount: number }>(
-+    .prepare(
-       `
-       SELECT
-         COALESCE(NULLIF(api_key_id, ''), '') as apiKeyId,
-@@ -396,7 +417,7 @@
-       GROUP BY COALESCE(NULLIF(api_key_id, ''), '')
-       `
-     )
--    .all(filter.params);
-+    .all(filter.params) as { apiKeyId: string; requestCount: number }[];
- 
-   const counts = new Map<string, number>();
-   for (const row of rows) {
-@@ -411,7 +432,7 @@
-   apiKeyId: string
- ): UsageCostRow[] {
-   return getDbInstance()
--    .prepare<UsageCostRow>(
-+    .prepare(
-       `
-       SELECT
-         id,
-@@ -424,6 +445,8 @@
-         COALESCE(tokens_output, 0) as completionTokens,
-         COALESCE(tokens_cache_read, 0) as cacheReadTokens,
-         COALESCE(tokens_cache_creation, 0) as cacheCreationTokens,
-+        ${cacheTtlTokenSql().five} as cacheCreation5mTokens,
-+        ${cacheTtlTokenSql().hour} as cacheCreation1hTokens,
-         COALESCE(tokens_reasoning, 0) as reasoningTokens,
-         COALESCE(tokens_input + tokens_output, 0) as totalTokens,
-         timestamp,
-@@ -434,7 +457,7 @@
-       ORDER BY timestamp ASC, id ASC
-       `
-     )
--    .all({ ...filter.params, apiKeyId });
-+    .all({ ...filter.params, apiKeyId }) as UsageCostRow[];
- }
- 
- function getRecordedCostSummariesByApiKey(
-@@ -451,7 +474,7 @@
-     };
-     const placeholders = appendNamedPlaceholders(params, "apiKey", apiKeyIds);
-     const rows = getDbInstance()
--      .prepare<{ apiKeyId: string; totalCost: number; entryCount: number }>(
-+      .prepare(
-         `
-         SELECT
-           api_key_id as apiKeyId,
-@@ -464,7 +487,11 @@
-         GROUP BY api_key_id
-       `
-       )
--      .all(params);
-+      .all(params) as {
-+      apiKeyId: string;
-+      totalCost: number;
-+      entryCount: number;
-+    }[];
- 
-     const summaries = new Map<string, RecordedCostSummary>();
-     for (const row of rows) {
-@@ -508,7 +535,7 @@
-     };
-     const placeholders = appendNamedPlaceholders(params, "apiKey", apiKeyIds);
-     const rows = getDbInstance()
--      .prepare<RecordedCostRow>(
-+      .prepare(
-         `
-         SELECT
-           id as rowId,
-@@ -522,7 +549,7 @@
-         ORDER BY api_key_id ASC, timestamp ASC, rowid ASC
-       `
-       )
--      .all(params);
-+      .all(params) as RecordedCostRow[];
- 
-     const byApiKey = new Map<string, RecordedCostRow[]>();
-     let processed = 0;
-@@ -561,6 +588,8 @@
-       output: toNumber(row.completionTokens),
-       cacheRead: toNumber(row.cacheReadTokens),
-       cacheCreation: toNumber(row.cacheCreationTokens),
-+      cacheCreation5m: toNumber(row.costCacheCreation5mTokens ?? row.cacheCreation5mTokens),
-+      cacheCreation1h: toNumber(row.costCacheCreation1hTokens ?? row.cacheCreation1hTokens),
-       reasoning: toNumber(row.reasoningTokens),
-     },
-     { serviceTier: row.serviceTier }
-@@ -579,9 +608,11 @@
-           output: toNumber(row.costCompletionTokens),
-           cacheRead: toNumber(row.costCacheReadTokens),
-           cacheCreation: toNumber(row.costCacheCreationTokens),
-+          cacheCreation5m: toNumber(row.costCacheCreation5mTokens ?? row.cacheCreation5mTokens),
-+          cacheCreation1h: toNumber(row.costCacheCreation1hTokens ?? row.cacheCreation1hTokens),
-           reasoning: toNumber(row.costReasoningTokens),
-         },
--        { serviceTier: row.serviceTier }
-+        { serviceTier: row.serviceTier, longContext: row.longContext === 1 }
-       ))
-   );
- }
+ async function buildApiKeyCostAllocations(args: {
+@@ -375,9 +394,16 @@ async function buildApiKeyCostAllocations(args: {
+         output: toNumber(group.costCompletionTokens) / count,
+         cacheRead: toNumber(group.costCacheReadTokens) / count,
+         cacheCreation: toNumber(group.costCacheCreationTokens) / count,
++        cacheCreation5m: toNumber(group.costCacheCreation5mTokens ?? group.cacheCreation5mTokens) / count,
++        cacheCreation1h: toNumber(group.costCacheCreation1hTokens ?? group.cacheCreation1hTokens) / count,
+         reasoning: toNumber(group.costReasoningTokens) / count,
+       };
+-      const options = { serviceTier: group.serviceTier };
++      const options = {
++        serviceTier: group.serviceTier,
++        // Every row in a group is the same request shape, so the bucket is exact. Only a known
++        // long-context request is forced; other models keep the pricing row's own threshold.
++        ...(group.longContext === 1 ? { longContext: true } : {}),
++      };
+       let estimate = await calculateCostDetailed(group.provider, group.model, tokens, options);
+       // Partial provider-id tables can hide models in their declared alias table.
+       // Retry only a missing model: explicit zero prices and lookup failures win.

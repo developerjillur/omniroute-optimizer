@@ -1,5 +1,5 @@
 diff --git a/open-sse/translator/request/claude-to-openai.ts b/open-sse/translator/request/claude-to-openai.ts
-index 1c07de064ccf63d48822885ac812b9262bd38be5..d264d96872e624bda9f5adc05358ad9990d2b6db 100644
+index 499e5b176aa4f993c4da73e1b59950b53c869f53..de2cd66a5f4206fbe70e9a435ad167644852d171 100644
 --- a/open-sse/translator/request/claude-to-openai.ts
 +++ b/open-sse/translator/request/claude-to-openai.ts
 @@ -1,3 +1,11 @@
@@ -12,9 +12,9 @@ index 1c07de064ccf63d48822885ac812b9262bd38be5..d264d96872e624bda9f5adc05358ad99
 +  readClaudeAdvisorResultText,
 +} from "../helpers/claudeToolCapabilities.ts";
  import { OPENAI_SERVICE_TIERS, SERVICE_TIER_PROVIDERS } from "../../config/serviceTier.ts";
+ import { ADAPTIVE_EFFORT, isAdaptiveEffort } from "../../services/adaptiveEffort.ts";
  import { register } from "../registry.ts";
- import { FORMATS } from "../formats.ts";
-@@ -110,8 +118,8 @@ function hasClaudeServerWebSearchTool(tools: unknown): boolean {
+@@ -125,8 +133,8 @@ function hasClaudeServerWebSearchTool(tools: unknown): boolean {
  // `{ type: "web_search" }` that convertClaudeServerWebSearchTool emits: OpenAI
  // Responses consumes it directly, and the Gemini/Antigravity lane maps it to
  // Google Search grounding (`{ googleSearch: {} }`) in
@@ -25,21 +25,21 @@ index 1c07de064ccf63d48822885ac812b9262bd38be5..d264d96872e624bda9f5adc05358ad99
  const NATIVE_WEB_SEARCH_TARGET_FORMATS = new Set<string>([
    FORMATS.OPENAI_RESPONSES,
    FORMATS.GEMINI,
-@@ -312,6 +320,7 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown
+@@ -347,6 +355,7 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown
    }
-
+ 
    const nativeWebSearchTarget = nativeWebSearchTargetFormat(credentials);
 +  body = prepareTranslatedClaudeTools(body, nativeWebSearchTarget, routedProvider);
    const useResponsesWebSearch = nativeWebSearchTarget === FORMATS.OPENAI_RESPONSES;
    // Gemini/Antigravity grounding is enabled only when the Claude server tool is the
    // request's SOLE tool (the Claude Code WebSearch sub-request shape). An agent turn
-@@ -322,11 +331,26 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown
+@@ -357,11 +366,26 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown
    const geminiGroundingTarget =
      nativeWebSearchTarget === FORMATS.GEMINI || nativeWebSearchTarget === FORMATS.ANTIGRAVITY;
    const useGeminiGrounding = geminiGroundingTarget && isSoleClaudeServerWebSearchTool(body.tools);
 +  const omittedAdvisorNames = new Set<string>();
 +  const omittedPlaceholderNames = new Set<string>();
-
+ 
    // Tools
    if (body.tools && Array.isArray(body.tools)) {
      const normalizedTools = body.tools
@@ -60,8 +60,8 @@ index 1c07de064ccf63d48822885ac812b9262bd38be5..d264d96872e624bda9f5adc05358ad99
          if (isClaudeServerWebSearchTool(tool)) {
            if (useResponsesWebSearch || useGeminiGrounding) {
              return convertClaudeServerWebSearchTool(tool);
-@@ -363,7 +387,7 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown
-
+@@ -401,7 +425,7 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown
+ 
    // Tool choice
    if (body.tool_choice) {
 -    result.tool_choice = convertToolChoice(
@@ -69,7 +69,7 @@ index 1c07de064ccf63d48822885ac812b9262bd38be5..d264d96872e624bda9f5adc05358ad99
        body.tool_choice,
        useResponsesWebSearch && hasClaudeServerWebSearchTool(body.tools)
      );
-@@ -371,6 +395,19 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown
+@@ -409,6 +433,19 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown
      if (body.tool_choice?.disable_parallel_tool_use === true) {
        result.parallel_tool_calls = false;
      }
@@ -87,10 +87,10 @@ index 1c07de064ccf63d48822885ac812b9262bd38be5..d264d96872e624bda9f5adc05358ad99
 +      result.tool_choice = convertedToolChoice;
 +    }
    }
-
+ 
    // Reasoning effort: map Claude-side thinking controls to OpenAI reasoning_effort.
-@@ -581,11 +618,11 @@ function convertClaudeMessage(msg, preserveCacheControl = false, preserveDocumen
-
+@@ -634,11 +671,11 @@ function convertClaudeMessage(
+ 
    // Array content
    if (Array.isArray(msg.content)) {
 -    const parts = [];
@@ -102,13 +102,13 @@ index 1c07de064ccf63d48822885ac812b9262bd38be5..d264d96872e624bda9f5adc05358ad99
      const omittedTypes: string[] = [];
 -    let reasoningContent = null;
 +    let reasoningContent: string | null = null;
-
+ 
      for (const block of msg.content) {
        switch (block.type) {
-@@ -638,6 +675,12 @@ function convertClaudeMessage(msg, preserveCacheControl = false, preserveDocumen
+@@ -691,6 +728,12 @@ function convertClaudeMessage(
            }
            break;
-
+ 
 +        case "advisor_tool_result": {
 +          const text = readClaudeAdvisorResultText(block.content);
 +          if (text) parts.push({ type: "text", text });

@@ -7,13 +7,13 @@ index 176eecdcfe3d1ee29f168b42f85331aca2c1549b..1e58df2fc48a01e2ecd191fd38aa96b3
  import fs from "node:fs";
  import path from "node:path";
 +import { claudeProvider } from "../../open-sse/config/providers/registry/claude/index.ts";
-
+ 
  const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
-
+ 
 @@ -26,69 +27,14 @@ function parseModelList(constantName: string): string[] {
      .filter(Boolean);
  }
-
+ 
 -// ─── Parse Claude models from provider registry (source-level) ───
 -// Uses brace-counting to isolate each model block within the models array,
 -// avoiding false matches on the provider-level id field.
@@ -64,7 +64,7 @@ index 176eecdcfe3d1ee29f168b42f85331aca2c1549b..1e58df2fc48a01e2ecd191fd38aa96b3
 -      }
 -    }
 +// Read the exported provider so an extracted catalog is checked as well as inline entries.
-
+ 
 -    for (const block of modelBlocks) {
 -      const idMatch = block.match(/id:\s*["']([^"']+)["']/);
 -      const ctxMatch = block.match(/contextLength:\s*(\d+)/);
@@ -85,15 +85,15 @@ index 176eecdcfe3d1ee29f168b42f85331aca2c1549b..1e58df2fc48a01e2ecd191fd38aa96b3
 +    contextLength: model.contextLength ?? claudeProvider.defaultContextLength,
 +  }));
  }
-
+ 
  const CONTEXT_1M_THRESHOLD = 200_000;
 @@ -98,13 +44,13 @@ function isModel1mSupported(modelId: string, supportedModels: string[]): boolean
    return supportedModels.some((s) => normalized === s || normalized.startsWith(`${s}-`));
  }
-
+ 
 -// ─── Sanity: parser must find at least one model ───
 +// ─── Sanity: the registry must contain models ───
-
+ 
 -test("parser finds at least one Claude model in the registry", () => {
 -  const models = parseClaudeRegistryModels();
 +test("the Claude registry exports at least one model", () => {
@@ -104,7 +104,7 @@ index 176eecdcfe3d1ee29f168b42f85331aca2c1549b..1e58df2fc48a01e2ecd191fd38aa96b3
 +    "the Claude registry exported 0 models — check that open-sse/config/providers/registry/claude/ exists and contains model definitions"
    );
  });
-
+ 
 @@ -115,11 +61,11 @@ test("every Claude model with contextLength > 200K is in a known 1M model list",
      ...parseModelList("CONTEXT_1M_SUPPORTED_MODELS"),
      ...parseModelList("CONTEXT_1M_NATIVE_MODELS"),
@@ -112,7 +112,7 @@ index 176eecdcfe3d1ee29f168b42f85331aca2c1549b..1e58df2fc48a01e2ecd191fd38aa96b3
 -  const claudeModels = parseClaudeRegistryModels();
 +  const claudeModels = readClaudeRegistryModels();
    const violations: string[] = [];
-
+ 
    for (const m of claudeModels) {
 -    if (m.contextLength > CONTEXT_1M_THRESHOLD && !isModel1mSupported(m.modelId, supportedModels)) {
 +    if ((m.contextLength ?? 0) > CONTEXT_1M_THRESHOLD && !isModel1mSupported(m.modelId, supportedModels)) {
@@ -126,7 +126,7 @@ index 176eecdcfe3d1ee29f168b42f85331aca2c1549b..1e58df2fc48a01e2ecd191fd38aa96b3
 -  const claudeModels = parseClaudeRegistryModels();
 +  const claudeModels = readClaudeRegistryModels();
    const orphans: string[] = [];
-
+ 
    for (const supported of supportedModels) {
      const found = claudeModels.some(
        (m) =>

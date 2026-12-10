@@ -3,11 +3,11 @@ index 0b4507a86a0d6076bf1241a3dd05b199ed881638..1cf885f0061d4ec9295c8d7133fcba30
 --- a/src/app/api/settings/models-dev/route.ts
 +++ b/src/app/api/settings/models-dev/route.ts
 @@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
-
+ 
    const validation = validateBody(modelsDevActionSchema, rawBody);
    if (isValidationFailure(validation)) {
 -    return validation.response;
 +    return NextResponse.json({ error: validation.error }, { status: 400 });
    }
-
+ 
    const { action, dryRun, syncCapabilities } = validation.data;

@@ -2,10 +2,12 @@ diff --git a/src/app/api/providers/health-autopilot/actions/route.ts b/src/app/a
 index ecd14550c904efc3f061ad0ab347289f1ae4cecb..31ff01e91ed41bd86f182e1680ec8d76d7361611 100644
 --- a/src/app/api/providers/health-autopilot/actions/route.ts
 +++ b/src/app/api/providers/health-autopilot/actions/route.ts
-@@ -43,5 +43,5 @@ export async function POST(request: Request) {
-
+@@ -42,7 +42,7 @@ export async function POST(request: Request) {
+     }
+ 
      const validation = validateBody(actionSchema, rawBody);
 -    if (!validation.success) {
 +    if (validation.success === false) {
        return NextResponse.json({ error: { message: validation.error } }, { status: 400 });
      }
+ 

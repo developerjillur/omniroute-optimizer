@@ -5,7 +5,7 @@ index 82395ab927fdc5a9bc2e49b619271e1cf2c7c116..6ca76486f06341938364a2fb1e573fc5
 @@ -11,6 +11,20 @@ import {
  } from "@/sse/services/keyConnectionScope";
  import { isAllRateLimitedCredentials, rateLimitedProviderResponse } from "./rateLimit";
-
+ 
 +/** Both real and no-auth connections carry credential fields. Failed selections carry status flags. */
 +export function hasMaterializedCredentials(value: unknown): value is {
 +  apiKey?: string | null;

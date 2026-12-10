@@ -6,6 +6,10 @@ import { join } from "node:path";
 
 const fixtureDir = mkdtempSync(join(tmpdir(), "native-tool-parity-"));
 process.env.DATA_DIR = fixtureDir;
+// v3.8.55 (#21395) treats gemini-4-* as a thinking Gemini: unsigned tool history becomes context
+// text unless the operator opts in to the signature bypass. This fixture has no stored signatures
+// and pins the native bypass path (ids, names and results as functionResponse parts).
+process.env.ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS = "1";
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { AntigravityExecutor } = await import("../../open-sse/executors/antigravity.ts");
 const { translateRequest } = await import("../../open-sse/translator/index.ts");

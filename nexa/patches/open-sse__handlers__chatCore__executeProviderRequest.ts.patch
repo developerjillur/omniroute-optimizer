@@ -1,8 +1,8 @@
 diff --git a/open-sse/handlers/chatCore/executeProviderRequest.ts b/open-sse/handlers/chatCore/executeProviderRequest.ts
-index 3db3e0ecb5d5f8190f91e7a1eb6438afc0631cb9..98e4bb5aa4847d2d9b06e3f07e4bc4ad4f943377 100644
+index 3d39aa148b5412315b954de55304f8079ac911dc..2668ed66d32b594f6698f208d822de044173a653 100644
 --- a/open-sse/handlers/chatCore/executeProviderRequest.ts
 +++ b/open-sse/handlers/chatCore/executeProviderRequest.ts
-@@ -136,7 +136,7 @@ export type ExecuteProviderRequestDeps = {
+@@ -154,7 +154,7 @@ export type ExecuteProviderRequestDeps = {
    executor: Pick<BaseExecutor, "execute">;
    extendedContext?: boolean;
    getExecutionCredentials: () => Record<string, unknown>;
@@ -11,7 +11,7 @@ index 3db3e0ecb5d5f8190f91e7a1eb6438afc0631cb9..98e4bb5aa4847d2d9b06e3f07e4bc4ad
    isModelScope: () => boolean;
    isOpencodeClient: boolean;
    log: ChatLog;
-@@ -184,7 +184,7 @@ export async function executeProviderRequest(
+@@ -231,7 +231,7 @@ export async function executeProviderRequest(
      clientRawRequest,
      clientResponseFormat,
      connectionId,
@@ -20,7 +20,7 @@ index 3db3e0ecb5d5f8190f91e7a1eb6438afc0631cb9..98e4bb5aa4847d2d9b06e3f07e4bc4ad
      correlationId,
      credentials,
      dedupEnabled,
-@@ -712,6 +712,7 @@ export async function executeProviderRequest(
+@@ -822,6 +822,7 @@ export async function executeProviderRequest(
              throw error;
            }
          }

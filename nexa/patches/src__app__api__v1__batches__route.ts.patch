@@ -3,7 +3,7 @@ index a6dd81d89da178f7f122e306e40b0e15b1c1b583..feb55a43ecc94d985ab5546906839d64
 --- a/src/app/api/v1/batches/route.ts
 +++ b/src/app/api/v1/batches/route.ts
 @@ -154,7 +154,7 @@ export async function GET(request: Request) {
-
+ 
    const url = new URL(request.url);
    const parsedLimit = parseBatchListLimit(url.searchParams.get("limit"));
 -  if (!parsedLimit.ok) {

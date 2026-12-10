@@ -1,5 +1,5 @@
 diff --git a/src/app/api/v1/models/catalog.ts b/src/app/api/v1/models/catalog.ts
-index 0f7a13229496d658fb432129af29bfb734f68ab4..2c7fc29c7ab6ea514e3d101fd1fa6c7f618cb3ba 100644
+index f9d0f725fb744c7b3da5f24c15b889cbf0821797..5ea95de056c7d6ff161eae25965558346c66cb49 100644
 --- a/src/app/api/v1/models/catalog.ts
 +++ b/src/app/api/v1/models/catalog.ts
 @@ -8,6 +8,7 @@ import { getSettings } from "@/lib/db/settings";
@@ -10,15 +10,15 @@ index 0f7a13229496d658fb432129af29bfb734f68ab4..2c7fc29c7ab6ea514e3d101fd1fa6c7f
  import {
    buildSyncedModelIdsByCanonicalProvider,
    shouldSuppressStaticModelForExclusiveListing,
-@@ -176,6 +177,7 @@ export { getCustomVisionCapabilityFields };
+@@ -195,6 +196,7 @@ export { getCustomVisionCapabilityFields };
  import {
    CATALOG_CACHE_TTL_MS_DEFAULT,
    resolveCachedCatalogResponse,
 +  __expireCatalogCacheForTest as expireInnerCatalogForTests,
    type BackgroundRefreshScheduler,
  } from "./catalogCache";
-
-@@ -183,13 +185,17 @@ export {
+ 
+@@ -202,13 +204,17 @@ export {
    CATALOG_STALE_WHILE_REVALIDATE_MS,
    __resetCatalogBuilderRunsForTest,
    __getCatalogBuilderRunsForTest,
@@ -28,7 +28,7 @@ index 0f7a13229496d658fb432129af29bfb734f68ab4..2c7fc29c7ab6ea514e3d101fd1fa6c7f
    __forceCatalogInFlightRejectionForTest,
  } from "./catalogCache";
  export type { CachedCatalog, BackgroundRefreshScheduler } from "./catalogCache";
-
+ 
 +export function __expireCatalogCacheForTest(msAgo = 1): void {
 +  expireInnerCatalogForTests(msAgo);
 +  expireCoalescedCatalogForTests();
@@ -37,10 +37,10 @@ index 0f7a13229496d658fb432129af29bfb734f68ab4..2c7fc29c7ab6ea514e3d101fd1fa6c7f
  /**
   * Per-call options for {@link getUnifiedModelsResponse}.
   *
-@@ -228,20 +234,12 @@ function resolveCombosOnly(
-   return settings?.exposeCombosOnly === true && options.ignoreExposeCombosOnly !== true;
+@@ -285,20 +291,12 @@ function contextFallbackModelId(model: any): string | undefined {
+   );
  }
-
+ 
 -/**
 - * Build unified OpenAI-compatible model catalog response.
 - * Reused by `/api/v1/models` and `/api/v1` to avoid semantic drift (T09).
@@ -58,9 +58,9 @@ index 0f7a13229496d658fb432129af29bfb734f68ab4..2c7fc29c7ab6ea514e3d101fd1fa6c7f
 -) {
 +): Promise<Response> {
    const diagnosticHeaders = getCatalogDiagnosticsHeaders({ request });
-
+ 
    // #6408 fast path: reject unauthorized callers first (auth state is per-request
-@@ -249,9 +247,13 @@ export async function getUnifiedModelsResponse(
+@@ -306,9 +304,13 @@ export async function getUnifiedModelsResponse(
    // TTL memoize the serialized JSON body.
    let settingsForAuth: Record<string, any> = {};
    try {
@@ -77,20 +77,20 @@ index 0f7a13229496d658fb432129af29bfb734f68ab4..2c7fc29c7ab6ea514e3d101fd1fa6c7f
      // #9147: yield before auth check to allow event loop tick
      await yieldCatalogBuildTurn();
      const authRejection = await getModelCatalogAuthRejection(request, settingsForAuth, {
-@@ -260,7 +262,8 @@ export async function getUnifiedModelsResponse(
+@@ -322,7 +324,8 @@ export async function getUnifiedModelsResponse(
      });
-     if (authRejection) return authRejection;
+     if (launchRejection) return launchRejection;
    } catch {
 -    // Fall through to full builder on auth-check failure; core handles errors.
 +    // The full builder repeats the auth check. Never serve a snapshot on a failed check.
 +    return buildUnifiedModelsResponseCore(request, corsHeaders, buildFlags);
    }
-
+ 
    // Best-effort cc-discovery usage metric — count every authorized GET /v1/models
-@@ -270,27 +273,31 @@ export async function getUnifiedModelsResponse(
+@@ -332,22 +335,29 @@ export async function getUnifiedModelsResponse(
      incrementCcDiscoveryHitCount();
    }
-
+ 
 -  const buildFlags: CatalogBuildFlags = {
 -    combosOnly: resolveCombosOnly(settingsForAuth, options),
 -    revealHidden: options.revealHidden === true,
@@ -98,9 +98,7 @@ index 0f7a13229496d658fb432129af29bfb734f68ab4..2c7fc29c7ab6ea514e3d101fd1fa6c7f
    try {
 -    return await resolveCachedCatalogResponse(
 +    const view = {
-+      hideAutoCombos:
-+        settingsForAuth?.hideAutoCombos === true || settingsForAuth?.autoRoutingEnabled === false,
-+      hideNoThinkVariants: settingsForAuth?.hideNoThinkVariants === true,
++      ...resolveCatalogCacheVisibility(settingsForAuth),
 +      exposeCombosOnly: buildFlags.combosOnly,
 +      revealHidden: buildFlags.revealHidden,
 +      scheduleBackgroundRefresh: options.scheduleBackgroundRefresh,
@@ -110,12 +108,7 @@ index 0f7a13229496d658fb432129af29bfb734f68ab4..2c7fc29c7ab6ea514e3d101fd1fa6c7f
 -      { corsHeaders, diagnosticHeaders },
 -      (req) => buildCatalogPayload(req, buildFlags),
 -      {
--        // #10831: a disabled router hides auto/* just as hideAutoCombos does, so
--        // the two collapse into one cache dimension — the resulting catalogs are
--        // identical and do not need separate entries.
--        hideAutoCombos:
--          settingsForAuth?.hideAutoCombos === true || settingsForAuth?.autoRoutingEnabled === false,
--        hideNoThinkVariants: settingsForAuth?.hideNoThinkVariants === true,
+-        ...resolveCatalogCacheVisibility(settingsForAuth),
 -        exposeCombosOnly: buildFlags.combosOnly,
 -        scheduleBackgroundRefresh: options.scheduleBackgroundRefresh,
 -        revealHidden: buildFlags.revealHidden,
@@ -135,5 +128,5 @@ index 0f7a13229496d658fb432129af29bfb734f68ab4..2c7fc29c7ab6ea514e3d101fd1fa6c7f
 +    response.headers.set("x-omniroute-catalog-build-ms", String(buildMs));
 +    return response;
    } catch (err) {
-     // Hard rule #12: never put a raw err.message/err.stack in a response body.
-     // Route it through the shared sanitizer instead — same status/type/code as
+     // A launch session changed (revoked, expired, re-viewed) while a build keyed on its
+     // parent's entry ran: that build was discarded. Retry once from the top, so the auth

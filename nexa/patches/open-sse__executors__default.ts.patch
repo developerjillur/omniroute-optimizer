@@ -1,33 +1,17 @@
 diff --git a/open-sse/executors/default.ts b/open-sse/executors/default.ts
-index e89e9a50db9796e84971b71786f0e902ec0016fc..8759bc038d7c4752b040648f25eaf08baaabfc5a 100644
+index 3fa6a9981437b6cd61db31f4047417d4704a1545..8ea2b3a1f137919a6f437e402955372943ac8def 100644
 --- a/open-sse/executors/default.ts
 +++ b/open-sse/executors/default.ts
-@@ -1,5 +1,5 @@
- import { createHash } from "node:crypto";
--import { BaseExecutor, type ExecuteInput } from "./base.ts";
-+import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
- import { mapNvidiaGlm52ReasoningParams } from "./base/reasoningEffort.ts";
- import { mapBasetenReasoningParams } from "./base/basetenReasoning.ts";
- import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
-@@ -176,7 +176,7 @@ export class DefaultExecutor extends BaseExecutor {
-     }
-   }
- 
--  buildUrl(model, stream, urlIndex = 0, credentials = null) {
-+  buildUrl(model, stream, urlIndex = 0, credentials: ProviderCredentials | null = null) {
-     void model;
-     void stream;
-     void urlIndex;
-@@ -230,7 +230,7 @@ export class DefaultExecutor extends BaseExecutor {
+@@ -235,7 +235,7 @@ export class DefaultExecutor extends BaseExecutor {
          return baseUrl.replace(/\/(?:chat\/completions|chat)$/, "/responses");
        }
        case "perplexity-agent":
 -        return this.config.baseUrl;
 +        return this.resolveBaseUrl(null);
+       case "digitalocean":
        case "mistral":
        case "openai": {
-         // Mistral opts in per model; a custom model arrives as the marker, see
-@@ -246,7 +246,7 @@ export class DefaultExecutor extends BaseExecutor {
+@@ -252,7 +252,7 @@ export class DefaultExecutor extends BaseExecutor {
            credentials.providerSpecificData.baseUrl.trim()
              ? (credentials.providerSpecificData.baseUrl as string)
              : null;
@@ -36,7 +20,7 @@ index e89e9a50db9796e84971b71786f0e902ec0016fc..8759bc038d7c4752b040648f25eaf08b
          if (
            credentials?.providerSpecificData?._omnirouteForceResponsesUpstream === true ||
            getModelTargetFormat(this.provider, model) === "openai-responses"
-@@ -359,7 +359,7 @@ export class DefaultExecutor extends BaseExecutor {
+@@ -368,7 +368,7 @@ export class DefaultExecutor extends BaseExecutor {
          // silently hits OpenAI's API. Fall back to localDefault BEFORE config.
          const localDefault = LOCAL_PROVIDERS[this.provider]?.localDefault;
          const baseUrl =
@@ -45,7 +29,7 @@ index e89e9a50db9796e84971b71786f0e902ec0016fc..8759bc038d7c4752b040648f25eaf08b
          return normalizeOpenAIChatUrl(baseUrl);
        }
        case "zai":
-@@ -404,7 +404,7 @@ export class DefaultExecutor extends BaseExecutor {
+@@ -413,7 +413,7 @@ export class DefaultExecutor extends BaseExecutor {
        case "agentrouter":
          return this.usesClaudeCodeProtocol(credentials)
            ? `${this.config.baseUrl}?beta=true`
@@ -54,9 +38,9 @@ index e89e9a50db9796e84971b71786f0e902ec0016fc..8759bc038d7c4752b040648f25eaf08b
        case "gemini":
          return `${this.config.baseUrl}/${model}:${stream ? "streamGenerateContent?alt=sse" : "generateContent"}`;
        default: {
-@@ -423,7 +423,7 @@ export class DefaultExecutor extends BaseExecutor {
-         if (customBaseUrl && isOpenAIFormat) {
-           return normalizeOpenAIChatUrl(customBaseUrl);
+@@ -435,7 +435,7 @@ export class DefaultExecutor extends BaseExecutor {
+         if (this.provider === "byteplus") {
+           return `${getByteplusBaseUrl(credentials?.providerSpecificData?.endpointMode)}/chat/completions`;
          }
 -        const url = this.config.baseUrl;
 +        const url = this.resolveBaseUrl(null);

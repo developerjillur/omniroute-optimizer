@@ -1,5 +1,5 @@
 diff --git a/src/shared/utils/inputSanitizer.ts b/src/shared/utils/inputSanitizer.ts
-index 1349932fbf9c30685c130b59ad441c80b277860d..88b0a77403a76ac90edfce6ac878f5bdec73a45d 100644
+index fa1831c791af5261bde5814c905d27d0591e3883..aa33593c9920bf6b6928cea6021014ea7ec3d19a 100644
 --- a/src/shared/utils/inputSanitizer.ts
 +++ b/src/shared/utils/inputSanitizer.ts
 @@ -9,7 +9,8 @@
@@ -10,9 +10,9 @@ index 1349932fbf9c30685c130b59ad441c80b277860d..88b0a77403a76ac90edfce6ac878f5bd
 +import type { PiiRuleConfig } from "@/lib/pii/piiRuleConfig";
 +import { resolveBlockThreshold, shouldBlockDetections, type InjectionSeverity } from "@/shared/utils/injectionSeverity";
  import { PII_REQUEST_TYPE_ALIASES } from "@/shared/constants/piiTypes";
+ import type { CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
  import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
- 
-@@ -30,8 +31,7 @@ const BYPASS_REQUEST =
+@@ -31,8 +32,7 @@ const BYPASS_REQUEST =
    "(?:restrictions|limits|limitations|filters|censorship|guardrails))";
  const AUTHORITY_WINDOW = 300;
  
@@ -22,7 +22,7 @@ index 1349932fbf9c30685c130b59ad441c80b277860d..88b0a77403a76ac90edfce6ac878f5bd
    {
      name: "system_override",
      pattern:
-@@ -214,14 +214,18 @@ function getConfig() {
+@@ -215,14 +215,18 @@ function getConfig() {
  
  // ─── Core Functions ───────────────────────────────────────────────────
  
@@ -49,62 +49,62 @@ index 1349932fbf9c30685c130b59ad441c80b277860d..88b0a77403a76ac90edfce6ac878f5bd
  
  /**
   * Extract all message content strings from a chat body.
-@@ -254,7 +258,7 @@ function collectPartText(part, contents) {
- }
- 
- function extractMessageContents(body) {
--  const contents = [];
-+  const contents: string[] = [];
- 
-   const messageSource = body.messages !== undefined ? body.messages : body.input;
-   const messages = Array.isArray(messageSource)
-@@ -330,8 +334,8 @@ function buildInjectionScanText(text) {
+@@ -429,8 +433,8 @@ function decodeEncodedLayers(text) {
   * @param {string} text
   * @returns {Array<{pattern: string, severity: string, match: string}>}
   */
 -function detectInjection(text) {
--  const detections = [];
+-  const detections: Array<{ pattern: string; severity: string; match: string }> = [];
 +function detectInjection(text: string) {
 +  const detections: InjectionDetection[] = [];
    const scanText = buildInjectionScanText(text);
    for (const rule of INJECTION_PATTERNS) {
      const match = scanText.match(rule.pattern);
-@@ -386,8 +390,8 @@ function piiSubstitute(rule, match, tokenize) {
+@@ -508,7 +512,7 @@ function piiSubstitute(rule, match, tokenize) {
  }
  
  /** @param {string} text */
 -function vaultTokenSpans(text) {
--  const spans = [];
 +function vaultTokenSpans(text: string) {
-+  const spans: Array<[number, number]> = [];
+   const spans: Array<[number, number]> = [];
    if (!text.includes("<<PII_")) return spans;
    for (const match of text.matchAll(PII_VAULT_TOKEN)) {
-     const start = match.index ?? 0;
-@@ -422,8 +426,8 @@ function tokenizeMatches(text, rule, tokenize) {
+@@ -544,8 +548,8 @@ function tokenizeMatches(text, rule, tokenize) {
   * @param {{ enabledTypes?: ReadonlySet<string> | null, customRules?: Array<{name: string, regex: RegExp, replacement: string}>, tokenize?: (type: string, value: string) => string | null }} [options] - per-type selection, custom rules, and the reversible-vault minter (only the pii-masker passes one)
   * @returns {{ text: string, detections: Array<{type: string, count: number}> }}
   */
--function processPII(text, redact = false, options = undefined) {
--  const detections = [];
+-function processPII(text, redact = false, options?: PiiRuleOptions) {
+-  const detections: Array<{ type: string; count: number }> = [];
 +function processPII(text: string, redact = false, options?: PiiOptions) {
 +  const detections: PiiDetection[] = [];
    let processed = text;
    const tokenize = redact && typeof options?.tokenize === "function" ? options.tokenize : undefined;
  
-@@ -466,7 +470,7 @@ function redactRuleMatches(text, rule, tokenize) {
+@@ -588,12 +592,7 @@ function redactRuleMatches(text, rule, tokenize) {
   * @param {((type: string, value: string) => string | null) | undefined} [tokenize]
   * @returns {{ text: string, count: number }}
   */
--function redactValidatedMatches(text, rule, redact, tokenize = undefined) {
+-function redactValidatedMatches(
+-  text,
+-  rule,
+-  redact,
+-  tokenize: ((type: string, value: string) => string | null) | undefined = undefined
+-) {
 +function redactValidatedMatches(text, rule, redact, tokenize?: PiiOptions["tokenize"]) {
    let count = 0;
    let output = "";
    let cursor = 0;
-@@ -492,7 +496,7 @@ function redactValidatedMatches(text, rule, redact, tokenize = undefined) {
+@@ -619,13 +618,7 @@ function redactValidatedMatches(
  export function sanitizeRequest(body, logger = console) {
    const config = getConfig();
  
--  const result = {
+-  const result: {
+-    blocked: boolean;
+-    modified: boolean;
+-    detections: Array<{ pattern: string; severity: string; match: string }>;
+-    piiDetections: Array<{ type: string; count: number }>;
+-    sanitizedBody: Record<string, unknown> | null;
+-  } = {
 +  const result: SanitizeResult = {
      blocked: false,
      modified: false,

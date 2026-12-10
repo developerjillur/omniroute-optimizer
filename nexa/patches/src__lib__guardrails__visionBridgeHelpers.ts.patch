@@ -1,18 +1,10 @@
 diff --git a/src/lib/guardrails/visionBridgeHelpers.ts b/src/lib/guardrails/visionBridgeHelpers.ts
-index eb2e41980cd08a7f862e78c5c4d5b5f855950c3f..565908d9947a15d6cd99e6948c3876f540b6d79f 100644
+index de070619e29683bc176d60f8498718aff60d3a6b..4e28d1c0804ed20ef88f2c26488f166f858a3c1d 100644
 --- a/src/lib/guardrails/visionBridgeHelpers.ts
 +++ b/src/lib/guardrails/visionBridgeHelpers.ts
-@@ -2,6 +2,7 @@
-  * Vision Bridge helper functions for image processing.
-  */
- import { detectMediaParts, type MediaPart } from "@omniroute/open-sse/utils/mediaParts";
-+import { SELF_HOP_HEADER, ownListenerSelfHopToken } from "@omniroute/open-sse/utils/selfHop.ts";
- import { normalizeDataUri } from "@omniroute/open-sse/utils/imageNormalize";
- import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
- import { getRuntimePorts } from "@/lib/runtime/ports";
-@@ -806,8 +807,9 @@ async function callVisionModelSingle(
-       // localhost server set as VISION_BRIDGE_BASE_URL — gets only the provider key and
-       // never an OmniRoute credential; with no provider key the header is omitted.
+@@ -824,8 +824,9 @@ async function callVisionModelSingle(
+       // only the provider key and never an OmniRoute credential; with no provider key the
+       // header is omitted.
        // A bare-id call to our own listener keeps an operator VISION_BRIDGE_API_KEY.
 +      const ownListener = isOwnOmniRouteBaseUrl(baseUrl);
        const selfLoopBearer =
@@ -21,7 +13,7 @@ index eb2e41980cd08a7f862e78c5c4d5b5f855950c3f..565908d9947a15d6cd99e6948c3876f5
            ? resolveSelfLoopBearer()
            : null;
        const bearer = selfLoopBearer ?? resolvedApiKey;
-@@ -822,7 +824,8 @@ async function callVisionModelSingle(
+@@ -840,7 +841,8 @@ async function callVisionModelSingle(
        };
        if (bearer) headers.Authorization = `Bearer ${bearer}`;
        // Any call into our own listener carries the recursion guard, including a bare-id one.
@@ -31,8 +23,16 @@ index eb2e41980cd08a7f862e78c5c4d5b5f855950c3f..565908d9947a15d6cd99e6948c3876f5
          headers["x-omniroute-disabled-guardrails"] = routeThroughOmniRoute
            ? "vision-bridge,video-bridge"
            : "vision-bridge";
-@@ -846,6 +849,7 @@ async function callVisionModelSingle(
-
+@@ -858,7 +860,6 @@ async function callVisionModelSingle(
+         // skips proxyFetch's own-listener stamp, so the token is set here; this branch
+         // only runs for our own listener, so the token never leaves the process.
+         headers["x-omniroute-admission-bypass"] = "internal";
+-        headers[SELF_HOP_HEADER] = ownListenerSelfHopToken();
+         // Scope the sub-request to the caller's key: the receiving chat request
+         // applies that key's connection/model policy (honored only alongside the
+         // self-loop bearer, so it can only narrow access).
+@@ -867,6 +868,7 @@ async function callVisionModelSingle(
+ 
        response = await fetchImpl(`${baseUrl}/chat/completions`, {
          method: "POST",
 +        ...(ownListener ? { redirect: "error" as const } : {}),

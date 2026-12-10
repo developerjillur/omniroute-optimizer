@@ -126,7 +126,9 @@ test("billing-token re-signing is idempotent and leaves user text untouched", as
   };
   const unsigned = structuredClone(body);
   unsigned.system[0].text = unsigned.system[0].text.replace("cch=abcde;", "cch=00000;");
-  const expected = await computeCCH(new TextEncoder().encode(JSON.stringify(unsigned)));
+  // Upstream v3.8.55 hashes a view of the body with every model value emptied (claudeCodeCCH.ts hashView).
+  const hashed = { ...unsigned, model: "" };
+  const expected = await computeCCH(new TextEncoder().encode(JSON.stringify(hashed)));
   const signed = await signRequestBody(JSON.stringify(body));
   const actual = JSON.parse(signed);
   assert.deepEqual(actual.messages, body.messages);

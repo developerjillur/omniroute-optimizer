@@ -4,7 +4,7 @@ index fe357918639cf5e69e1669fc75a66ffc338c2184..e5fe03ca1d53a1453d2a75e1ba5e1c5c
 +++ b/src/app/(dashboard)/dashboard/providers/components/onboarding/providerOnboardingCatalog.ts
 @@ -79,18 +79,22 @@ function sortProviderOptions(options: WizardProviderOption[]): WizardProviderOpt
  }
-
+ 
  export function getWizardApiKeyProviderOptions(): WizardProviderOption[] {
 -  const freeApiKeyProviders = Object.values(FREE_PROVIDERS).filter(
 +  const freeApiKeyProviders = Object.values<WizardProviderDefinition>(FREE_PROVIDERS).filter(
@@ -19,7 +19,7 @@ index fe357918639cf5e69e1669fc75a66ffc338c2184..e5fe03ca1d53a1453d2a75e1ba5e1c5c
 +  ].filter((provider) => !provider.hiddenFromDashboard);
    return sortProviderOptions(providers.map((provider) => toProviderOption(provider, "apikey")));
  }
-
+ 
  export function getWizardOAuthProviderOptions(): WizardProviderOption[] {
    const providersById = new Map<string, WizardProviderDefinition>();
 -  for (const provider of [...Object.values(OAUTH_PROVIDERS), ...Object.values(FREE_PROVIDERS)]) {

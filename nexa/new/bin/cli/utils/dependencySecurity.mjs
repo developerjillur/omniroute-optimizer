@@ -13,7 +13,8 @@ function packageRoot(directory) {
   const root = fs.realpathSync(directory);
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   assert.equal(pkg.name, "omniroute", "Dependency remediation requires an OmniRoute package root");
-  assert.equal(pkg.version, "3.8.54", "Review dependency remediations for the new release");
+  // Reviewed for 3.8.55: its lock installs the same picomatch 4.0.7 and 2.3.2 that the fixes file hash-verifies.
+  assert.equal(pkg.version, "3.8.55", "Review dependency remediations for the new release");
   return root;
 }
 

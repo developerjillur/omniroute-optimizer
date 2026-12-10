@@ -5,7 +5,7 @@ index 300d24140d0ee47b399b4c12ead4efa13f3ef28c..9f0c6706030de6f9915cd6093517c519
 @@ -82,6 +82,23 @@ test("readJsoncConfig returns fallback on corrupted config instead of throwing",
    }
  });
-
+ 
 +test("the Claude reader preserves quoted text and safely rejects an invalid environment", async () => {
 +  const { parseSettingsJson } = await import("../../src/shared/services/claudeCliConfig.ts");
 +  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "claude-jsonc-"));

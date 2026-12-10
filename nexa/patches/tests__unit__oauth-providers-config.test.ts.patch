@@ -12,13 +12,13 @@ index 11208b02e69c51e42a853b886deca8141eccaae0..7fc0df8bfe50f9fe4d6f72b47e04d031
 -  seedAntigravityIdeVersionCache,
 -} = antigravityVersionModule;
 +const { getCachedAntigravityIdeVersion } = antigravityVersionModule;
-
+ 
  const originalFetch = globalThis.fetch;
-
+ 
 @@ -613,77 +609,60 @@ test("Cline decodes embedded callback payloads without using the network", async
    assert.equal(mapped.name, "Cline Bot");
  });
-
+ 
 -test("Antigravity runs mocked browser OAuth exchanges and post-exchange enrichment", async () => {
 -  // Pin the IDE version the User-Agent carries: it reads a module-level cache that other files
 -  // seed or clear under --test-isolation=none, and the fallback moved to 2.5.5 in #16512.
@@ -144,5 +144,5 @@ index 11208b02e69c51e42a853b886deca8141eccaae0..7fc0df8bfe50f9fe4d6f72b47e04d031
 +  assert.equal(mapped.projectId, "anti-project");
 +  assert.equal(mapped.providerSpecificData.clientProfile, "ide");
  });
-
+ 
  test("Qoder enabled mode exchanges tokens and loads profile metadata through mocked endpoints", async () => {

@@ -1,24 +1,24 @@
 diff --git a/src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx b/src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx
-index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..cf71849fb008b22da4416e93541bd34cf134fc1b 100644
+index 51caafcf1706fcf40fa04279027ee8855e6ce164..caf6aec8a24644dfabab93eb9d730dab4d8c1b9f 100644
 --- a/src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx
 +++ b/src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx
 @@ -1,6 +1,6 @@
  "use client";
-
+ 
 -import { useEffect, useMemo, useState } from "react";
 +import { useMemo, useState } from "react";
  import { useSearchParams } from "next/navigation";
  import { useLocale, useTranslations } from "next-intl";
- import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
-@@ -58,6 +58,7 @@ import {
+ import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
+@@ -63,6 +63,7 @@ import {
  import { ApiKeyUsageLimitCard } from "./components/ApiKeyUsageLimitCard";
  import { TopListCard } from "./components/TopListCard";
  import { useApiKeyUsageLimits } from "./useApiKeyUsageLimits";
 +import { useLiveCostRequest } from "./useLiveCostRequest";
-
+ 
  interface UsageAnalyticsSummary {
    totalCost: number;
-@@ -368,15 +369,29 @@ export default function CostOverviewTab() {
+@@ -375,15 +376,30 @@ export default function CostOverviewTab() {
    const apiKeyFilter = useMemo(() => selectedApiKeyIds.join(","), [selectedApiKeyIds]);
    const currencyFormatter = useMemo(() => createCurrencyFormatter(locale), [locale]);
    const [range, setRange] = useState<CostRange>(() => parseCostRange(searchParams.get("range")));
@@ -34,12 +34,13 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..cf71849fb008b22da4416e93541bd34c
 +  const analyticsUrl = useMemo(() => {
 +    const params = new URLSearchParams({
 +      range,
++      timeZone,
 +      presets: "1d,7d,30d",
 +      includeFlatRateEstimates: "true",
 +    });
 +    if (apiKeyFilter) params.set("apiKeyIds", apiKeyFilter);
 +    return `/api/usage/analytics?${params.toString()}`;
-+  }, [apiKeyFilter, range]);
++  }, [apiKeyFilter, range, timeZone]);
 +  const {
 +    payload: analytics,
 +    loading,
@@ -57,10 +58,10 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..cf71849fb008b22da4416e93541bd34c
    const [explorerGroupBy, setExplorerGroupBy] = useState<CostExplorerGroupBy>(() =>
      parseExplorerGroupBy(searchParams.get("groupBy"))
    );
-@@ -390,52 +405,6 @@ export default function CostOverviewTab() {
+@@ -397,53 +413,6 @@ export default function CostOverviewTab() {
      save: saveApiKeyUsageLimits,
    } = useApiKeyUsageLimits(selectedApiKeyId);
-
+ 
 -  useEffect(() => {
 -    let active = true;
 -
@@ -70,6 +71,7 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..cf71849fb008b22da4416e93541bd34c
 -        setSummaryLoading(true);
 -        const params = new URLSearchParams({
 -          range,
+-          timeZone,
 -          presets: "1d,7d,30d",
 -          includeFlatRateEstimates: "true",
 -        });
@@ -105,12 +107,12 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..cf71849fb008b22da4416e93541bd34c
 -    return () => {
 -      active = false;
 -    };
--  }, [apiKeyFilter, range, t]);
+-  }, [apiKeyFilter, range, t, timeZone]);
 -
    const selectedRangeLabel = t(
      RANGE_OPTIONS.find((option) => option.value === range)?.labelKey || "range30d"
    );
-@@ -540,6 +509,9 @@ export default function CostOverviewTab() {
+@@ -549,6 +518,9 @@ export default function CostOverviewTab() {
      return (
        <Card className="p-6">
          <EmptyState icon="payments" title={t("overviewTitle")} description={error} />
@@ -120,7 +122,7 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..cf71849fb008b22da4416e93541bd34c
        </Card>
      );
    }
-@@ -552,6 +524,16 @@ export default function CostOverviewTab() {
+@@ -561,6 +533,16 @@ export default function CostOverviewTab() {
          description={t("overviewDescription")}
          actions={
            <div className="flex flex-wrap items-center gap-3">
@@ -137,7 +139,7 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..cf71849fb008b22da4416e93541bd34c
              {summary.streak > 0 && (
                <Badge variant="warning" icon={<Icon name="local_fire_department" size={14} />}>
                  <span className="font-semibold">{summary.streak}</span>
-@@ -607,6 +589,39 @@ export default function CostOverviewTab() {
+@@ -616,6 +598,39 @@ export default function CostOverviewTab() {
            </div>
          }
        />
@@ -174,6 +176,6 @@ index 70cf5260a06b25670fdb2f975a390a7da1a4bfb3..cf71849fb008b22da4416e93541bd34c
 +            {error}
 +          </p>
 +        )}
-
+ 
        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
          <MetricCard

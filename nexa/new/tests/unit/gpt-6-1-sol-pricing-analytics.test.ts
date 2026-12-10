@@ -1,10 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  getModelUsageRows,
   getDailyCostRows,
-  getProviderCostRows,
-  getServiceTierUsageRows,
   getPresetCostModelRows,
   getAccountCostRows,
   getApiKeyUsageRows,
@@ -21,13 +18,10 @@ const sourceRow = (input: number, cached: number) => `SELECT
 
 test("analytics prices mixed GPT 6.1 Sol contexts by request rather than the summed token count", () => {
   const source = `(${sourceRow(200_000, 190_000)} UNION ALL ${sourceRow(400_000, 390_000)})`;
-  for (const query of [
-    getModelUsageRows,
-    getDailyCostRows,
-    getProviderCostRows,
-    getServiceTierUsageRows,
-    getPresetCostModelRows,
-  ]) {
+  // getDailyCostRows is the single grouped scan behind the model usage, provider cost and
+  // service-tier views (upstream folded getModelUsageRows, getProviderCostRows and
+  // getServiceTierUsageRows into it), so one assertion covers all three.
+  for (const query of [getDailyCostRows, getPresetCostModelRows]) {
     const rows = query(source, {});
     assert.equal(rows.length, 2, query.name);
     const total = rows.reduce(
@@ -49,7 +43,7 @@ test("analytics prices mixed GPT 6.1 Sol contexts by request rather than the sum
 });
 
 test("summed small requests never trigger the GPT 6.1 Sol long-context premium", () => {
-  const rows = getModelUsageRows(
+  const rows = getDailyCostRows(
     `(${sourceRow(200_000, 190_000)} UNION ALL ${sourceRow(200_000, 190_000)})`,
     {}
   );

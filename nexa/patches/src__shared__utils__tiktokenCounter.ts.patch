@@ -6,9 +6,9 @@ index 8effadb309aeda90d34fa0905fdd4494484c67a6..97ef1b76c211d4ae74ec526a9f5bd481
  import type { Tiktoken } from "js-tiktoken";
  import { createRequire } from "module";
 +import { setImmediate as yieldToEventLoop } from "node:timers/promises";
-
+ 
  const _require = createRequire(import.meta.url);
-
+ 
 @@ -42,7 +43,32 @@ export const MAX_EXACT_NON_ASCII_CHARS = 1_000;
  // One pass over the same piece classes the cl100k/o200k pre-tokenizer splits on. Each
  // alternative is a single character class, so matching stays linear.
@@ -40,7 +40,7 @@ index 8effadb309aeda90d34fa0905fdd4494484c67a6..97ef1b76c211d4ae74ec526a9f5bd481
 +  }
 +  return sum;
 +}
-
+ 
  function hasLongPiece(text: string): boolean {
    for (const match of text.matchAll(PIECE_RE)) {
 @@ -119,10 +145,8 @@ function getEncoder(encoding: TokenizerEncoding): Tiktoken {

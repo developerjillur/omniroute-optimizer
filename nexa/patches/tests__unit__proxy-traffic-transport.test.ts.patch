@@ -1,8 +1,8 @@
 diff --git a/tests/unit/proxy-traffic-transport.test.ts b/tests/unit/proxy-traffic-transport.test.ts
-index 095fbc2d9bd5c1547bdee2619ac2a088c7c445f3..798fe4145ae712036ff69df1791dd99ae6aca299 100644
+index 3de7f102e8a43e0063e27d1dbe9e0c3f548acc02..c99a7de2573617a1867d5d7202aee058fd22ddca 100644
 --- a/tests/unit/proxy-traffic-transport.test.ts
 +++ b/tests/unit/proxy-traffic-transport.test.ts
-@@ -133,7 +133,7 @@ test(
+@@ -142,7 +142,7 @@ test(
          {
            undiciFetch: async () => {
              sends++;
@@ -11,7 +11,7 @@ index 095fbc2d9bd5c1547bdee2619ac2a088c7c445f3..798fe4145ae712036ff69df1791dd99a
              return new Response(
                new ReadableStream<Uint8Array>(
                  {
-@@ -265,7 +265,7 @@ for (const route of ["direct", "relay", "proxy"] as const) {
+@@ -274,7 +274,7 @@ for (const route of ["direct", "relay", "proxy"] as const) {
    for (const scenario of [
      { name: "strict ambiguous POST", strict: true, code: "UND_ERR_SOCKET", expected: 1 },
      { name: "strict pre-send POST", strict: true, code: "ECONNREFUSED", expected: 2 },

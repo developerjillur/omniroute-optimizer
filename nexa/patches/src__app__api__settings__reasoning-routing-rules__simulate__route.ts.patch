@@ -8,7 +8,7 @@ index 8d52f9365aab352169ecd5f4f5c6773964ec0d95..cfab49c110db51f45d3547de0573dc5c
  import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
  import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 @@ -47,7 +48,7 @@ async function readPermissionError(targetRejection: Response | null): Promise<st
-
+ 
  async function resolveSimulationDecision(
    model: string,
 -  effort: string,

@@ -17,7 +17,9 @@ const { createStreamContentWatcher } =
 const { translateNonStreamingResponse } =
   await import("../../open-sse/handlers/responseTranslator.ts");
 
-const model = "gemini-4-neon-xhigh";
+// v3.8.55 catalogues gemini-4-neon (65535 declared output tokens), so a neon id no longer is
+// the inventory-only dynamic tier this fixture needs: use a tier id the catalogue does not know.
+const model = "gemini-4-ion-xhigh";
 test.after(() => {
   resetDbInstance();
   rmSync(fixtureDir, { recursive: true, force: true });

@@ -1,0 +1,31 @@
+diff --git a/tests/unit/pricing-deepseek-v4-static-regression.test.ts b/tests/unit/pricing-deepseek-v4-static-regression.test.ts
+index e5054652b167ff9ff2a9c41046ecee6e025e558e..a0a0a811b2468755b96a6f8f86bac42098a73b32 100644
+--- a/tests/unit/pricing-deepseek-v4-static-regression.test.ts
++++ b/tests/unit/pricing-deepseek-v4-static-regression.test.ts
+@@ -11,7 +11,7 @@ const { DEFAULT_PRICING_FRONTIER } = await import(
+ );
+ 
+ test("deepseek-v4-pro carries the corrected off-peak static prices", () => {
+-  const entry = (DEFAULT_PRICING_FRONTIER as Record<string, Record<string, Record<string, number>>>)
++  const entry = (DEFAULT_PRICING_FRONTIER as unknown as Record<string, Record<string, Record<string, number>>>)
+     .deepseek["deepseek-v4-pro"];
+   assert.ok(entry, "deepseek-v4-pro entry must exist under DEFAULT_PRICING_FRONTIER.deepseek");
+   assert.equal(entry.input, 0.66);
+@@ -22,7 +22,7 @@ test("deepseek-v4-pro carries the corrected off-peak static prices", () => {
+ });
+ 
+ test("deepseek-v4-flash carries the corrected off-peak static prices", () => {
+-  const entry = (DEFAULT_PRICING_FRONTIER as Record<string, Record<string, Record<string, number>>>)
++  const entry = (DEFAULT_PRICING_FRONTIER as unknown as Record<string, Record<string, Record<string, number>>>)
+     .deepseek["deepseek-v4-flash"];
+   assert.ok(entry, "deepseek-v4-flash entry must exist under DEFAULT_PRICING_FRONTIER.deepseek");
+   assert.equal(entry.input, 0.22);
+@@ -33,7 +33,7 @@ test("deepseek-v4-flash carries the corrected off-peak static prices", () => {
+ });
+ 
+ test("deepseek-v4 entries keep DeepSeek's documented output=3x-input ratio", () => {
+-  const deepseek = (DEFAULT_PRICING_FRONTIER as Record<string, Record<string, Record<string, number>>>)
++  const deepseek = (DEFAULT_PRICING_FRONTIER as unknown as Record<string, Record<string, Record<string, number>>>)
+     .deepseek;
+   for (const model of ["deepseek-v4-pro", "deepseek-v4-flash"]) {
+     const entry = deepseek[model];

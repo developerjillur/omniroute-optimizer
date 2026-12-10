@@ -1,5 +1,5 @@
 diff --git a/open-sse/services/contextManager.ts b/open-sse/services/contextManager.ts
-index 20bc59456531eb3658bdd038716960928b3fbcbe..d420158e4359e2ec9f2db9338dfc9eb9a25ea0af 100644
+index 0e7ee7f85cb3e1e5ec665ee288ece00775e68dba..73856c503aaa5b6984c51b2c46ba3c69139555b4 100644
 --- a/open-sse/services/contextManager.ts
 +++ b/open-sse/services/contextManager.ts
 @@ -5,6 +5,11 @@
@@ -14,7 +14,7 @@ index 20bc59456531eb3658bdd038716960928b3fbcbe..d420158e4359e2ec9f2db9338dfc9eb9
  import { REGISTRY } from "../config/providerRegistry.ts";
  import {
    getModelContextLimit,
-@@ -105,116 +110,6 @@ function estimateStringChars(value: string): number {
+@@ -106,116 +111,6 @@ function estimateStringChars(value: string): number {
    return encodedStringLength(value) + cjkExtraChars(value);
  }
  
@@ -131,7 +131,7 @@ index 20bc59456531eb3658bdd038716960928b3fbcbe..d420158e4359e2ec9f2db9338dfc9eb9
  /** Recognize Gemini audio/video bytes that must not enter image pruning. */
  function isNonImageGeminiMedia(node: Record<string, unknown>): boolean {
    const data = node.inlineData ?? node.inline_data;
-@@ -224,19 +119,6 @@ function isNonImageGeminiMedia(node: Record<string, unknown>): boolean {
+@@ -225,19 +120,6 @@ function isNonImageGeminiMedia(node: Record<string, unknown>): boolean {
    return typeof mime === "string" && !mime.toLowerCase().startsWith("image/");
  }
  

@@ -1,0 +1,100 @@
+# Upgrade to upstream v3.8.55 (2026-12-10)
+
+The overlay now sits on the published tag `v3.8.55`, commit `07315b10ac3293c54187b125a8041b097937bd19`
+(142 upstream commits after v3.8.54; 12,499 files changed; Next 16.4.6; better-sqlite3 13; 29 new migrations).
+This note records how the port was done, what was measured and what is left open. The live release has its own
+receipt under `reports/`.
+
+## Method
+
+1. Measured every patch against the new tag: of 789 patch files 609 applied as they were, 46 with relaxed
+   context, 115 did not apply, 4 were already upstream, 2 targets had moved, 13 were retired.
+2. Three-way merge of "v3.8.54 with the overlay applied" against v3.8.55 (merge base v3.8.54). 111 patched files
+   (214 hunks) needed a hand merge. Six workers resolved them by area under one written rule: every upstream
+   change and every overlay behaviour stays; an unclear case is handed back, never guessed. None was handed back.
+3. The dependency lock was built again from upstream's v3.8.55 lock and the merged `package.json`. Exact pins
+   that had fallen behind upstream were raised to upstream's version (zod 4.6.7, cross-spawn 7.1.2, joi 18.3.2,
+   qs 6.17.0); the stale `engine.io 6.6.10` override gave way to upstream's `^6.6.12`. No package is older than
+   in upstream's lock.
+4. All patches were cut again from the merged tree (`git diff --full-index <tag> -- <target>`).
+5. The new overlay was applied to a clean checkout of the tag and compared with the merged tree: the source is
+   byte-identical (only the README migration counts that `apply` writes differ).
+
+## What the tests found that the merge did not show
+
+Conflict-free merges hid real faults. Each was found by a test or by the type check and fixed:
+
+- `CLAUDE_FABLE_5_2_PRICING` declared twice (upstream now ships Fable 5.2): one shared file failed to load and
+  took 78 test files with it. The overlay's entry (with the 5 minute and 1 hour cache-write prices) is kept.
+- `src/lib/guardrails/visionBridgeHelpers.ts`: a duplicate import and a duplicate self-hop header assignment.
+- `open-sse/utils/proxyDispatcherCache.ts`: `directHttp1CacheKey` had landed inside a comment.
+- `src/sse/handlers/chat.ts`: upstream's `const effectiveAllowedConnections` is reassigned by the overlay's native
+  Thread block (`TypeError: Assignment to constant variable` on a Thread replay); and the call to upstream's
+  `noteAccountFallback` survived while its definition did not (`ReferenceError` on a pre-response timeout).
+- Code that upstream moved: the "recent minute" usage query now lives in `src/lib/db/usageRecentStats.ts` and had
+  lost the overlay's long-context bucket and 5m/1h cache-write columns; `StreamCompletePayload` moved to
+  `open-sse/utils/streamCompletePayload.ts` and had lost `nativeSuggestionSilence`; each feature flag now has its
+  own file. These are new patches.
+- `open-sse/services/antigravityVersion.ts`: upstream's new env override read `process.env` in a browser bundle.
+- `open-sse/services/thinkingBudget.ts`: upstream's new native Gemini 4 resolver bypassed the overlay's Argon
+  "include_thoughts false" opt-out.
+
+## Results
+
+| Check | Result |
+| --- | --- |
+| `nexa/apply.mjs --check` on the clean tag | 765 patches and 218 additions compatible |
+| Overlay regression tests (126 files) | 858 of 858 pass |
+| Upstream tests the overlay patches (175 files) | 2,453 of 2,464 pass, 6 skipped, 5 fail for reasons outside the port (below) |
+| Full-scope `tsc --noEmit` | pristine 8,974, port 8,624, added diagnostic identities 0 |
+| `nexa/tests/*.test.mjs` | 89 of 90 (one needs TypeScript from a source checkout) |
+| `nexa/deploy/*.test.mjs` | 128 of 131 (three in `smoke-api-key.test.mjs`, unchanged since before this port) |
+
+To reach zero added type diagnostics, nine overlay type annotations that upstream's own new tests no longer satisfy
+went back to upstream's looser types (translator result arrays, `CompressionPipelineStep`, `translateRequest`
+parameters, two `chatCore` annotations and four smaller ones). Runtime behaviour is unchanged.
+
+## Retired patches (32)
+
+19 more patches are retired with proof (patch hash and the upstream blob at the new tag): the three-way merge
+leaves their targets equal to upstream, so the fix is in the released file. The registry now accepts the
+characters real target paths use (`@scope`, `(group)`, `[param]`) in a patch file name; names still cannot contain
+a path separator. The 13 earlier retirements were carried to the new tag with their upstream blobs updated; their
+retained regressions pass.
+
+## Policy and deployment changes
+
+- `nexa/config/compression-disabled.json` lists upstream's new `lean-ctx` engine as disabled, so the
+  compression-off policy stays complete.
+- `bin/cli/utils/dependencySecurity.mjs` is reviewed for 3.8.55: the lock installs the same picomatch 4.0.7 and
+  2.3.2 that `dependencyFixes.json` hash-verifies.
+- v3.8.55 turns unsigned Gemini tool history into context text for Gemini 4 thinking models unless
+  `ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS=1` (upstream #21395). The service plist sets that variable to keep the
+  behaviour the overlay had on v3.8.54.
+- `tests/unit/claude-fable-5-2.test.ts` is now upstream's file; the overlay's test of the same name is
+  `tests/unit/nexa-claude-fable-5-2.test.ts`.
+
+## Open: upstream and the overlay disagree on a model fact
+
+The overlay's value is kept in each case, which makes these upstream tests fail. The owner decides which is true:
+
+- `tests/unit/gpt62-openai-codex.test.ts` (3): GPT 6.2 Codex context 500K and 272K and a price, against the
+  overlay's 872K and its 6.2 prices.
+- `tests/unit/gemini-4-carbon-registry.test.ts` (9): gemini-4-carbon billing 2/10 and a 65,536 output cap, against
+  the overlay's 4/0.2/20 estimate and 32,768.
+- `tests/unit/gemini-4-native-tier-defaults.test.ts` (1): "budget_tokens 0 means level low", against the overlay's
+  "no numeric budget, zero included, keeps the native default".
+- Claude Web lists Fable 5.2 first in the overlay; upstream keeps 5.1 (the merged test follows the overlay).
+
+## Not caused by the port
+
+Two vitest files run under `node:test` in the patched-test list and pass under vitest; three
+`chatgpt-web-codex` cases are blocked by the fixture socket guard on a Unix socket path; one
+`image-generation-route` case fails on the pristine tag too.
+
+## Not done
+
+- The CI workflows still pin v3.8.53 and v3.8.54 and were not moved to v3.8.55.
+- The whole upstream unit suite was not run, only the overlay's tests and the upstream tests the overlay patches.
+- The type figures were measured on this Mac, not by the Linux CI job, and the new ceiling is not owner-accepted.
+- The desktop shell was not rebuilt.

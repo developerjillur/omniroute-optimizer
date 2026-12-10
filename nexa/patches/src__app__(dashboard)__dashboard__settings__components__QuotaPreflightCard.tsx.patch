@@ -1,16 +1,16 @@
 diff --git a/src/app/(dashboard)/dashboard/settings/components/QuotaPreflightCard.tsx b/src/app/(dashboard)/dashboard/settings/components/QuotaPreflightCard.tsx
-index 0ca469196f99b3bc7d9d86341faa691226d30287..e2f90f289a51e443f04063770405d2aa127d59e3 100644
+index 74a828c72419e1f39e23d2918209a7a1a6343895..5025c1867e979bd6eb6629ca0da3c3c091dd50a7 100644
 --- a/src/app/(dashboard)/dashboard/settings/components/QuotaPreflightCard.tsx
 +++ b/src/app/(dashboard)/dashboard/settings/components/QuotaPreflightCard.tsx
 @@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
- import { NumberField } from "./ResilienceFields";
+ import IconChip from "@/shared/components/IconChip";
  
  type QuotaPreflightSettings = {
 +  cachedQuotaFilteringEnabled: boolean;
    enabled: boolean;
    defaultThresholdPercent: number;
    warnThresholdPercent: number;
-@@ -46,6 +47,7 @@ export default function QuotaPreflightCard() {
+@@ -48,6 +49,7 @@ export default function QuotaPreflightCard() {
          const qp = resilience.quotaPreflight;
          if (qp) {
            setValue({
@@ -18,7 +18,7 @@ index 0ca469196f99b3bc7d9d86341faa691226d30287..e2f90f289a51e443f04063770405d2aa
              enabled: qp.enabled === true,
              defaultThresholdPercent: Number(qp.defaultThresholdPercent ?? 2),
              warnThresholdPercent: Number(qp.warnThresholdPercent ?? 20),
-@@ -77,6 +79,7 @@ export default function QuotaPreflightCard() {
+@@ -79,6 +81,7 @@ export default function QuotaPreflightCard() {
        const qp = json.quotaPreflight;
        if (qp) {
          setValue({
@@ -26,7 +26,7 @@ index 0ca469196f99b3bc7d9d86341faa691226d30287..e2f90f289a51e443f04063770405d2aa
            enabled: qp.enabled === true,
            defaultThresholdPercent: Number(qp.defaultThresholdPercent ?? 2),
            warnThresholdPercent: Number(qp.warnThresholdPercent ?? 20),
-@@ -140,6 +143,25 @@ export default function QuotaPreflightCard() {
+@@ -154,6 +157,25 @@ export default function QuotaPreflightCard() {
            />
          </div>
  

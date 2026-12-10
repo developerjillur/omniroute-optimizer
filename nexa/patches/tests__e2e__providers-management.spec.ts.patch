@@ -1,10 +1,10 @@
 diff --git a/tests/e2e/providers-management.spec.ts b/tests/e2e/providers-management.spec.ts
-index 3daeccee9e835e7b5a03aabc43ed5dedff876d16..4bf5dd8eaff14c1416b8da85cdd5ed63fab7b06c 100644
+index 65d250d192ef4f317821699296bac294f74ab74d..a1f992cb5c8ec4c37d928aae243ce2f85dd901d0 100644
 --- a/tests/e2e/providers-management.spec.ts
 +++ b/tests/e2e/providers-management.spec.ts
 @@ -278,7 +278,14 @@ test.describe("Providers management", () => {
  
-     await page.getByTitle(/^edit$/i).click();
+     await page.getByRole("button", { name: /^edit$/i }).click();
      const editDialog = page.getByRole("dialog");
 -    await editDialog.getByLabel(/name/i).fill("Primary OpenAI Edited");
 +    // The edit field is PRE-FILLED with the existing name; Playwright's fill()

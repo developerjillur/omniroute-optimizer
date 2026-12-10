@@ -9,23 +9,23 @@ index 8566004e032352288e05166ec8708621ed03f197..2c54415aa12994277d06f9b4eae35b59
 +  clientHeaders?: Record<string, string> | null;
    env?: Record<string, string | undefined>;
  };
-
+ 
 @@ -38,9 +39,9 @@ export const DEFAULT_FETCH_START_TIMEOUT_CAP_MS = 110_000;
  const FETCH_START_TIMEOUT_CAP_ENV = "OMNIROUTE_FETCH_START_TIMEOUT_CAP_MS";
  let invalidFetchStartTimeoutCapWarned = false;
-
+ 
 -function resolveConfiguredFetchStartTimeoutCapMs(env: Record<string, string | undefined>): number {
 +function resolveConfiguredFetchStartTimeoutCapMs(env: Record<string, string | undefined>, defaultCapMs: number): number {
    const raw = env[FETCH_START_TIMEOUT_CAP_ENV];
 -  if (raw == null || raw.trim() === "") return DEFAULT_FETCH_START_TIMEOUT_CAP_MS;
 +  if (raw == null || raw.trim() === "") return defaultCapMs;
-
+ 
    const parsed = Number(raw);
    if (Number.isFinite(parsed) && parsed >= 0) return Math.floor(parsed);
 @@ -62,8 +63,19 @@ export function resolveFetchStartTimeout(
      return { timeoutMs: baseTimeoutMs, baseTimeoutMs, capped: false };
    }
-
+ 
 +  const headers = input.clientHeaders;
 +  const bytes = Number(headers?.["content-length"]);
 +  let defaultCapMs = DEFAULT_FETCH_START_TIMEOUT_CAP_MS;

@@ -1,8 +1,8 @@
 diff --git a/open-sse/config/codexIdentity.ts b/open-sse/config/codexIdentity.ts
-index 3b5c9ac3cb9d302bbf155359e966303a661d0e83..13de4f8b390ca66269a2e6e485c56d6e7f590660 100644
+index 8ab34b00120f6532ea981b26a3600d1901078ec3..373429a9e12d93b55357e6d98c4bbcb7145185fe 100644
 --- a/open-sse/config/codexIdentity.ts
 +++ b/open-sse/config/codexIdentity.ts
-@@ -697,7 +697,11 @@ export function isClaudeCodeOriginatedHeaders(
+@@ -709,7 +709,11 @@ export function isClaudeCodeOriginatedHeaders(
  
    // Claude Code identifies itself via the user-agent header
    const userAgent = getHeader("user-agent");

@@ -1,5 +1,5 @@
 diff --git a/open-sse/translator/response/gemini-to-claude.ts b/open-sse/translator/response/gemini-to-claude.ts
-index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..68a95cd58cfcda95f1f13f4f6d31b809179546ee 100644
+index bc160263fddf9cd285d68bf24213d033f066a407..bf561fe8ef10bdc52f67cba9470d0daa8b2d6b4a 100644
 --- a/open-sse/translator/response/gemini-to-claude.ts
 +++ b/open-sse/translator/response/gemini-to-claude.ts
 @@ -1,8 +1,10 @@
@@ -43,7 +43,7 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..68a95cd58cfcda95f1f13f4f6d31b809
  function normalizeToolName(name: string, toolNameMap: unknown, clientTools: unknown): string {
    return restoreDeclaredToolName(name, toolNameMap, clientTools);
  }
-@@ -142,10 +167,18 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -142,13 +167,21 @@ export function geminiToClaudeResponse(chunk, state) {
  
    // Handle Antigravity wrapper
    const response = chunk.response || chunk;
@@ -58,18 +58,30 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..68a95cd58cfcda95f1f13f4f6d31b809
 +    if (!hasGeminiPromptBlock(response.promptFeedback ?? chunk.promptFeedback)) return null;
 +    candidate = { finishReason: "SAFETY" };
 +  }
+   // message_stop closed the stream; a later chunk (for example a trailing usage chunk that
+   // repeats finishReason) must not add events after it.
+   if (state.claudeFinishEmitted) return null;
  
--  const results = [];
+   const results = [];
 -  const candidate = response.candidates[0];
-+  const results: Record<string, unknown>[] = [];
    const content = candidate.content;
  
    // ── Initialize: emit message_start ─────────────────────────────
-@@ -226,13 +259,24 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -229,36 +262,24 @@ export function geminiToClaudeResponse(chunk, state) {
  
        // Function call → tool_use block
        if (part.functionCall) {
--        // Close any open text block first
+-        // A later chunk can re-send a growing snapshot of a call that was already
+-        // emitted, with the same id (#19183). The first occurrence is kept, as in
+-        // gemini-to-openai.ts; a second tool_use with that id would run the call twice.
+-        const providerCallId = part.functionCall.id;
+-        if (typeof providerCallId === "string" && providerCallId.length > 0) {
+-          const emittedIds: Set<string> = (state.emittedToolUseIds ??= new Set());
+-          if (emittedIds.has(providerCallId)) {
+-            // The repeat can still carry this call's thoughtSignature; store it for
+-            // this call so the next call does not pick it up as pending.
+-            if (
+-              typeof state.pendingThoughtSignature === "string" &&
 +        const fc = part.functionCall;
 +        const toolId = claimGeminiCallId(state, fc.id, "toolu_", state.contentBlockIndex);
 +        if (toolId === null) {
@@ -77,12 +89,22 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..68a95cd58cfcda95f1f13f4f6d31b809
 +          if (state.pendingThoughtSignature) {
 +            storeGeminiThoughtSignature(
 +              buildGeminiThoughtSignatureKey(state.signatureNamespace, fc.id),
-+              state.pendingThoughtSignature
+               state.pendingThoughtSignature
+-            ) {
+-              storeGeminiThoughtSignature(
+-                buildGeminiThoughtSignatureKey(state.signatureNamespace, providerCallId),
+-                state.pendingThoughtSignature
+-              );
+-              state.pendingThoughtSignature = null;
+-            }
+-            continue;
 +            );
 +            state.pendingThoughtSignature = null;
-+          }
+           }
+-          emittedIds.add(providerCallId);
 +          continue;
-+        }
+         }
+-        // Close any open text block first
          flushMarkdownBuffer(state, results);
          if (state.openTextBlockIdx !== null) {
            results.push({ type: "content_block_stop", index: state.openTextBlockIdx });
@@ -92,7 +114,7 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..68a95cd58cfcda95f1f13f4f6d31b809
          const rawToolName = fc.name;
          const restoredToolName = normalizeToolName(
            typeof rawToolName === "string" ? rawToolName : "",
-@@ -240,7 +284,6 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -266,7 +287,6 @@ export function geminiToClaudeResponse(chunk, state) {
            state.clientTools
          );
          const idx = state.contentBlockIndex++;
@@ -100,7 +122,7 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..68a95cd58cfcda95f1f13f4f6d31b809
  
          const signatureForToolCall =
            (typeof hasThoughtSig === "string" && hasThoughtSig.length > 0 ? hasThoughtSig : null) ||
-@@ -277,7 +320,7 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -303,7 +323,7 @@ export function geminiToClaudeResponse(chunk, state) {
          });
          results.push({ type: "content_block_stop", index: idx });
  
@@ -109,7 +131,7 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..68a95cd58cfcda95f1f13f4f6d31b809
          continue;
        }
  
-@@ -328,13 +371,14 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -354,13 +374,14 @@ export function geminiToClaudeResponse(chunk, state) {
                index: idx,
                content_block: { type: "tool_use", id: tc.id, name: restoredToolName, input: {} },
              });
@@ -126,7 +148,7 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..68a95cd58cfcda95f1f13f4f6d31b809
            }
          }
  
-@@ -479,6 +523,12 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -505,6 +526,12 @@ export function geminiToClaudeResponse(chunk, state) {
  
      let stopReason;
      const reason = candidate.finishReason.toLowerCase();
@@ -139,7 +161,7 @@ index c724a84e14926f8b4d28f9d0f2603d6c876fd0b2..68a95cd58cfcda95f1f13f4f6d31b809
      if (normalizeOpenAICompatibleFinishReason(reason) === "content_filter") {
        // SAFETY/RECITATION/BLOCKLIST/PROHIBITED_CONTENT/…: a safety block is a
        // refusal, not a completed turn — and it wins over an emitted tool call.
-@@ -493,6 +543,7 @@ export function geminiToClaudeResponse(chunk, state) {
+@@ -519,6 +546,7 @@ export function geminiToClaudeResponse(chunk, state) {
        stopReason = "end_turn";
      }
  

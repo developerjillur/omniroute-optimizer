@@ -1,21 +1,25 @@
 diff --git a/open-sse/executors/antigravity.ts b/open-sse/executors/antigravity.ts
-index bfe801b910b80d176bea621ab0700f4abd1dde5f..171eeb434a3a23e0c159279f784736ef66b952ae 100644
+index 32228564f355609535e08e62f1c1080635173186..abfaf7c07851fb3b849009c2c371ca2f7a3c94bd 100644
 --- a/open-sse/executors/antigravity.ts
 +++ b/open-sse/executors/antigravity.ts
-@@ -1,2 +1,5 @@
+@@ -1,3 +1,6 @@
 +import { thrownMessage } from "../utils/thrownMessage.ts";
 +import { fitGeminiThinkingToOutput } from "../services/thinkingBudget.ts";
 +import { buildErrorBody } from "../utils/error.ts";
  import { selectHttpResponse } from "../utils/providerHttpAttempts.ts";
  import crypto, { randomUUID } from "crypto";
-@@ -36,5 +39,5 @@ import { markAntigravityModelQuotaExhausted } from "../services/antigravityFamil
+ import { isAntigravityPreResponseTimeout } from "../services/antigravityTimeout.ts";
+@@ -35,7 +38,7 @@ import { setConnectionRateLimitUntil } from "@/lib/db/providers";
+ import { markAntigravityModelQuotaExhausted } from "../services/antigravityFamilyCooldown.ts";
  import { cleanModelName } from "./antigravity/modelResolution.ts";
  export { cleanModelName } from "./antigravity/modelResolution.ts";
 -import { resolveAntigravityOutputCap } from "./antigravityOutputCap.ts";
 +import { readAntigravityConnectionOutputCap, resolveAntigravityOutputCap } from "./antigravityOutputCap.ts";
  export { MAX_ANTIGRAVITY_OUTPUT_TOKENS } from "./antigravityOutputCap.ts";
  import {
-@@ -273,5 +276,6 @@ export function markConnectionQuotaExhausted(
+   ensureAntigravityProjectAssigned,
+@@ -276,7 +279,8 @@ export function markConnectionQuotaExhausted(
+ 
  function applyAntigravityGenerationDefaults(
    request: Record<string, unknown>,
 -  modelId?: string | null
@@ -23,9 +27,11 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..171eeb434a3a23e0c159279f784736ef
 +  connectionOutputCap?: number
  ): void {
    const generationConfig =
-@@ -287,25 +291,5 @@ function applyAntigravityGenerationDefaults(
+     request.generationConfig && typeof request.generationConfig === "object"
+@@ -290,32 +294,13 @@ function applyAntigravityGenerationDefaults(
+     generationConfig.topP = 1.0;
    }
-
+ 
 -  const thinkingConfig =
 -    generationConfig.thinkingConfig && typeof generationConfig.thinkingConfig === "object"
 -      ? (generationConfig.thinkingConfig as Record<string, unknown>)
@@ -50,13 +56,15 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..171eeb434a3a23e0c159279f784736ef
 +  const cap = resolveAntigravityOutputCap(modelId, connectionOutputCap);
    const finalMax = Number(generationConfig.maxOutputTokens);
    if (Number.isFinite(finalMax) && finalMax > cap) {
-@@ -313,4 +297,5 @@ function applyAntigravityGenerationDefaults(
+     generationConfig.maxOutputTokens = cap;
    }
-
+ 
 +  fitGeminiThinkingToOutput(generationConfig);
    request.generationConfig = generationConfig;
  }
-@@ -952,7 +937,8 @@ export class AntigravityExecutor extends BaseExecutor {
+ 
+@@ -1000,9 +985,10 @@ export class AntigravityExecutor extends BaseExecutor {
+       sessionId: identity.sessionId,
        ...(safetySettings !== undefined && { safetySettings }),
        toolConfig:
 -        Array.isArray(normalizedRequest?.tools) && normalizedRequest.tools.length > 0
@@ -66,10 +74,12 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..171eeb434a3a23e0c159279f784736ef
 -          : normalizedRequest?.toolConfig,
 +          : undefined),
      };
-
-@@ -972,5 +958,9 @@ export class AntigravityExecutor extends BaseExecutor {
+ 
+     // Note: sanitizeAntigravityGeminiRequest() applies a Claude-only field whitelist
+@@ -1020,7 +1006,11 @@ export class AntigravityExecutor extends BaseExecutor {
+           // and no identity rewrite, but empty system parts are rejected the same way.
            dropEmptyAntigravitySystemParts(rawTransformedRequest);
-
+ 
 -    applyAntigravityGenerationDefaults(transformedRequest, upstreamModel);
 +    const connectionOutputCap = await readAntigravityConnectionOutputCap(
 +      upstreamModel,
@@ -78,23 +88,29 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..171eeb434a3a23e0c159279f784736ef
 +    applyAntigravityGenerationDefaults(transformedRequest, upstreamModel, connectionOutputCap);
      // Identity labels join (never replace) the caller's own labels (#16618).
      const callerLabels = asRecord((transformedRequest as Record<string, unknown>).labels);
-@@ -1277,5 +1267,5 @@ export class AntigravityExecutor extends BaseExecutor {
+     (transformedRequest as Record<string, unknown>).labels = {
+@@ -1333,7 +1323,7 @@ export class AntigravityExecutor extends BaseExecutor {
+           );
          }
        } catch (err) {
 -        const msg = err?.message || String(err);
 +        const msg = thrownMessage(err) || String(err);
          timedOut = msg.includes("timed out");
          log?.warn?.("SSE_COLLECT", `Error collecting SSE stream: ${msg}`);
-@@ -1311,5 +1301,5 @@ export class AntigravityExecutor extends BaseExecutor {
+         // Cancel the stream to prevent locking the socket in Undici pool
+@@ -1367,7 +1357,7 @@ export class AntigravityExecutor extends BaseExecutor {
+                     tool_calls: collected.toolCalls,
                    }
                  : { role: "assistant", content: collected.textContent },
 -            finish_reason: timedOut
 +            finish_reason: timedOut && collected.finishReason !== "content_filter"
                ? "length"
                : collected.toolCalls.length > 0
-@@ -1323,8 +1313,12 @@ export class AntigravityExecutor extends BaseExecutor {
+                 ? "tool_calls"
+@@ -1379,10 +1369,14 @@ export class AntigravityExecutor extends BaseExecutor {
+         ...(collected.remainingCredits && { _remainingCredits: collected.remainingCredits }),
        };
-
+ 
 -      const syntheticStatus = timedOut ? 504 : response.status;
 -      const syntheticResponse = new Response(JSON.stringify(result), {
 +      const upstreamError = collected.upstreamError;
@@ -108,3 +124,4 @@ index bfe801b910b80d176bea621ab0700f4abd1dde5f..171eeb434a3a23e0c159279f784736ef
 +        statusText: upstreamError ? undefined : timedOut ? "Gateway Timeout" : response.statusText,
          headers: [["Content-Type", "application/json"]],
        });
+ 

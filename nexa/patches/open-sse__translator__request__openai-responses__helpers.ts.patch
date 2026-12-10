@@ -1,9 +1,9 @@
 diff --git a/open-sse/translator/request/openai-responses/helpers.ts b/open-sse/translator/request/openai-responses/helpers.ts
-index 7bb927c098058b7c724c86b418193f6c2fca616a..8efc753b26e1c42f06d742dc309dca92c5a10475 100644
+index 4427bc175b7d2b3522ef062980df3a017da2ec9d..da65f6665dc1085d433a8d855482c9714de55cf6 100644
 --- a/open-sse/translator/request/openai-responses/helpers.ts
 +++ b/open-sse/translator/request/openai-responses/helpers.ts
-@@ -2,6 +2,11 @@
- // translators. Extracted verbatim from openai-responses.ts (no host imports).
+@@ -3,6 +3,11 @@
+ import { createHash } from "node:crypto";
  import { getProviderModels, supportsClaudeMaxEffort } from "../../../config/providerModels.ts";
  
 +import {
@@ -14,21 +14,21 @@ index 7bb927c098058b7c724c86b418193f6c2fca616a..8efc753b26e1c42f06d742dc309dca92
  export type JsonRecord = Record<string, unknown>;
  export const RESPONSES_STORE_MARKER = "_omnirouteResponsesStore";
  export const COPILOT_REASONING_SUMMARY_MARKER = "_omnirouteCopilotReasoningSummary";
-@@ -56,8 +61,6 @@ export function imageUrlToText(value: unknown): string {
+@@ -75,8 +80,6 @@ export function imageUrlToText(value: unknown): string {
    return toString(record.url);
  }
  
 -const CODEX_MAX_EFFORT_MODEL_PATTERN =
--  /^(?:gpt-5\.6-(?:sol|terra|luna)|gpt-6(?:\.1)?-(?:astra|sol|luna))(?:-(?:none|low|medium|high|xhigh|max|ultra))?$/;
+-  /^(?:gpt-5\.6-(?:sol|terra|luna)|gpt-6(?:\.1)?-(?:astra|sol|terra|luna))(?:-(?:none|low|medium|high|xhigh|max|ultra))?$/;
  const KIRO_GPT_5_6_MODEL_PATTERN =
    /^(?:kiro|kr)\/gpt-5\.6-(?:sol|terra|luna)(?:-(?:none|low|medium|high|xhigh|max))?$/;
- const KIRO_OPUS_5_5_MODEL_PATTERN = /^(?:kiro|kr)\/claude-opus-5(?:\.|-)5(?:-thinking)?$/;
-@@ -73,7 +76,7 @@ function supportsNativeMaxReasoningEffort(model: unknown, targetFormat?: unknown
+ const KIRO_CLAUDE_5_5_MAX_EFFORT_MODEL_PATTERN =
+@@ -93,7 +96,7 @@ function supportsNativeMaxReasoningEffort(model: unknown, targetFormat?: unknown
      .toLowerCase()
      .replace(/^(?:codex|cx)\//, "");
    return (
 -    CODEX_MAX_EFFORT_MODEL_PATTERN.test(normalizedModel) ||
 +    getCodexAliasEffortCap(splitCodexReasoningSuffix(normalizedModel).baseModel) !== null ||
      KIRO_GPT_5_6_MODEL_PATTERN.test(kiroModel) ||
-     KIRO_OPUS_5_5_MODEL_PATTERN.test(kiroModel)
+     KIRO_CLAUDE_5_5_MAX_EFFORT_MODEL_PATTERN.test(kiroModel)
    );

@@ -7,7 +7,7 @@ index 11ce5c4a31d4e00fea59838b847965cf598b7377..2d0ca23ef7047c08c8f097df6600a675
 +import { writeFile } from "node:fs/promises";
 +import { backupFileSnapshot } from "./fileSnapshot.mjs";
  import type { PreparedStatement, RunResult, SqliteAdapter } from "./types";
-
+ 
  /**
 @@ -14,9 +15,9 @@ export interface BunSqliteDatabaseLike {
    };
@@ -25,15 +25,15 @@ index 11ce5c4a31d4e00fea59838b847965cf598b7377..2d0ca23ef7047c08c8f097df6600a675
 @@ -104,7 +105,7 @@ export function createBunSqliteAdapter(db: BunSqliteDatabaseLike, filePath: stri
        return statement.all();
      },
-
+ 
 -    transaction<T>(fn: (...args: unknown[]) => T): (...args: unknown[]) => T {
 +    transaction<T, Args extends unknown[] = unknown[]>(fn: (...args: Args) => T): (...args: Args) => T {
        return db.transaction(fn);
      },
-
+ 
 @@ -127,11 +128,12 @@ export function createBunSqliteAdapter(db: BunSqliteDatabaseLike, filePath: stri
      },
-
+ 
      async backup(destination: string): Promise<void> {
 -      if (filePath === ":memory:") return;
 -      try {
@@ -47,5 +47,5 @@ index 11ce5c4a31d4e00fea59838b847965cf598b7377..2d0ca23ef7047c08c8f097df6600a675
 +      }
 +      await backupFileSnapshot(filePath, destination);
      },
-
+ 
      checkpoint(mode = "TRUNCATE"): void {

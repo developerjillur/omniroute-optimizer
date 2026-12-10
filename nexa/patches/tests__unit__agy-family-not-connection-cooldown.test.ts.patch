@@ -1,32 +1,8 @@
 diff --git a/tests/unit/agy-family-not-connection-cooldown.test.ts b/tests/unit/agy-family-not-connection-cooldown.test.ts
-index 9c4499e8cb7ff3c88145473134b04a2abcf4ac4b..40e3b7a304bb1f84f3d3cfe0b90d852e3430c6a2 100644
+index dad513ba99569d77e66fd12a87ce9e7c5e6581bc..fb0040cc99dd0e3330755b7e14e30d0e6a70f4b0 100644
 --- a/tests/unit/agy-family-not-connection-cooldown.test.ts
 +++ b/tests/unit/agy-family-not-connection-cooldown.test.ts
-@@ -18,9 +18,8 @@ const quotaPreflight = await import("../../open-sse/services/quotaPreflight.ts")
- const family = await import("../../open-sse/services/antigravityQuotaFamily.ts");
- const fallback = await import("../../open-sse/services/accountFallback.ts");
- const { markConnectionQuotaExhausted } = await import("../../open-sse/executors/antigravity.ts");
--const { quotaRemainingPercentFromQuota } = await import(
--  "../../open-sse/services/combo/comboPredicates.ts"
--);
-+const { quotaRemainingPercentFromQuota } =
-+  await import("../../open-sse/services/combo/comboPredicates.ts");
- 
- const CLAUDE_RESET = "2026-09-06T17:38:10.000Z";
- const GEMINI_RESET = "2026-09-09T09:59:00.000Z";
-@@ -40,7 +39,10 @@ test.after(() => {
- });
- 
- test("selectAntigravityQuotaWindowNames keeps Claude weekly off a Gemini request", () => {
--  const names = family.selectAntigravityQuotaWindowNames(Object.keys(mixedWindows()), "gemini-3.1-flash-lite");
-+  const names = family.selectAntigravityQuotaWindowNames(
-+    Object.keys(mixedWindows()),
-+    "gemini-3.1-flash-lite"
-+  );
-   assert.deepEqual(names.sort(), ["gemini-3.1-flash-lite", "gemini_weekly"].sort());
- });
- 
-@@ -151,8 +153,11 @@ test("Antigravity RPM 429 stays exact-model and does not persist a family cooldo
+@@ -153,8 +153,11 @@ test("Antigravity RPM 429 stays exact-model and does not persist a family cooldo
      "gemini-3-pro"
    );
  
@@ -39,7 +15,7 @@ index 9c4499e8cb7ff3c88145473134b04a2abcf4ac4b..40e3b7a304bb1f84f3d3cfe0b90d852e
    assert.equal(sibling.connectionId, connId);
  
    const fresh = await providersDb.getProviderConnectionById(connId);
-@@ -185,8 +190,11 @@ test("Antigravity QPM 429 stays exact-model and does not persist a family cooldo
+@@ -187,8 +190,11 @@ test("Antigravity QPM 429 stays exact-model and does not persist a family cooldo
      "gemini-3-pro"
    );
  
@@ -52,27 +28,3 @@ index 9c4499e8cb7ff3c88145473134b04a2abcf4ac4b..40e3b7a304bb1f84f3d3cfe0b90d852e
    assert.equal(sibling.connectionId, connId);
  
    const fresh = await providersDb.getProviderConnectionById(connId);
-@@ -208,9 +216,8 @@ test("persisted family cooldown rehydrates after a process-local lockout wipe",
-   const connId = (conn as { id: string }).id;
-   const until = new Date(Date.now() + 60 * 60 * 1000).toISOString();
- 
--  const { persistAntigravityFamilyCooldown, rehydrateAntigravityFamilyLocks } = await import(
--    "../../open-sse/services/antigravityFamilyCooldown.ts"
--  );
-+  const { persistAntigravityFamilyCooldown, rehydrateAntigravityFamilyLocks } =
-+    await import("../../open-sse/services/antigravityFamilyCooldown.ts");
-   await persistAntigravityFamilyCooldown({
-     connectionId: connId,
-     model: "claude-sonnet-4",
-@@ -233,9 +240,8 @@ test("persisted family cooldown rehydrates after a process-local lockout wipe",
- 
- test("preflight family lock covers both agy and antigravity spellings", async () => {
-   fallback.clearAllModelLockouts();
--  const { persistAntigravityPreflightFamilyLock } = await import(
--    "../../open-sse/services/antigravityFamilyCooldown.ts"
--  );
-+  const { persistAntigravityPreflightFamilyLock } =
-+    await import("../../open-sse/services/antigravityFamilyCooldown.ts");
-   const conn = await providersDb.createProviderConnection({
-     provider: "antigravity",
-     authType: "oauth",

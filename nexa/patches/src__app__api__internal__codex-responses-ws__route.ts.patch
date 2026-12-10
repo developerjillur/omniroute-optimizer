@@ -1,5 +1,5 @@
 diff --git a/src/app/api/internal/codex-responses-ws/route.ts b/src/app/api/internal/codex-responses-ws/route.ts
-index 91f4fde752605b921d8f30ea99cc9ba42538062d..d06ef4ed0d080c69ed2ae0ab91cf871251aa2a25 100644
+index 929b8fab0567df9b09edaa9b2d7a59185d467515..25374e81ab802beaaa2e644889822a7689225c78 100644
 --- a/src/app/api/internal/codex-responses-ws/route.ts
 +++ b/src/app/api/internal/codex-responses-ws/route.ts
 @@ -464,9 +464,21 @@ async function resolveCodexCredentials(
@@ -16,7 +16,7 @@ index 91f4fde752605b921d8f30ea99cc9ba42538062d..d06ef4ed0d080c69ed2ae0ab91cf8712
 +    ) {
 +      break;
 +    }
-
+ 
 -    const leaseId = await acquireCodexWsLease(credentials.connectionId, credentials.maxConcurrent);
 +    const maxConcurrent =
 +      "maxConcurrent" in credentials && typeof credentials.maxConcurrent === "number"

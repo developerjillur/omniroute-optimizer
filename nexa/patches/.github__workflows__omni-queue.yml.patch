@@ -1,8 +1,8 @@
 diff --git a/.github/workflows/omni-queue.yml b/.github/workflows/omni-queue.yml
-index 4f59aee0649abaa99583534b0f6bfc88ff9f8478..e87b739f8bc0901f1cc3bd2d3cf8b42d49aa3217 100644
+index ec95f84626b32febd1a158537947812af3ef5d60..f84c394bc0a167a12d2525043f4d053278848df7 100644
 --- a/.github/workflows/omni-queue.yml
 +++ b/.github/workflows/omni-queue.yml
-@@ -252,11 +252,11 @@ jobs:
+@@ -289,14 +289,14 @@ jobs:
            INPUT_SHA: ${{ inputs.sha }}
          run: |
            set -euo pipefail
@@ -16,3 +16,6 @@ index 4f59aee0649abaa99583534b0f6bfc88ff9f8478..e87b739f8bc0901f1cc3bd2d3cf8b42d
            fi
 -          node scripts/merge-queue/tick.mjs "${args[@]}"
 +          node "${args[@]}"
+       # Last step, whatever happened before it (failure, cancellation): the signing key leaves
+       # the runner. Needs no secret; nothing to remove is not an error.
+       - name: Remove the merge-commit signing key

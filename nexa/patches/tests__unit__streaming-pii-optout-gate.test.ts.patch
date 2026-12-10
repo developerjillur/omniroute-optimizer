@@ -12,7 +12,7 @@ index 01a7e8968be18ddfa32a839a6d06311b54c3bef3..0df1a19773f18a62055fa2c4de2f4594
    assert.deepEqual(gate.piiDisabledGuardrails, ["pii-masker"]);
    assert.equal(isPiiTransformEnabled(gate), false);
  });
-
+ 
 -test("each request channel carrying the opt-out disables the transform", async () => {
 +test("key policy and authorised request channels disable the transform", async () => {
    const { resolvePiiGate, isPiiTransformEnabled } =

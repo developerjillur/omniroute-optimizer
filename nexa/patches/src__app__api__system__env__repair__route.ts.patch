@@ -8,5 +8,5 @@ index c87f1a82cc9911e5f114b70358797ab4efb9d89d..842d423ab4cd1b02735bb58b336df6af
  import { isAuthenticated } from "@/shared/utils/apiAuth";
 -// @ts-expect-error - .mjs without types
  import { getEnvSyncPlan, syncEnv } from "../../../../../../scripts/dev/sync-env.mjs";
-
+ 
  async function loadSyncHelpers() {

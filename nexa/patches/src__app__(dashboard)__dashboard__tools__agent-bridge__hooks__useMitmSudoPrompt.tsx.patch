@@ -1,15 +1,15 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/hooks/useMitmSudoPrompt.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/hooks/useMitmSudoPrompt.tsx
-index b3fd471f376ef9736e93fe41f904aedd9f60aca4..c1ca77474ff484c70672509c46d72c2539994ea6 100644
+index c2773cd26365811d0fb7a11a802027d88ac00bb0..f7be454a9ad6363cb8844c7c92a594aa03f8290d 100644
 --- a/src/app/(dashboard)/dashboard/tools/agent-bridge/hooks/useMitmSudoPrompt.tsx
 +++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/hooks/useMitmSudoPrompt.tsx
 @@ -2,7 +2,9 @@
-
+ 
  import { useCallback, useRef, useState } from "react";
  import { useTranslations } from "next-intl";
 -import { Button, Input, Modal } from "@/shared/components";
 +import Button from "@/shared/components/Button";
 +import Input from "@/shared/components/Input";
 +import Modal from "@/shared/components/Modal";
- import Icon from "@/shared/components/Icon";
-
+ import Notice from "@/shared/components/Notice";
+ 
  export interface MitmSudoPasswordModalProps {

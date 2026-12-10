@@ -1,16 +1,16 @@
 diff --git a/src/lib/jobs/backupScheduleJob.ts b/src/lib/jobs/backupScheduleJob.ts
-index 3b189b4071819a10dc7174efe58e2dc46af07901..2b115b52419142fadc186143b5a01a27f3fb71c4 100644
+index eee8b9ba2765eef6b9d75fff6516f0c7116f6799..d467f972e5e19b4024714f94a6452dd707f881ba 100644
 --- a/src/lib/jobs/backupScheduleJob.ts
 +++ b/src/lib/jobs/backupScheduleJob.ts
 @@ -15,6 +15,7 @@ import { resolveDataDir } from "../../../bin/cli/data-dir.mjs";
  const DEFAULT_INTERVAL_MS = 30 * 1000;
-
+ 
  let timer: NodeJS.Timeout | null = null;
 +let backupInFlight = false;
-
+ 
  function getIntervalMs() {
    const raw = process.env.OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS;
-@@ -67,6 +68,7 @@ function writeLastRunAt(schedule: BackupSchedule, at: Date) {
+@@ -94,6 +95,7 @@ async function runScheduledBackup(schedule: BackupSchedule, now: Date): Promise<
   * (with the real current time).
   */
  export async function runBackupScheduleTick(now: Date = new Date()): Promise<boolean> {
@@ -18,20 +18,17 @@ index 3b189b4071819a10dc7174efe58e2dc46af07901..2b115b52419142fadc186143b5a01a27
    const schedule = readSchedule();
    if (!schedule || !schedule.enabled || !schedule.cron) return false;
    if (!matchesCron(schedule.cron, now)) return false;
-@@ -98,6 +100,7 @@ export async function runBackupScheduleTick(now: Date = new Date()): Promise<boo
-   }
-
+@@ -115,7 +117,12 @@ export async function runBackupScheduleTick(now: Date = new Date()): Promise<boo
+   if (alreadyRanThisMinute(schedule, now)) return false;
+ 
    writeLastRunAt(schedule, now);
+-  await runScheduledBackup(schedule, now);
 +  backupInFlight = true;
-   try {
-     await runBackupCommand({
-       cloud: !!schedule.cloud,
-@@ -106,6 +109,8 @@ export async function runBackupScheduleTick(now: Date = new Date()): Promise<boo
-     });
-   } catch (error) {
-     console.error("[BackupSchedule] Job failed:", error);
++  try {
++    await runScheduledBackup(schedule, now);
 +  } finally {
 +    backupInFlight = false;
-   }
++  }
    return true;
  }
+ 

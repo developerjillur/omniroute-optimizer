@@ -2,23 +2,28 @@ diff --git a/src/app/api/translator/translate/route.ts b/src/app/api/translator/
 index 37b20df45056a8c08b71d857f682f7a7941b0628..f0d1bd67732089d7cb7cdfae029662f56d29f4df 100644
 --- a/src/app/api/translator/translate/route.ts
 +++ b/src/app/api/translator/translate/route.ts
-@@ -48,4 +48,5 @@ async function getUnmanagedActiveConnection(provider: string) {
+@@ -47,6 +47,7 @@ async function getUnmanagedActiveConnection(provider: string) {
+   const connections = await getProviderConnections({ provider });
    for (const connection of connections) {
      if (
 +      typeof connection.id === "string" &&
        connection.isActive !== false &&
        !(await isConnectionUnavailableToAuxiliaryActivity(connection.id))
-@@ -195,5 +196,5 @@ export async function POST(request) {
+     )
+@@ -194,14 +195,14 @@ export async function POST(request) {
+           refreshToken: connection.refreshToken,
            copilotToken: connection.copilotToken,
            projectId: connection.projectId,
 -          providerSpecificData: connection.providerSpecificData,
 +          providerSpecificData: asJsonRecord(connection.providerSpecificData),
          };
-
-@@ -202,5 +203,5 @@ export async function POST(request) {
+ 
+         // Build URL and headers
+         const url = buildProviderUrl(provider, model, true, {
            baseUrlIndex: 0,
            baseUrl: getProviderBaseUrl(connection.providerSpecificData),
 -          providerSpecificData: connection.providerSpecificData,
 +          providerSpecificData: asJsonRecord(connection.providerSpecificData),
          });
          const headers = buildProviderHeaders(provider, credentials, true, actualBody);
+ 

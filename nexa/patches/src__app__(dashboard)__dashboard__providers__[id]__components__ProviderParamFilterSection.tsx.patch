@@ -1,25 +1,25 @@
 diff --git a/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderParamFilterSection.tsx b/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderParamFilterSection.tsx
-index afb09b28ad948e74382477274316d685fc530b67..acd663366c7466135296e3833a8c358d8cc58ab1 100644
+index a9a8c8d3f8b968b7331f32540a509044e63661d9..e1ae54e3193436b4888ff7bffed306f634415b8a 100644
 --- a/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderParamFilterSection.tsx
 +++ b/src/app/(dashboard)/dashboard/providers/[id]/components/ProviderParamFilterSection.tsx
-@@ -45,6 +45,7 @@ function formatCommaList(arr: string[]): string {
-
+@@ -46,6 +46,7 @@ function formatCommaList(arr: string[]): string {
+ 
  async function fetchParamFilterConfig(providerId: string): Promise<ParamFilterConfig> {
    const res = await fetch(`/api/providers/${providerId}/param-filters`);
 +  await throwOnErrorResponse(res);
    const data = await res.json();
    return {
      block: Array.isArray(data.block) ? data.block : [],
-@@ -108,7 +109,7 @@ function useDirtySetter<T>(setValue: (value: T) => void, setDirty: (value: boole
+@@ -109,7 +110,7 @@ function useDirtySetter<T>(setValue: (value: T) => void, setDirty: (value: boole
  }
-
+ 
  function useProviderParamFilterConfig(providerId: string, t: Translate) {
 -  const notify = useNotificationStore();
 +  const { error: notifyError, success: notifySuccess } = useNotificationStore();
    const [, setConfig] = useState<ParamFilterConfig>({ block: [], allow: [], autoLearn: false });
    // Loading is derived: true until a load attempt for the CURRENT provider
    // settles — this also re-shows the skeleton when providerId changes.
-@@ -136,12 +137,12 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
+@@ -137,12 +138,12 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
          setAllowTextState(formatCommaList(outcome.config.allow));
          setAutoLearnState(outcome.config.autoLearn);
        } else {
@@ -31,10 +31,10 @@ index afb09b28ad948e74382477274316d685fc530b67..acd663366c7466135296e3833a8c358d
      void run();
 -  }, [providerId, notify, t]);
 +  }, [providerId, notifyError, t]);
-
+ 
    const handleSave = useCallback(async () => {
      setSaving(true);
-@@ -154,13 +155,13 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
+@@ -155,13 +156,13 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
        await putParamFilterConfig(providerId, body);
        setConfig(body);
        setDirty(false);
@@ -48,10 +48,10 @@ index afb09b28ad948e74382477274316d685fc530b67..acd663366c7466135296e3833a8c358d
      }
 -  }, [providerId, blockText, allowText, autoLearn, notify, t]);
 +  }, [providerId, blockText, allowText, autoLearn, notifyError, notifySuccess, t]);
-
+ 
    const handleReset = useCallback(async () => {
      setSaving(true);
-@@ -171,13 +172,13 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
+@@ -172,13 +173,13 @@ function useProviderParamFilterConfig(providerId: string, t: Translate) {
        setAllowTextState("");
        setAutoLearnState(false);
        setDirty(false);
@@ -65,13 +65,13 @@ index afb09b28ad948e74382477274316d685fc530b67..acd663366c7466135296e3833a8c358d
      }
 -  }, [providerId, notify, t]);
 +  }, [providerId, notifyError, notifySuccess, t]);
-
+ 
    return {
      loading,
-@@ -207,7 +208,7 @@ function ParamFilterSectionSkeleton() {
+@@ -208,7 +209,7 @@ function ParamFilterSectionSkeleton() {
    );
  }
-
+ 
 -function ParamFilterSectionHeader({ t }: { t: (key: string) => string }) {
 +function ParamFilterSectionHeader({ t }: { t: ReturnType<typeof useTranslations> }) {
    return (

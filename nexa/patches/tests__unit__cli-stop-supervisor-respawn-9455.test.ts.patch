@@ -5,7 +5,7 @@ index 6eac37fb29d1e30ea6597d13259e2b5527fedd2c..dfc1ffb52fcb4bafa39879b5d3a9d626
 @@ -69,38 +69,7 @@ async function withEnv(fn: (dataDir: string) => Promise<void>) {
    }
  }
-
+ 
 -// Track process.kill calls so the test can assert which PIDs were signalled
 -// without touching real processes. PIDs >= 1000000 are treated as alive.
 -function trackKills() {
@@ -45,7 +45,7 @@ index 6eac37fb29d1e30ea6597d13259e2b5527fedd2c..dfc1ffb52fcb4bafa39879b5d3a9d626
 @@ -108,31 +77,49 @@ test("Defect 1: stop must SIGTERM the supervisor BEFORE the child so it does not
      setSupervisorPid(dataDir, SUPERVISOR_PID);
      setServerPid(dataDir, CHILD_PID);
-
+ 
 -    const tracker = trackKills();
 -    try {
 -      const { runStopCommand } = await import("../../bin/cli/commands/stop.mjs");
@@ -104,7 +104,7 @@ index 6eac37fb29d1e30ea6597d13259e2b5527fedd2c..dfc1ffb52fcb4bafa39879b5d3a9d626
 +    assert.equal(signals[0][1], "SIGTERM");
    });
  });
-
+ 
 -test("Defect 1b: pid.mjs SERVICES array must include supervisor so killAllSubprocesses reaches it (#9455)", async () => {
 +test("Defect 1b: pid.mjs SERVICES array must include supervisor so killAllSubprocesses reaches it (#9455)", async (t) => {
 +  t.mock.method(process, "kill", () => {

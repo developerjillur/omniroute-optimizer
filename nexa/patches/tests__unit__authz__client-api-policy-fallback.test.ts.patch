@@ -11,7 +11,7 @@ index f41d2ed7a159e12564af0aed48376a7357492fa6..e74a04eacddffd0f89fe24ee124f4e83
 +import path from "node:path";
 +import { fileURLToPath } from "node:url";
  import { cleanupTempDataDir } from "../../_setup/tempDataDir.ts";
-
+ 
  // ─── Mock validateApiKey via require interception (so the dynamic import in
 @@ -30,8 +34,7 @@ const POLICY_IMPORT_TARGET = "src/lib/db/apiKeys";
  (Module as unknown as { _resolveFilename: typeof Module._resolveFilename })._resolveFilename =
@@ -26,7 +26,7 @@ index f41d2ed7a159e12564af0aed48376a7357492fa6..e74a04eacddffd0f89fe24ee124f4e83
 @@ -39,33 +42,17 @@ const POLICY_IMPORT_TARGET = "src/lib/db/apiKeys";
      return originalResolve.call(this, request, ...rest);
    };
-
+ 
 -// Write the stub file ad-hoc (Node's loader needs a real file)
 -import fs from "node:fs";
 -import os from "node:os";
@@ -36,7 +36,7 @@ index f41d2ed7a159e12564af0aed48376a7357492fa6..e74a04eacddffd0f89fe24ee124f4e83
  const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
  const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omr-clientapi-policy-fallback-"));
  process.env.DATA_DIR = TEST_DATA_DIR;
-
+ 
 -const __dirname = path.dirname(fileURLToPath(import.meta.url));
 -const STUB_PATH = path.join(__dirname, "__stub_apiKeys.mjs");
 -fs.writeFileSync(
@@ -47,7 +47,7 @@ index f41d2ed7a159e12564af0aed48376a7357492fa6..e74a04eacddffd0f89fe24ee124f4e83
  // Wire the stub to our local variable
  (globalThis as unknown as { __mockValidateApiKey: ValidateFn }).__mockValidateApiKey = (key) =>
    mockValidateApiKey(key);
-
+ 
  test.after(async () => {
 -  try {
 -    fs.unlinkSync(STUB_PATH);

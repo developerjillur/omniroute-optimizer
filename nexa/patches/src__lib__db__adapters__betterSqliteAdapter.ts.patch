@@ -5,11 +5,11 @@ index ce3b10ca7db3907d04233f7434f4842f63c6389c..1b184e1ef5ff1297f8870daa223fa3e0
 @@ -60,8 +60,8 @@ export function createBetterSqliteAdapter(db: import("better-sqlite3").Database)
        return db.pragma(pragmaStr, options);
      },
-
+ 
 -    transaction<T>(fn: (...args: unknown[]) => T): (...args: unknown[]) => T {
 -      return db.transaction(fn) as (...args: unknown[]) => T;
 +    transaction<T, Args extends unknown[] = unknown[]>(fn: (...args: Args) => T): (...args: Args) => T {
 +      return db.transaction(fn);
      },
-
+ 
      immediate(fn: () => void): void {

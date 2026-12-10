@@ -1,21 +1,22 @@
 diff --git a/src/app/api/providers/[id]/models/discovery/normalizers.ts b/src/app/api/providers/[id]/models/discovery/normalizers.ts
-index a2fc7ff1fcecc2e73a9cb37c3a32b6ebc9246b06..7c2792d89626f204549f6eca3ec94a52af33e7fe 100644
+index fa8121b71e62fd9f37355e2364aaf5c86009ec1d..2f09fa2bbfd4f9af72ae9d131dc72c0d769b32dc 100644
 --- a/src/app/api/providers/[id]/models/discovery/normalizers.ts
 +++ b/src/app/api/providers/[id]/models/discovery/normalizers.ts
-@@ -1,3 +1,4 @@
+@@ -1,4 +1,5 @@
+ import { z } from "zod";
 +import { googleTermsTransport } from "@omniroute/open-sse/services/googleTermsTransport.ts";
  import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
  import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
  import {
-@@ -23,6 +24,7 @@ import {
- import { persistDiscoveredAntigravityProjectId } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
+@@ -25,6 +26,7 @@ import { persistDiscoveredAntigravityProjectId } from "@omniroute/open-sse/servi
+ import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
  import { hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
  import { asRecord, toNonEmptyString } from "./helpers";
 +import { buildAntigravityDiscoveryBody } from "@/lib/providerModels/dashboardSyncedCatalog";
  import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
  
  const antigravityDiscoveryInflight = new Map<
-@@ -169,8 +171,12 @@ export async function fetchAntigravityDiscoveryModelsCached(
+@@ -188,8 +190,12 @@ export async function fetchAntigravityDiscoveryModelsCached(
    if (inflight) return inflight;
  
    const promise = (async () => {
@@ -29,7 +30,7 @@ index a2fc7ff1fcecc2e73a9cb37c3a32b6ebc9246b06..7c2792d89626f204549f6eca3ec94a52
      if (isUsableAntigravityProjectId(discovered)) {
        // #8491: persist the recovered id so it survives the next token refresh
        // or process restart instead of being silently rediscovered every time.
-@@ -181,6 +187,13 @@ export async function fetchAntigravityDiscoveryModelsCached(
+@@ -200,6 +206,13 @@ export async function fetchAntigravityDiscoveryModelsCached(
        );
      }
  
@@ -43,7 +44,7 @@ index a2fc7ff1fcecc2e73a9cb37c3a32b6ebc9246b06..7c2792d89626f204549f6eca3ec94a52
      // The first attempt that produced no model explains the fallback.
      let failure: DiscoveryFailure | undefined;
  
-@@ -189,14 +202,15 @@ export async function fetchAntigravityDiscoveryModelsCached(
+@@ -208,14 +221,15 @@ export async function fetchAntigravityDiscoveryModelsCached(
        ...getAntigravityModelsDiscoveryUrls(),
      ]) {
        try {

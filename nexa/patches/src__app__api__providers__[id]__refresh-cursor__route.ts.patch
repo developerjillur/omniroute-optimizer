@@ -12,7 +12,7 @@ index 4859d3e9a8b1e8a72853664c9e0b70f0d39950a8..0d8599dec03cfd7d3fb263a85dc8e3f1
 @@ -27,14 +28,6 @@ function uncachedTryIdeAuth(): ReturnType<typeof tryIdeAuth> {
    return tryIdeAuth({ timeoutMs: BACKGROUND_IDE_AUTH_TIMEOUT_MS });
  }
-
+ 
 -interface CursorConnectionLike {
 -  id: string;
 -  provider?: string;
@@ -22,28 +22,28 @@ index 4859d3e9a8b1e8a72853664c9e0b70f0d39950a8..0d8599dec03cfd7d3fb263a85dc8e3f1
 -}
 -
  const MANUAL_REFRESH_COOLDOWN_MS = 30_000;
-
+ 
  /**
 @@ -75,8 +68,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
    try {
      const { id } = await params;
-
+ 
 -    const connection = (await getCachedProviderConnectionById(id)) as CursorConnectionLike | null;
 -    if (!connection) {
 +    const connection = await getCachedProviderConnectionById(id);
 +    if (!connection || typeof connection.id !== "string") {
        return NextResponse.json({ error: "Connection not found" }, { status: 404 });
      }
-
+ 
 @@ -87,10 +80,12 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
        );
      }
-
+ 
 +    const connectionId = connection.id;
 +    const providerSpecificData = asRecord(connection.providerSpecificData);
      const now = Date.now();
      evictExpiredManualRefreshAttempts(now);
-
+ 
 -    const lastAttempt = lastManualRefreshAttemptAt.get(connection.id) ?? 0;
 +    const lastAttempt = lastManualRefreshAttemptAt.get(connectionId) ?? 0;
      const elapsedMs = now - lastAttempt;
@@ -55,7 +55,7 @@ index 4859d3e9a8b1e8a72853664c9e0b70f0d39950a8..0d8599dec03cfd7d3fb263a85dc8e3f1
      // outcome — so rapid repeated clicks are throttled either way.
 -    lastManualRefreshAttemptAt.set(connection.id, now);
 +    lastManualRefreshAttemptAt.set(connectionId, now);
-
+ 
 -    return await runCursorRenewalExclusive(connection.id, async () => {
 +    return await runCursorRenewalExclusive(connectionId, async () => {
        const result = await renewCursorConnection(

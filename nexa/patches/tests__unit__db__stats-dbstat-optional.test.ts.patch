@@ -1,0 +1,13 @@
+diff --git a/tests/unit/db/stats-dbstat-optional.test.ts b/tests/unit/db/stats-dbstat-optional.test.ts
+index cc98637ea626b62986e1ac0b6cb19daf4bba3ebd..0d80a1d9cbc53814c7209d1a9ac707811e892312 100644
+--- a/tests/unit/db/stats-dbstat-optional.test.ts
++++ b/tests/unit/db/stats-dbstat-optional.test.ts
+@@ -81,7 +81,7 @@ function createFakeDb({
+       if (pragmaStr === "cache_size") return -65536;
+       throw new Error(`unexpected pragma: ${pragmaStr}`);
+     },
+-    transaction<T>(fn: (...args: unknown[]) => T) {
++    transaction<T, Args extends unknown[] = unknown[]>(fn: (...args: Args) => T) {
+       return fn;
+     },
+     immediate(fn: () => void) {

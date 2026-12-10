@@ -1,8 +1,8 @@
 diff --git a/tests/unit/combo-routing-engine.test.ts b/tests/unit/combo-routing-engine.test.ts
-index b83acba98a286472ec497d020b90fd5fff407ea6..667bec4316fc76ce77f5cce17fb4c7dda762e1ef 100644
+index bbee6912f6f9d709693ce9947e65b00175f2f99f..9e7496153ee862df2adf786f7466903cd1e23775 100644
 --- a/tests/unit/combo-routing-engine.test.ts
 +++ b/tests/unit/combo-routing-engine.test.ts
-@@ -1619,6 +1619,8 @@ test("handleComboChat preserves fallback request bodies when zero-latency optimi
+@@ -1621,6 +1621,8 @@ test("handleComboChat preserves fallback request bodies when zero-latency optimi
  });
  
  test("handleComboChat applies fallback compression only after explicit zero-latency opt-in", async () => {

@@ -1,5 +1,5 @@
 diff --git a/src/lib/db/usageAnalytics.ts b/src/lib/db/usageAnalytics.ts
-index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f58ed7bbba 100644
+index 11a7b873cb6bb5145921c17ff5be3f306a89dac4..dbf7eb69c8334bb6f870b3a35ee2e2d1057b697c 100644
 --- a/src/lib/db/usageAnalytics.ts
 +++ b/src/lib/db/usageAnalytics.ts
 @@ -10,6 +10,17 @@
@@ -18,9 +18,9 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
 +}
 +
  import { rawCostSums } from "./usageAnalytics/billing";
+ import { queryByDisplayDate } from "./usageAnalytics/displayDate";
  import type { AnalyticsParams } from "./usageAnalytics/sources";
- 
-@@ -31,10 +42,14 @@
+@@ -32,10 +43,14 @@ const UNIFIED_COST_TOKEN_SUMS = `
          COALESCE(SUM(cost_tokens_output), 0) as costCompletionTokens,
          COALESCE(SUM(cost_tokens_cache_read), 0) as costCacheReadTokens,
          COALESCE(SUM(cost_tokens_cache_creation), 0) as costCacheCreationTokens,
@@ -36,7 +36,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
    costPromptTokens: number;
    costCompletionTokens: number;
    costCacheReadTokens: number;
-@@ -145,6 +160,7 @@
+@@ -154,6 +169,7 @@ export function getDailyUsage(
  // ---------------------------------------------------------------------------
  
  export interface DailyCostRow extends CostTokenFields {
@@ -44,54 +44,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
    date: string;
    provider: string;
    model: string;
-@@ -153,6 +169,8 @@
-   completionTokens: number;
-   cacheReadTokens: number;
-   cacheCreationTokens: number;
-+  cacheCreation5mTokens?: number;
-+  cacheCreation1hTokens?: number;
-   reasoningTokens: number;
-   storedCost: number;
-   isAggregated: number;
-@@ -163,6 +181,7 @@
-  */
- export function getDailyCostRows(unifiedSource: string, params: AnalyticsParams): DailyCostRow[] {
-   const db = getDbInstance();
-+  const ttlSource = withCacheTtlColumns(unifiedSource, params);
-   return db
-     .prepare(
-       `
-@@ -171,16 +190,19 @@
-         LOWER(provider) as provider,
-         LOWER(model) as model,
-         COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
-+        ${pricingContextBucket("", true)} as longContext,
-         COALESCE(SUM(tokens_input), 0) as promptTokens,
-         COALESCE(SUM(tokens_output), 0) as completionTokens,
-         COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
-         COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
-+        COALESCE(SUM(${cacheTtlTokenSql().five}), 0) as cacheCreation5mTokens,
-+        COALESCE(SUM(${cacheTtlTokenSql().hour}), 0) as cacheCreation1hTokens,
-         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
-         COALESCE(SUM(stored_cost), 0.0) as storedCost,
-         MAX(is_aggregated) as isAggregated,
-         ${UNIFIED_COST_TOKEN_SUMS}
--      FROM ${unifiedSource} AS _u
--      GROUP BY DATE(timestamp), LOWER(provider), LOWER(model), serviceTier
-+      FROM ${ttlSource} AS _u
-+      GROUP BY DATE(timestamp), LOWER(provider), LOWER(model), serviceTier, longContext
-       ORDER BY date ASC
-     `
-     )
-@@ -222,6 +244,7 @@
- // ---------------------------------------------------------------------------
- 
- export interface ModelUsageRow extends CostTokenFields {
-+  longContext?: number;
-   model: string;
-   provider: string;
-   serviceTier: string;
-@@ -230,6 +253,8 @@
+@@ -163,6 +179,8 @@ export interface DailyCostRow extends CostTokenFields {
    completionTokens: number;
    cacheReadTokens: number;
    cacheCreationTokens: number;
@@ -100,17 +53,19 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
    reasoningTokens: number;
    totalTokens: number;
    avgLatencyMs: number;
-@@ -244,6 +269,7 @@
-  */
- export function getModelUsageRows(unifiedSource: string, params: AnalyticsParams): ModelUsageRow[] {
+@@ -183,7 +201,8 @@ export function getDailyCostRows(
+   timeZone?: string
+ ): DailyCostRow[] {
    const db = getDbInstance();
+-  const from = `FROM ${unifiedSource} AS _u`;
 +  const ttlSource = withCacheTtlColumns(unifiedSource, params);
-   return db
-     .prepare(
-       `
-@@ -251,11 +277,14 @@
-         LOWER(model) as model,
++  const from = `FROM ${ttlSource} AS _u`;
+   return queryByDisplayDate<DailyCostRow>(
+     db,
+     from,
+@@ -196,11 +215,14 @@ export function getDailyCostRows(
          LOWER(provider) as provider,
+         LOWER(model) as model,
          COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
 +        ${pricingContextBucket("", true)} as longContext,
          COALESCE(SUM(requests), 0) as requests,
@@ -123,68 +78,16 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
          COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
          COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,
          COALESCE(AVG(latency_ms), 0) as avgLatencyMs,
-@@ -264,11 +293,11 @@
-         COALESCE(SUM(stored_cost), 0.0) as storedCost,
+@@ -210,7 +232,7 @@ export function getDailyCostRows(
          MAX(is_aggregated) as isAggregated,
          ${UNIFIED_COST_TOKEN_SUMS}
--      FROM ${unifiedSource} AS _u
-+      FROM ${ttlSource} AS _u
-       -- Keep cost inputs separated by day. Historical provider rows do not
-       -- always use one cache-token convention, and computeCostFromPricing's
-       -- non-cached-input clamp is intentionally non-linear across those rows.
--      GROUP BY DATE(timestamp), LOWER(model), LOWER(provider), serviceTier
-+      GROUP BY DATE(timestamp), LOWER(model), LOWER(provider), serviceTier, longContext
-       ORDER BY requests DESC
+       ${from}
+-      GROUP BY ${date}, LOWER(provider), LOWER(model), serviceTier, is_aggregated
++      GROUP BY ${date}, LOWER(provider), LOWER(model), serviceTier, longContext, is_aggregated
+       ORDER BY date ASC
      `
-     )
-@@ -278,6 +307,7 @@
- // ---------------------------------------------------------------------------
- 
- export interface ProviderCostRow extends CostTokenFields {
-+  longContext?: number;
-   provider: string;
-   model: string;
-   serviceTier: string;
-@@ -285,6 +315,8 @@
-   completionTokens: number;
-   cacheReadTokens: number;
-   cacheCreationTokens: number;
-+  cacheCreation5mTokens?: number;
-+  cacheCreation1hTokens?: number;
-   reasoningTokens: number;
-   storedCost: number;
-   isAggregated: number;
-@@ -298,6 +330,7 @@
-   params: AnalyticsParams
- ): ProviderCostRow[] {
-   const db = getDbInstance();
-+  const ttlSource = withCacheTtlColumns(unifiedSource, params);
-   return db
-     .prepare(
-       `
-@@ -305,16 +338,19 @@
-         LOWER(provider) as provider,
-         LOWER(model) as model,
-         COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
-+        ${pricingContextBucket("", true)} as longContext,
-         COALESCE(SUM(tokens_input), 0) as promptTokens,
-         COALESCE(SUM(tokens_output), 0) as completionTokens,
-         COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
-         COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
-+        COALESCE(SUM(${cacheTtlTokenSql().five}), 0) as cacheCreation5mTokens,
-+        COALESCE(SUM(${cacheTtlTokenSql().hour}), 0) as cacheCreation1hTokens,
-         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
-         COALESCE(SUM(stored_cost), 0.0) as storedCost,
-         MAX(is_aggregated) as isAggregated,
-         ${UNIFIED_COST_TOKEN_SUMS}
--      FROM ${unifiedSource} AS _u
--      GROUP BY DATE(timestamp), LOWER(provider), LOWER(model), serviceTier
-+      FROM ${ttlSource} AS _u
-+      GROUP BY DATE(timestamp), LOWER(provider), LOWER(model), serviceTier, longContext
-     `
-     )
-     .all(params) as ProviderCostRow[];
-@@ -362,6 +398,7 @@
+   );
+@@ -300,6 +322,7 @@ export function getProviderUsageRows(
  // ---------------------------------------------------------------------------
  
  export interface AccountCostRow extends CostTokenFields {
@@ -192,7 +95,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
    accountKey: string;
    provider: string;
    model: string;
-@@ -370,6 +407,8 @@
+@@ -308,6 +331,8 @@ export interface AccountCostRow extends CostTokenFields {
    completionTokens: number;
    cacheReadTokens: number;
    cacheCreationTokens: number;
@@ -201,7 +104,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
    reasoningTokens: number;
    storedCost: number;
    isAggregated: number;
-@@ -401,6 +440,8 @@
+@@ -339,6 +364,8 @@ export function getAccountCostRows(whereClause: string, params: AnalyticsParams)
            usage_history.tokens_output,
            usage_history.tokens_cache_read,
            usage_history.tokens_cache_creation,
@@ -210,7 +113,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
            usage_history.tokens_reasoning,
            usage_history.provider_cost_usd,
            usage_history.calculated_cost_usd
-@@ -412,14 +453,17 @@
+@@ -350,14 +377,17 @@ export function getAccountCostRows(whereClause: string, params: AnalyticsParams)
          LOWER(account_events.provider) as provider,
          LOWER(account_events.model) as model,
          COALESCE(NULLIF(account_events.service_tier, ''), 'standard') as serviceTier,
@@ -229,7 +132,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
      `
      )
      .all(params) as AccountCostRow[];
-@@ -526,6 +570,7 @@
+@@ -464,6 +494,7 @@ export function getAccountUsageRows(
  // ---------------------------------------------------------------------------
  
  export interface ApiKeyUsageRow extends CostTokenFields {
@@ -237,7 +140,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
    apiKeyId: string | null;
    apiKeyGroupKey: string;
    provider: string;
-@@ -536,6 +581,8 @@
+@@ -474,6 +505,8 @@ export interface ApiKeyUsageRow extends CostTokenFields {
    completionTokens: number;
    cacheReadTokens: number;
    cacheCreationTokens: number;
@@ -246,7 +149,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
    reasoningTokens: number;
    totalTokens: number;
    storedCost: number;
-@@ -562,17 +609,20 @@
+@@ -500,17 +533,20 @@ export function getApiKeyUsageRows(
          LOWER(provider) as provider,
          LOWER(model) as model,
          COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
@@ -268,56 +171,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
      `
      )
      .all(params) as ApiKeyUsageRow[];
-@@ -636,6 +686,7 @@
- // ---------------------------------------------------------------------------
- 
- export interface ServiceTierUsageRow extends CostTokenFields {
-+  longContext?: number;
-   serviceTier: string;
-   provider: string;
-   model: string;
-@@ -644,6 +695,8 @@
-   completionTokens: number;
-   cacheReadTokens: number;
-   cacheCreationTokens: number;
-+  cacheCreation5mTokens?: number;
-+  cacheCreation1hTokens?: number;
-   reasoningTokens: number;
-   totalTokens: number;
-   storedCost: number;
-@@ -658,11 +711,13 @@
-   params: AnalyticsParams
- ): ServiceTierUsageRow[] {
-   const db = getDbInstance();
-+  const ttlSource = withCacheTtlColumns(unifiedSource, params);
-   return db
-     .prepare(
-       `
-       SELECT
-         COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
-+        ${pricingContextBucket("", true)} as longContext,
-         LOWER(provider) as provider,
-         LOWER(model) as model,
-         COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
-@@ -671,13 +726,15 @@
-         COALESCE(SUM(tokens_output), 0) as completionTokens,
-         COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
-         COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
-+        COALESCE(SUM(${cacheTtlTokenSql().five}), 0) as cacheCreation5mTokens,
-+        COALESCE(SUM(${cacheTtlTokenSql().hour}), 0) as cacheCreation1hTokens,
-         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
-         COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,
-         COALESCE(SUM(stored_cost), 0.0) as storedCost,
-         MAX(is_aggregated) as isAggregated,
-         ${UNIFIED_COST_TOKEN_SUMS}
--      FROM ${unifiedSource} AS _u
--      GROUP BY DATE(timestamp), serviceTier, LOWER(provider), LOWER(model)
-+      FROM ${ttlSource} AS _u
-+      GROUP BY DATE(timestamp), serviceTier, LOWER(provider), LOWER(model), longContext
-     `
-     )
-     .all(params) as ServiceTierUsageRow[];
-@@ -764,6 +821,7 @@
+@@ -657,6 +693,7 @@ export function getWeeklyPatternRows(
  // ---------------------------------------------------------------------------
  
  export interface PresetCostModelRow extends CostTokenFields {
@@ -325,7 +179,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
    model: string;
    provider: string;
    serviceTier: string;
-@@ -771,6 +829,8 @@
+@@ -664,6 +701,8 @@ export interface PresetCostModelRow extends CostTokenFields {
    completionTokens: number;
    cacheReadTokens: number;
    cacheCreationTokens: number;
@@ -334,7 +188,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
    reasoningTokens: number;
    storedCost: number;
    isAggregated: number;
-@@ -785,6 +845,7 @@
+@@ -678,6 +717,7 @@ export function getPresetCostModelRows(
    params: AnalyticsParams
  ): PresetCostModelRow[] {
    const db = getDbInstance();
@@ -342,7 +196,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
    return db
      .prepare(
        `
-@@ -792,16 +853,19 @@
+@@ -685,16 +725,19 @@ export function getPresetCostModelRows(
          LOWER(model) as model,
          LOWER(provider) as provider,
          COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
@@ -364,7 +218,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
      `
      )
      .all(params) as PresetCostModelRow[];
-@@ -822,6 +886,8 @@
+@@ -715,6 +758,8 @@ export interface EndpointUsageRow {
    completionTokens: number;
    cacheReadTokens: number;
    cacheCreationTokens: number;
@@ -373,7 +227,7 @@ index 8f19d4fc74f127c6d3fe73adfc51ec2ad780b644..b51e1a834e57314bd479ca04829783f5
    reasoningTokens: number;
    totalTokens: number;
    avgLatencyMs: number;
-@@ -866,6 +932,8 @@
+@@ -759,6 +804,8 @@ export function getEndpointUsageRows(params: EndpointUsageParams = {}): Endpoint
          COALESCE(SUM(tokens_output), 0) as completionTokens,
          COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
          COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,

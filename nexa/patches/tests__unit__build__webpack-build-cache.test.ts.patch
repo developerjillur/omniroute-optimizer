@@ -3,9 +3,9 @@ index 3c3e6fb7b10aeaebd8d13e8cdf7ee99c57706922..368bfefd6e426ab5ec636ce7a744132c
 --- a/tests/unit/build/webpack-build-cache.test.ts
 +++ b/tests/unit/build/webpack-build-cache.test.ts
 @@ -13,11 +13,14 @@ const { default: nextConfig } = await import(`${nextConfigUrl}?case=webpack-buil
-
+ 
  const FILESYSTEM_CACHE = { type: "filesystem" };
-
+ 
 -function runWebpackHook(dev: boolean, optIn: string | undefined) {
 -  const previous = process.env.OMNIROUTE_WEBPACK_BUILD_CACHE;
 -  if (optIn === undefined) delete process.env.OMNIROUTE_WEBPACK_BUILD_CACHE;
@@ -33,12 +33,12 @@ index 3c3e6fb7b10aeaebd8d13e8cdf7ee99c57706922..368bfefd6e426ab5ec636ce7a744132c
 +    process.env = previousEnv;
    }
  }
-
+ 
  test("production webpack builds disable the persistent cache by default", () => {
 -  assert.equal(runWebpackHook(false, undefined), false);
 +  assert.equal(runWebpackHook(false, undefined).cache, false);
  });
-
+ 
 -test("only OMNIROUTE_WEBPACK_BUILD_CACHE=1 keeps the production cache", () => {
 -  assert.equal(runWebpackHook(false, "1"), FILESYSTEM_CACHE);
 -  assert.equal(runWebpackHook(false, "true"), false);
@@ -54,11 +54,11 @@ index 3c3e6fb7b10aeaebd8d13e8cdf7ee99c57706922..368bfefd6e426ab5ec636ce7a744132c
 +  assert.equal(config.cache, false);
 +  assert.equal(config.parallelism, 1);
  });
-
+ 
  test("dev builds keep the cache Next configured", () => {
 -  assert.equal(runWebpackHook(true, undefined), FILESYSTEM_CACHE);
 +  assert.equal(runWebpackHook(true, undefined).cache, FILESYSTEM_CACHE);
 +  assert.equal(runWebpackHook(true, "1", "1").cache, FILESYSTEM_CACHE);
  });
-
+ 
  // Docker drops a --build-arg the stage never declares, so the opt-in has to be an

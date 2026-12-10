@@ -1,8 +1,8 @@
 diff --git a/open-sse/utils/streamPartialUsage.ts b/open-sse/utils/streamPartialUsage.ts
-index 6c775270e990e1bdb38958e4b0349e74b27baac7..b0cdd9f5f7af1988d94272f20ab38641e9085207 100644
+index ab938df0b8f427d4a6f0ec3773607f7787a4839f..e2b29c83530170349b8bbd3ec0ffa9ea61ef079a 100644
 --- a/open-sse/utils/streamPartialUsage.ts
 +++ b/open-sse/utils/streamPartialUsage.ts
-@@ -99,15 +99,15 @@ export function resolvePartialStreamUsage({
+@@ -122,15 +122,15 @@ export function resolvePartialStreamUsage({
    if (!(Number(result.prompt_tokens) > 0 || Number(result.completion_tokens) > 0)) return null;
    const partial: PartialStreamUsage = {
      ...cacheCreationFields(result),

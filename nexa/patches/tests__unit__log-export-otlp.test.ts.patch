@@ -1,8 +1,8 @@
 diff --git a/tests/unit/log-export-otlp.test.ts b/tests/unit/log-export-otlp.test.ts
-index f76983c7698a1e4affa9aca262f2544e5b7e6b14..cddfacdce85fdb1c4b5cd0571f2f6fb8b19f06e7 100644
+index 42aebbd028680c862806942b6717389c502fc163..2c5c54140d8ee7f36c1e8fea33b21e71379b9f8e 100644
 --- a/tests/unit/log-export-otlp.test.ts
 +++ b/tests/unit/log-export-otlp.test.ts
-@@ -727,17 +727,19 @@ test("child runner end-to-end: cursor advances filtered rows, ttft mapped, secre
+@@ -769,18 +769,20 @@ test("child runner end-to-end: cursor advances filtered rows, ttft mapped, secre
    const output: string[] = [];
    const originalError = console.error;
    console.error = (...args: unknown[]) => output.push(args.join(" "));
@@ -15,6 +15,7 @@ index f76983c7698a1e4affa9aca262f2544e5b7e6b14..cddfacdce85fdb1c4b5cd0571f2f6fb8
 +  ].join("\n"));
    runner.__setLogExportChildOptionsForTest({
 +    modulePath: envProbe,
+     coveragePreload,
      onSpawn: (child) => {
        assert.equal(JSON.stringify(child.spawnargs).includes(secret), false);
        child.stdout?.on("data", (c: Buffer) => output.push(c.toString()));

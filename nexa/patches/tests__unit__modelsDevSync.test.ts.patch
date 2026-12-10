@@ -5,7 +5,7 @@ index 481ad94a4513aacee8a239ca1e835b2719989070..493854bfa4adcb47d439447882efee49
 @@ -15,176 +15,7 @@ import {
  } from "../../src/lib/modelsDevSync.ts";
  import { knownReasoningEffortTiers } from "../../src/lib/modelsDevSync/transform.ts";
-
+ 
 -// ─── Mock data ───────────────────────────────────────────
 -
 -const MOCK_MODELS_DEV_DATA = {
@@ -177,13 +177,13 @@ index 481ad94a4513aacee8a239ca1e835b2719989070..493854bfa4adcb47d439447882efee49
 -  },
 -};
 +import { modelsDevCatalogFixture as MOCK_MODELS_DEV_DATA } from "../fixtures/modelsDevCatalog.ts";
-
+ 
  // ─── Tests ───────────────────────────────────────────────
-
+ 
 @@ -481,40 +312,62 @@ describe("modelsDevSync — mapProviderId", () => {
    });
  });
-
+ 
 -describe("modelsDevSync — fetchModelsDev (live API)", () => {
 -  it("fetches data from models.dev API", async () => {
 +describe("modelsDevSync — fetchModelsDev", () => {
@@ -234,7 +234,7 @@ index 481ad94a4513aacee8a239ca1e835b2719989070..493854bfa4adcb47d439447882efee49
 +    assert.equal(data["fixture-provider-99"].models["fixture-provider-99-model-39"].name,
 +      "fixture-provider-99-model-39");
    });
-
+ 
 -  it("returns cached data on second call", async () => {
 +  it("returns cached data on a second call without another request", async () => {
      const data1 = await fetchModelsDev();
@@ -243,7 +243,7 @@ index 481ad94a4513aacee8a239ca1e835b2719989070..493854bfa4adcb47d439447882efee49
 +    assert.strictEqual(data1, data2);
 +    assert.equal(requests, 1);
    });
-
+ 
 -  it("has openai provider with gpt-4o model", async () => {
 +  it("normalizes fetched OpenAI prices to the Codex alias without Anthropic models", async () => {
      const data = await fetchModelsDev();
@@ -254,7 +254,7 @@ index 481ad94a4513aacee8a239ca1e835b2719989070..493854bfa4adcb47d439447882efee49
 +    assert.equal(pricing.cx["gpt-4o"].cached, 1.25);
 +    assert.equal(pricing.cx["claude-sonnet-4-20250514"], undefined);
    });
-
+ 
 -  it("has anthropic provider with claude models", async () => {
 +  it("normalizes fetched Anthropic capabilities to the Claude alias without OpenAI models", async () => {
      const data = await fetchModelsDev();

@@ -18,7 +18,7 @@ index 39ca601e282ca74c6ed05b5fe86b0f517605dc67..18e1d32c5c0a0a84fed11b5772d3db63
 @@ -185,18 +189,139 @@ describe("useTrafficStream core logic", () => {
      );
    });
-
+ 
 -  it("pendingCount increments when paused and new event arrives (R5-9)", () => {
 -    // Verify the source contains the setPendingCount call when pushing to pendingRef
 -    assert.ok(
@@ -83,7 +83,7 @@ index 39ca601e282ca74c6ed05b5fe86b0f517605dc67..18e1d32c5c0a0a84fed11b5772d3db63
 +      vi.unstubAllGlobals();
 +    }
    });
-
+ 
 -  it("pendingCount resets to 0 on resume (R5-9)", () => {
 -    assert.ok(
 -      HOOK_SRC.includes("setPendingCount(0)"),

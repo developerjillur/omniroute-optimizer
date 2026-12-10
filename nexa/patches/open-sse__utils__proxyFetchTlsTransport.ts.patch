@@ -14,7 +14,7 @@ index a42f13788fbdcb1add0a0479cb72b89d4c1b82a6..e19d15106b15da4be5933dc12aeeff32
 +  wasRejectedBeforeWrite,
  } from "./proxyFetchTransportSupport.ts";
  import type { ProxyFetchDeps, TlsFingerprintStore } from "./proxyFetchTransport.ts";
-
+ 
 @@ -74,13 +76,16 @@ export async function tryTlsSend(
        "sessionHadCookies" in error &&
        error.sessionHadCookies === true;

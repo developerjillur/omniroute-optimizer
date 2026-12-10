@@ -1,9 +1,9 @@
 diff --git a/.husky/pre-commit b/.husky/pre-commit
-index 44b7198c1fa6b332f0268da7490fe2f2091897f0..7b22d7a292ae6e1b724892911646f34f53cc4f69 100755
+index 276476abca91145721902aeff7ab7c9c39e46b83..f0b35df85bc512a9f807259d0799545dd4e471cf 100755
 --- a/.husky/pre-commit
 +++ b/.husky/pre-commit
-@@ -21,3 +21,11 @@ node scripts/check/check-type-scale-ratchet.mjs --ratchet --quiet
- node scripts/check/check-tracked-artifacts.mjs
+@@ -40,3 +40,11 @@ case "$secret_scan_status" in
+ esac
  # vendored kit must stay byte-identical to the pinned upstream commit; skips with a warning where the private clone is absent
  npm run --silent check:ui-kit-snapshot
 +

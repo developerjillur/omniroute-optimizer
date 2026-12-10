@@ -5,7 +5,7 @@ index 12beeb71198dca0188a3978e74f3b23170d68129..d8e5f0c25aea3c8ab5f862277b80123f
 @@ -119,17 +119,12 @@ describe(`i18n — ${FLAG_KEY} description UNCLOSED_TAG regression (#12505)`, ()
      );
    });
-
+ 
 -  it("the TypeScript default description parses and uses the same quoting", () => {
 +  it("the API and the untranslated card fallback expose the literal profile path as plain text", () => {
      const flag = FEATURE_FLAG_DEFINITIONS.find((f) => f.key === FLAG_KEY);

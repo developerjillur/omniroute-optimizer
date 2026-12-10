@@ -5,7 +5,7 @@ index 193f220e937a4afea1ff8f04d00b3bfb1c60b926..8bca12351e6cfa700b00875713f91ac6
 @@ -54,28 +54,22 @@ const typesOf = (r: unknown): string[] => {
    return Array.isArray(content) ? content.map((b) => b?.type ?? "?") : [];
  };
-
+ 
 -test("REGRESSION guard: non-stream reasoning-only with requestedThinking=false relays reasoning as a TEXT block (no thinking leak, no 502)", () => {
 -  // requestedThinking EXPLICITLY false — client opted out of thinking.
 -  const translated = translateNonStreamingResponse(
@@ -24,7 +24,7 @@ index 193f220e937a4afea1ff8f04d00b3bfb1c60b926..8bca12351e6cfa700b00875713f91ac6
 +  assert.deepEqual(translated.content, []);
 +  assert.equal(translated.stop_reason, "max_tokens");
 +});
-
+ 
 -  // FIX: reasoning must NOT surface as a thinking block when the client opted out.
 -  assert.ok(!ts.includes("thinking"), "no thinking block leaked to a thinking-opt-out client");
 -  // FIX: a content block must still be produced (reasoning relayed as text) so the
@@ -44,5 +44,5 @@ index 193f220e937a4afea1ff8f04d00b3bfb1c60b926..8bca12351e6cfa700b00875713f91ac6
 +  ]);
 +  assert.equal(translated.stop_reason, "end_turn");
  });
-
+ 
  test("REGRESSION guard: non-stream reasoning+content with requestedThinking=false drops reasoning, keeps only the text block", () => {

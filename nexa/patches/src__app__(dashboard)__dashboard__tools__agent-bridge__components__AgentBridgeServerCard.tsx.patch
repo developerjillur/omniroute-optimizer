@@ -1,21 +1,22 @@
 diff --git a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx
-index ea05476594990532097a733e721aa58a2b928901..856e4a00e2c7e94257bb47364b1d2eb6dea94cda 100644
+index dbef4afec65f6bcd819821c4fb6bb95d4aab9f16..06c2aaff8fb48cf0e872095108da639870ede661 100644
 --- a/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx
 +++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/components/AgentBridgeServerCard.tsx
-@@ -10,10 +10,11 @@ import Icon from "@/shared/components/Icon";
+@@ -10,11 +10,12 @@ import Icon from "@/shared/components/Icon";
  import { CertStatusIcon } from "./shared/CertStatusIcon";
  import { UpstreamCaField } from "./UpstreamCaField";
  import { BypassListEditor } from "./BypassListEditor";
 -import type { AgentBridgeServerState } from "../AgentBridgePageClient";
 +import type { AgentBridgeServerState } from "../types";
-
+ import IconChip from "@/shared/components/IconChip";
+ 
  interface AgentBridgeServerCardProps {
    serverState: AgentBridgeServerState;
 +  stateUnavailable?: boolean;
    onAction: (
      action: "start" | "stop" | "restart" | "trust-cert" | "regenerate-cert"
    ) => Promise<void>;
-@@ -28,12 +29,15 @@ interface AgentBridgeServerCardProps {
+@@ -29,12 +30,15 @@ interface AgentBridgeServerCardProps {
   */
  export function AgentBridgeServerCard({
    serverState,
@@ -31,9 +32,9 @@ index ea05476594990532097a733e721aa58a2b928901..856e4a00e2c7e94257bb47364b1d2eb6
    const [loading, setLoading] = useState<string | null>(null);
    const [expanded, setExpanded] = useState(false);
    const [upstreamCa, setUpstreamCa] = useState(serverState.upstreamCa ?? "");
-@@ -62,9 +66,21 @@ export function AgentBridgeServerCard({
+@@ -63,9 +67,21 @@ export function AgentBridgeServerCard({
            <div className="min-w-0">
-             <h2 className="ci-heading flex flex-wrap items-center gap-2 text-sm">
+             <h2 className="ci-heading flex flex-wrap items-center gap-2" data-size="sm">
                {t("serverCardTitle") || "AgentBridge Server"}
 -              <Badge variant={isRunning ? "success" : "default"} size="sm" dot>
 -                {isRunning ? t("statusRunning") || "Running" : t("statusStopped") || "Stopped"}

@@ -4,18 +4,18 @@ index 630cac8344d33aa81c1ad7cf61c0436fd7cfa6c1..9fbcd1030fdaa1b7a6dc19a6c4c4a189
 +++ b/src/app/(dashboard)/dashboard/tools/agent-bridge/hooks/useAgentBridgeState.ts
 @@ -1,11 +1,11 @@
  "use client";
-
+ 
  import { useCallback, useEffect, useRef, useState } from "react";
 -import type { AgentBridgePageData } from "../AgentBridgePageClient";
 +import type { AgentBridgePageData } from "../types";
  import { normalizeAgentBridgeState } from "../normalizeState";
-
+ 
  interface UseAgentBridgeStateOptions {
 -  initialData: AgentBridgePageData;
 +  initialData: AgentBridgePageData | null;
    pollingInterval?: number;
  }
-
+ 
 @@ -24,43 +24,69 @@ export function useAgentBridgeState({
    initialData,
    pollingInterval = 5000,
@@ -28,7 +28,7 @@ index 630cac8344d33aa81c1ad7cf61c0436fd7cfa6c1..9fbcd1030fdaa1b7a6dc19a6c4c4a189
 -  const [error, setError] = useState<string | null>(null);
 +  const [error, setError] = useState<string | null>(initialData ? null : "State unavailable");
    const abortRef = useRef<AbortController | null>(null);
-
+ 
 -  const refresh = useCallback(async () => {
 +  const fetchState = useCallback(async (fresh: boolean) => {
      abortRef.current?.abort();
@@ -67,7 +67,7 @@ index 630cac8344d33aa81c1ad7cf61c0436fd7cfa6c1..9fbcd1030fdaa1b7a6dc19a6c4c4a189
 +      }
      }
    }, []);
-
+ 
 -  // Auto-poll
 +  const refresh = useCallback(() => fetchState(true), [fetchState]);
 +
@@ -98,6 +98,6 @@ index 630cac8344d33aa81c1ad7cf61c0436fd7cfa6c1..9fbcd1030fdaa1b7a6dc19a6c4c4a189
 +      document.removeEventListener("visibilitychange", onVisibility);
 +    };
 +  }, [pollingInterval, fetchState]);
-
+ 
    // Cleanup on unmount
    useEffect(() => {

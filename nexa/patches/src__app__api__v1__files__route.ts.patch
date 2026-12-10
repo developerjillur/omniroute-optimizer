@@ -3,11 +3,11 @@ index 26d230ed091c5bc377ec67b0ced61a383fba52fa..01b91face74de292493fb57c14aa3022
 --- a/src/app/api/v1/files/route.ts
 +++ b/src/app/api/v1/files/route.ts
 @@ -202,7 +202,7 @@ export async function GET(request: Request) {
-
+ 
    const { searchParams } = new URL(request.url);
    const parsed = parseFilesListQuery(searchParams);
 -  if (!parsed.ok) return parsed.response;
 +  if (parsed.ok === false) return parsed.response;
    const { limit, after, order, purpose } = parsed;
-
+ 
    // We fetch limit + 1 to check if there are more items

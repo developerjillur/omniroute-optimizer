@@ -5,6 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 
 const GiB = 1024 ** 3;
+// The only start condition: this much physical memory free, inactive or speculative.
+const START_HEADROOM_BYTES = 10 * GiB;
 
 export function vmHeadroom(vmStat) {
   const pageSize = Number(vmStat.match(/page size of (\d+) bytes/)?.[1]);
@@ -38,15 +40,12 @@ export function readSystemBudget() {
   return result;
 }
 
+// Preflight only. Pressure, disk, swap and the RSS limit never gate a build, and nothing
+// stops one that is running. The baseline and limit stay in the signature for callers.
 export function systemBudgetReason(sample, baseline, limitMiB, preflight = false) {
-  if (!sample) return "";
-  if (sample.pressure !== 1) return "System memory pressure is not normal";
-  const memoryMinimum = preflight ? 10 * GiB + limitMiB * 1024 ** 2 : 8 * GiB;
-  if (sample.headroomBytes < memoryMinimum)
-    return `Physical memory headroom below ${(memoryMinimum / GiB).toFixed(1)} GiB`;
-  if (sample.diskFreeBytes < (preflight ? 20 : 15) * GiB)
-    return `Internal disk below ${preflight ? 20 : 15} GiB`;
-  if (baseline && sample.swapBytes - baseline.swapBytes > GiB) return "Swap grew more than 1 GiB";
+  if (!sample || !preflight) return "";
+  if (sample.headroomBytes < START_HEADROOM_BYTES)
+    return `Physical memory headroom below ${(START_HEADROOM_BYTES / GiB).toFixed(1)} GiB`;
   return "";
 }
 
@@ -122,31 +121,44 @@ export async function runBounded(
     env = process.env,
     limitMiB = Number(env.NEXA_BUILD_RSS_MB || 8192),
     intervalMs = 1000,
+    waitIntervalMs = 20_000,
+    maxWaitMs = 45 * 60_000,
+    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     measureBudget = readSystemBudget,
     readProcesses = (args) => execFileSync("/bin/ps", args, { encoding: "utf8", timeout: 2000 }),
   } = {}
 ) {
+  // limitMiB is accepted and reported but no longer limits anything.
   if (!command || !Number.isFinite(limitMiB) || limitMiB <= 0)
     throw Error("A command and positive RSS limit are required");
-  let baseline;
-  let preflightReason;
-  try {
-    baseline = measureBudget();
-    preflightReason = systemBudgetReason(baseline, null, limitMiB, true);
-  } catch (e) {
-    preflightReason = e.message;
-  }
-  if (preflightReason) {
-    const report = {
-      code: 75,
-      signal: null,
-      peakMiB: 0,
-      limitMiB,
-      stopped: true,
-      reason: preflightReason,
-    };
-    console.error(`[build-budget] ${JSON.stringify(report)}`);
-    return report;
+  // Wait for headroom. Elapsed time is counted in sleeps so a stubbed sleep runs instantly.
+  const needed = (START_HEADROOM_BYTES / GiB).toFixed(1);
+  for (let waitedMs = 0; ; waitedMs += waitIntervalMs) {
+    let free = "unknown";
+    let waiting;
+    try {
+      const sample = measureBudget();
+      waiting = systemBudgetReason(sample, null, limitMiB, true) !== "";
+      if (sample) free = (sample.headroomBytes / GiB).toFixed(1);
+    } catch {
+      // A failed probe is "not yet", never a failure.
+      waiting = true;
+    }
+    if (!waiting) break;
+    if (waitedMs >= maxWaitMs) {
+      const report = {
+        code: 75,
+        signal: null,
+        peakMiB: 0,
+        limitMiB,
+        stopped: true,
+        reason: `Physical memory headroom stayed below ${needed} GiB`,
+      };
+      console.error(`[build-budget] ${JSON.stringify(report)}`);
+      return report;
+    }
+    console.error(`[build-budget] waiting: ${free} GiB free, ${needed} needed`);
+    await sleep(waitIntervalMs);
   }
   const child = spawn("/usr/bin/nice", ["-n", "10", command, ...args], {
     env: buildEnvironment(env),
@@ -223,16 +235,13 @@ export async function runBounded(
   const cancel = () => stop("Build cancelled");
   process.on("SIGINT", cancel);
   process.on("SIGTERM", cancel);
+  // Only the final report's peak comes from here; nothing stops a running build.
   const timer = setInterval(() => {
     try {
       const rss = descendantRss(readProcesses(["-axo", "pid=,ppid=,rss="]), child.pid);
       peakBytes = Math.max(peakBytes, rss);
-      if (rss > limitMiB * 1024 ** 2)
-        stop(`RSS budget exceeded (${Math.ceil(rss / 1024 ** 2)} > ${limitMiB} MiB)`);
-      const systemReason = systemBudgetReason(measureBudget(), baseline, limitMiB);
-      if (systemReason) stop(systemReason);
-    } catch (e) {
-      stop(`Cannot monitor build memory: ${e.code || "measurement failed"}`);
+    } catch {
+      // A failed sample keeps the last peak.
     }
   }, intervalMs);
   const result = await new Promise((resolve) => {

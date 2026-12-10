@@ -128,7 +128,11 @@ function buildTerminalLaunchSettings(mode, globalSettings, terminalSettings, add
     }
     if (additional.model && !isNativeModel(additional.model))
       throw Error("Enable Terminal routing for a non-Claude model");
-    settings.model = additional.model ?? globalSettings.model ?? "default";
+    // With no model saved or named, leave the key out so Claude Code picks its own default:
+    // Claude Code 2.1.341 shows the literal "default" as an unrecognised model name.
+    const nativeModel = additional.model ?? globalSettings.model;
+    if (nativeModel) settings.model = nativeModel;
+    else delete settings.model;
     const inheritedBase = String(globalSettings.env?.ANTHROPIC_BASE_URL || "").trim();
     if (
       inheritedBase &&

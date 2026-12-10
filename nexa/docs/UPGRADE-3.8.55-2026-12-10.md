@@ -98,3 +98,28 @@ Two vitest files run under `node:test` in the patched-test list and pass under v
 - The whole upstream unit suite was not run, only the overlay's tests and the upstream tests the overlay patches.
 - The type figures were measured on this Mac, not by the Linux CI job, and the new ceiling is not owner-accepted.
 - The desktop shell was not rebuilt.
+
+## Release (2026-12-11)
+
+Commit `4dc6fa65` was built, packaged and promoted to the live service on 2026-12-11 00:13 (Asia/Dhaka);
+the receipt is `reports/live-release-4dc6fa65-2026-12-11.json`.
+
+- Build: the first attempt was stopped by the budget guard on a monitor probe timeout under load from other
+  sessions. The owner then removed the budget rules (start at 10 GiB free, build slowly, nothing stops a
+  running build); the second run passed the Next build (680 pages) and stopped in `build:cli` because the job
+  ran npm offline and the opencode plugin's own `npm ci` needs the registry; the third run resumed from
+  `build:cli` with the cache preferred and finished.
+- Package: Bridge package gate ok. Isolated install with the shipped lock (1,046 dependencies match), isolated
+  smoke ok: 29 new migrations ran on a copy of the live database (243 to 272 rows in the migrations table) and
+  one real `cc/claude-opus-5-5` inference answered.
+- Promotion: 67 seconds without the service (the migrations ran on the 2 GB database), no rollback. After it:
+  health 200, Bridge live gate ok, the three services at priority 31, 15 Claude Code mappings and 33 provider
+  connections unchanged, `ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS=1` in the service plist.
+- The install's postinstall wrote a `.env` of template defaults into the installed package. No earlier
+  runtime had one; it was removed from the live package so the settings sources stay the plist and the data
+  directory. A future stage step should remove it before promotion.
+
+Commits after `4dc6fa65` on this line are not in the live build: two Claude terminal fixes another session
+had left staged in the source fork on 2026-12-10 (tunnel socket cap 32 to 256; native mode with no saved model
+leaves `model` unset), already installed in the terminal launcher directory, and the build guard with the
+owner's rule. The source fork was not moved to v3.8.55 because that staged work is still in it.

@@ -75,7 +75,9 @@ export async function startTerminalTunnel({
     return socket;
   };
   server.on("connection", (socket) => {
-    if (sockets.size >= 32) socket.destroy();
+    // Both ends of a connection are counted. 32 stopped a session with many connectors at about 16
+    // connections and reset its API and update requests (2026-12-10): 256 leaves room for them.
+    if (sockets.size >= 256) socket.destroy();
     else track(socket);
   });
   server.on("connect", async (req, client, head) => {

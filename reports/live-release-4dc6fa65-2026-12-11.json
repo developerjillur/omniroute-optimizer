@@ -1,0 +1,84 @@
+{
+ "time": "2026-12-10T18:13:27+00:00",
+ "liveOverlay": "4dc6fa65624abd391ce89ac036891d033ac75470",
+ "previousLiveOverlay": "9618d39c05040adb315ad28583cd5502eb531fd8",
+ "upstreamBase": "07315b10ac3293c54187b125a8041b097937bd19",
+ "version": "3.8.55",
+ "previousVersion": "3.8.54",
+ "buildId": "Vwo9ZXySnmfskelpRDXps",
+ "archiveSHA256": "c22eb9087fd979adec6ad4f96474b56b9b70b016f9ec616adf88e32493498c17",
+ "build": {
+  "attempts": [
+   {
+    "start": "2026-12-10 20:49:13",
+    "end": "20:54:49",
+    "result": "stopped by the budget guard: monitor probe ETIMEDOUT under load, peak 8610 of 8704 MiB, no compile error"
+   },
+   {
+    "start": "2026-12-10 23:08:52",
+    "end": "23:53:35",
+    "result": "owner's rule (no guard, start at 10 GiB free, nice 10): Next build and build:cli-api passed; build:cli stopped at the plugin's npm ci because the job ran npm offline"
+   },
+   {
+    "start": "2026-12-10 23:54:21",
+    "end": "23:56:50",
+    "result": "resume of build:cli and later steps with the cache preferred, not forced: rc 0"
+   }
+  ],
+  "staticPages": 680,
+  "workers": 1,
+  "serialMinifier": true,
+  "peakMiB": null,
+  "peakNote": "not measured on the unguarded run"
+ },
+ "isolatedSmoke": true,
+ "isolatedSmokeModel": "cc/claude-opus-5-5",
+ "isolatedInstall": {
+  "installedDependenciesVerified": 1046,
+  "dependencyVersionsMatchPublicationLock": true
+ },
+ "migrations": {
+  "before": 243,
+  "after": 272,
+  "quickCheck": "ok"
+ },
+ "bridgePackageGate": {
+  "ok": true,
+  "sourceAndDistMatch": true,
+  "sharedLifecycle": true,
+  "lifecycleLayout": "compiled-javascript",
+  "serverSha256": "dcf6174141e7cbfdf21d8e04765750cbf365e64a4ef4fe57c20940f2f0ea2354"
+ },
+ "promotion": {
+  "stoppedAt": "00:12:19",
+  "promotedAt": "00:13:26",
+  "rollbackNeeded": false
+ },
+ "serviceEnvironmentAdded": {
+  "ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS": "1"
+ },
+ "gatewayHTTP": 200,
+ "bridgeListening8443": true,
+ "bridgeLiveGate": {
+  "ok": true,
+  "backendTlsVerified": true,
+  "ingressTlsVerified": true,
+  "clientDnsVerified": true,
+  "upstreamDnsShim": "different (installed copy dates from 2026-10-02; not changed by this release)"
+ },
+ "claudeCodeMappings": 15,
+ "providerConnections": 33,
+ "servicePriority": {
+  "com.nexalance.omniroute": 31,
+  "com.nexalance.omniroute-native-ingress": 31,
+  "com.nexalance.omni-local": 31
+ },
+ "afterPromotion": [
+  "a package .env written by the install's postinstall (template defaults, absent from every earlier runtime) was removed from the live package; its 33 template values stay loaded until the next service start"
+ ],
+ "notRun": [
+  "the whole upstream unit suite",
+  "desktop shell rebuild",
+  "source fork update (another session's staged changes are in it)"
+ ]
+}

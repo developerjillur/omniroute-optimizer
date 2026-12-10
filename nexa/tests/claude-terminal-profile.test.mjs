@@ -411,3 +411,43 @@ test("late upstream errors close TLS tunnels without HTTP injection", async () =
     await new Promise((resolve) => destination.close(resolve));
   }
 });
+
+test("native mode with no saved model leaves the model unset, not the literal default", () => {
+  const { model: _saved, ...withoutModel } = original;
+  const native = buildTerminalLaunchSettings("native", withoutModel, {}, {});
+  assert.equal(Object.hasOwn(native, "model"), false);
+  assert.equal(
+    buildTerminalLaunchSettings("native", withoutModel, {}, { model: "sonnet" }).model,
+    "sonnet"
+  );
+});
+
+test("a session with many connectors keeps forty connections open through the tunnel", async () => {
+  const tunnel = await startTerminalTunnel({});
+  const port = Number(new URL(tunnel.url).port);
+  const held = [];
+  try {
+    for (let i = 0; i < 40; i++) {
+      const socket = net.connect({ host: "127.0.0.1", port });
+      socket.on("error", () => {});
+      await once(socket, "connect");
+      held.push(socket);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.equal(held.filter((socket) => !socket.destroyed).length, 40);
+    const probe = net.connect({ host: "127.0.0.1", port });
+    probe.on("error", () => {});
+    await once(probe, "connect");
+    probe.write("CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\n\r\n");
+    const [answer] = await Promise.race([
+      once(probe, "data"),
+      once(probe, "close").then(() => ["closed with no answer"]),
+    ]);
+    probe.destroy();
+    // No password was sent: a tunnel that still takes connections asks for one.
+    assert.match(String(answer), /^HTTP\/1\.1 407 /);
+  } finally {
+    for (const socket of held) socket.destroy();
+    tunnel.close();
+  }
+});

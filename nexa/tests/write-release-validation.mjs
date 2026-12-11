@@ -159,9 +159,15 @@ const receipt = {
       "stream-green.tap",
       "effort-primary.tap",
       "upgrade-migrations.tap",
-      "upgrade-compatibility.tap",
     ].map((name) => [name, tap(name)])
   ),
+  // The whole suite carries upstream tests for another runtime or platform; they skip on this runner.
+  upgradeCompatibility: tap("upgrade-compatibility.tap", false, [
+    "Darwin cancellation requires the owned group to disappear after a permission error",
+    "bun:sqlite adapter get() returns undefined, not null, when no row matches",
+    "bun:sqlite adapter supports CRUD, pragmas, transactions, and close",
+    "loadSqliteRuntime prioritizes bun:sqlite under Bun without loading better-sqlite3",
+  ]),
   node24: Object.fromEntries(
     [
       "tooling-node24.tap",

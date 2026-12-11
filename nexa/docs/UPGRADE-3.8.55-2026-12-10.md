@@ -190,3 +190,7 @@ graph check that was red passes, and a protobuf encode and decode round trip pas
 package comes in through `@huggingface/transformers` (onnxruntime-web); the application's own source does
 not import it. The 11 high findings in the full audit are in development tools and were there before this
 change. A running service gets 7.6.6 with its next build.
+
+With that gate green the runner reached the receipt step for the first time on this base. It keeps its own
+list of tests that may skip, by name; the four platform skips of the whole suite are now on it and are
+recorded in the receipt as not validated.

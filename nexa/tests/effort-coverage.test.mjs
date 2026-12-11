@@ -29,3 +29,47 @@ for (const variant of ["complete", "missing-completion", "missing-final-case"]) 
     assert.equal(result.status === 0, variant === "complete", result.stderr);
   });
 }
+
+const suite = (lines, totals) =>
+  titles.map((title) => `# Subtest: ${title}\n`).join("") +
+  "# NEXA_EFFORT_COVERAGE_COMPLETE cases=50\n" +
+  lines.join("") +
+  totals;
+for (const [name, lines, totals, flags, passes] of [
+  [
+    "a runtime skip inside the whole suite is accepted",
+    ["ok 7 - bun:sqlite adapter supports CRUD # SKIP bun:sqlite is only available under Bun\n"],
+    "# tests 60\n# pass 59\n# fail 0\n# cancelled 0\n# skipped 1\n",
+    ["--within-suite"],
+    true,
+  ],
+  [
+    "an unexplained skip inside the whole suite is rejected",
+    ["ok 7 - effort case left out # SKIP\n"],
+    "# tests 60\n# pass 59\n# fail 0\n# cancelled 0\n# skipped 1\n",
+    ["--within-suite"],
+    false,
+  ],
+  [
+    "a skip count with no listed test is rejected",
+    [],
+    "# tests 60\n# pass 59\n# fail 0\n# cancelled 0\n# skipped 1\n",
+    ["--within-suite"],
+    false,
+  ],
+  [
+    "the effort suite alone still accepts no skip at all",
+    ["ok 7 - bun:sqlite adapter supports CRUD # SKIP bun:sqlite is only available under Bun\n"],
+    "# tests 50\n# pass 49\n# fail 0\n# cancelled 0\n# skipped 1\n",
+    [],
+    false,
+  ],
+]) {
+  test(`effort coverage and skipped tests: ${name}`, () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "effort-report-"));
+    const file = path.join(directory, "fixture.tap");
+    fs.writeFileSync(file, suite(lines, totals));
+    const result = spawnSync(process.execPath, [validator, file, ...flags], { encoding: "utf8" });
+    assert.equal(result.status === 0, passes, result.stderr);
+  });
+}

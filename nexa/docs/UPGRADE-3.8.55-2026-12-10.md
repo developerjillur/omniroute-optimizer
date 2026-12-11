@@ -167,6 +167,12 @@ lint 225 s. What `compatibility` showed there, and the fix for each:
   port. The guard now lets a local socket path or named pipe through (it cannot leave the machine) and a test
   covers it; a port given as text is still blocked.
 
+Second run (commit `93e4bc0b`): the suite ran whole in 566 s, 3,227 tests, 3,223 passed, none failed. The step
+still ended red because the effort coverage check allowed no skipped test, and four upstream tests skip on the
+runner: three need Bun's SQLite, one is for macOS only. Inside the whole suite the check now accepts a skip
+only for those two named reasons and requires every skipped test to be listed; the effort suite on its own
+still accepts none.
+
 Known red after this change, left on purpose:
 
 - `dependency_security`: `npm audit` reports protobufjs 7.6.5 (moderate, GHSA-vr58-973w-rrxh and

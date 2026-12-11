@@ -18,8 +18,31 @@ for (const title of [
   assert.ok(text.includes(`# Subtest: ${title}\n`), `missing native effort case: ${title}`);
 assert.equal(count("fail"), 0);
 assert.equal(count("cancelled"), 0);
-assert.equal(count("skipped"), 0);
-assert.equal(count("pass"), count("tests"));
+// Inside the whole suite, upstream tests may skip for a runtime or platform this run is not on.
+// Only those named reasons are accepted; any other skipped test fails the gate.
+const skipped = [...text.matchAll(/^ok \d+ - (.*?) # SKIP ?(.*)$/gm)].map((match) => ({
+  title: match[1],
+  reason: match[2].trim(),
+}));
+const platformSkip = ({ title, reason }) =>
+  reason === "bun:sqlite is only available under Bun" ||
+  (process.platform !== "darwin" && title.startsWith("Darwin "));
+if (withinSuite) {
+  assert.equal(skipped.length, count("skipped"), "every skipped test must be listed");
+  assert.deepEqual(
+    skipped.filter((entry) => !platformSkip(entry)),
+    [],
+    "a test was skipped for a reason other than its runtime or platform"
+  );
+} else assert.equal(count("skipped"), 0);
+assert.equal(count("pass") + count("skipped"), count("tests"));
 if (withinSuite) assert.ok(count("tests") >= executed);
 else assert.equal(count("tests"), executed, "all registered effort cases must be reported");
-console.log(JSON.stringify({ nativeEffortCoverageComplete: true, executed, withinSuite }));
+console.log(
+  JSON.stringify({
+    nativeEffortCoverageComplete: true,
+    executed,
+    withinSuite,
+    platformSkips: withinSuite ? skipped.length : 0,
+  })
+);

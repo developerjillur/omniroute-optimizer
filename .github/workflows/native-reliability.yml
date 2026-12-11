@@ -83,6 +83,8 @@ jobs:
           NODE_OPTIONS=--max-old-space-size=10240 node nexa/tests/capture-pristine-types.mjs
           node nexa/apply.mjs
           npm ci --ignore-scripts --no-audit --no-fund
+          # The CLI refuses to start without the picomatch remediation the build applies.
+          node bin/cli/utils/dependencySecurity.mjs --apply
           npm rebuild better-sqlite3 --foreground-scripts
           npx --no-install fumadocs-mdx
       - name: Parse all applied source before functional tests
@@ -243,7 +245,7 @@ jobs:
       - name: All custom Node regressions and ported upstream regression files
         id: compatibility
         continue-on-error: true
-        timeout-minutes: 12
+        timeout-minutes: 20
         shell: bash
         run: |
           set -euo pipefail

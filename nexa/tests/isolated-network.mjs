@@ -7,6 +7,10 @@ import { syncBuiltinESMExports } from "node:module";
 // may replace fetch or use an explicit Undici dispatcher beneath a test mock.
 function assertIsolatedConnection(args) {
   const values = Array.isArray(args[0]) ? args[0] : args;
+  // A Unix domain socket or named pipe never leaves this machine.
+  const first = values[0];
+  if (typeof first === "string" && !/^\d+$/.test(first)) return;
+  if (first && typeof first === "object" && typeof first.path === "string" && first.path) return;
   const options =
     values[0] && typeof values[0] === "object"
       ? values[0]

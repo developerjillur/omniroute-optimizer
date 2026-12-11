@@ -153,11 +153,22 @@ What had to change with the pin:
   both trees. The overlay patches that assertion (a fifth intended difference, beside the four model facts).
 - Formatting of five files committed between 2026-12-04 and 2026-12-06.
 
+First run on the GitHub runner (branch `ci/v3.8.55-workflows`, commit `1065dc60`, Node 26.7.0 and 24.15.0):
+dependency security and model catalog compatibility passed whole; native reliability passed every gate except
+`dependency_security` and `compatibility`. The runner's times: pristine compile 372 s, applied compile 335 s,
+lint 225 s. What `compatibility` showed there, and the fix for each:
+
+- Seven CLI tests stopped at "Required dependency remediation is absent": the workflow installed with
+  `npm ci --ignore-scripts` and never applied the picomatch remediation the build applies. The prepare step now
+  runs `node bin/cli/utils/dependencySecurity.mjs --apply` after the install, as the build does.
+- The suite ran into the runner script's 6 minute limit at about test 2,100 of 3,000 (v3.8.55 brought more
+  files). The limit is 15 minutes and the step's 20.
+- The three `chatgpt-web-codex` cases fail on Linux too: the test network guard read a Unix socket path as a
+  port. The guard now lets a local socket path or named pipe through (it cannot leave the machine) and a test
+  covers it; a port given as text is still blocked.
+
 Known red after this change, left on purpose:
 
 - `dependency_security`: `npm audit` reports protobufjs 7.6.5 (moderate, GHSA-vr58-973w-rrxh and
   GHSA-85hq-9rm8-3w8q). Pristine v3.8.55 has it too, so build `4dc6fa65` ships it. It needs a dependency
   update, not a quieter gate.
-- `compatibility`: the three `chatgpt-web-codex` socket-guard cases, on macOS. Not yet seen on Linux.
-- Time limits were not changed: the applied full compile took 16 minutes on a loaded Mac against an 8 minute
-  step limit. The runner's own time is not known yet.

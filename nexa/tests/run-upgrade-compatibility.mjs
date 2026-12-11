@@ -49,7 +49,7 @@ const result = spawnSync(
     "--test-concurrency=1",
     ...tests,
   ],
-  { stdio: "inherit", env: process.env, timeout: 6 * 60_000, killSignal: "SIGTERM" }
+  { stdio: "inherit", env: process.env, timeout: 15 * 60_000, killSignal: "SIGTERM" }
 );
 if (result.error) throw result.error;
 process.exitCode = result.signal ? 75 : (result.status ?? 75);

@@ -40,7 +40,11 @@
       "after": "8.3.6"
     }
   ],
-  "references": ["nexa/docs/UPGRADE-3.8.55-2026-12-10.md"],
+  "references": [
+    "nexa/docs/UPGRADE-3.8.55-2026-12-10.md",
+    "https://github.com/advisories/GHSA-vr58-973w-rrxh",
+    "https://github.com/advisories/GHSA-85hq-9rm8-3w8q"
+  ],
   "overrides": [
     {
       "path": ["@modelcontextprotocol/server"],
@@ -116,6 +120,11 @@
       "path": ["ws@8"],
       "before": null,
       "after": "8.23.1"
+    },
+    {
+      "path": ["protobufjs"],
+      "before": "^7.6.5",
+      "after": "^7.6.6"
     }
   ],
   "allowedGraphVersions": {
@@ -125,6 +134,7 @@
     "http-proxy-middleware": ["4.2.2"],
     "ip-address": ["10.7.4"],
     "joi": ["18.3.2"],
+    "protobufjs": ["7.6.6"],
     "qs": ["6.17.0"],
     "undici": ["6.29.1", "7.30.2", "8.12.4"],
     "vite": ["8.3.6"],

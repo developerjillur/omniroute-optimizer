@@ -1,5 +1,5 @@
 diff --git a/package.json b/package.json
-index c12897f91b7e497561c23f32b685d249a52dc5c9..d81fefe705a25ba67803893e8e8305be3d742d8c 100644
+index c12897f91b7e497561c23f32b685d249a52dc5c9..a5fc0374a703f9799ba004ca82b135d7ee8ab5f2 100644
 --- a/package.json
 +++ b/package.json
 @@ -67,11 +67,7 @@
@@ -67,7 +67,7 @@ index c12897f91b7e497561c23f32b685d249a52dc5c9..d81fefe705a25ba67803893e8e8305be
    },
    "pnpm": {
      "onlyBuiltDependencies": [
-@@ -568,19 +562,21 @@
+@@ -568,20 +562,22 @@
      "unrs-resolver": false
    },
    "overrides": {
@@ -89,10 +89,12 @@ index c12897f91b7e497561c23f32b685d249a52dc5c9..d81fefe705a25ba67803893e8e8305be
      "uuid": "^14.0.2",
      "form-data": "^4.0.6",
 -    "vite": "^8.3.3",
+-    "protobufjs": "^7.6.5",
 +    "vite": "8.3.6",
-     "protobufjs": "^7.6.5",
++    "protobufjs": "^7.6.6",
      "@babel/core": "^7.29.6",
      "hono": "^4.13.16",
+     "@hono/node-server": "^2.1.6",
 @@ -594,10 +590,10 @@
        "smol-toml": "^1.9.0"
      },

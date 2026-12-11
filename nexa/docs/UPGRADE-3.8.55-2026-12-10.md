@@ -173,8 +173,20 @@ runner: three need Bun's SQLite, one is for macOS only. Inside the whole suite t
 only for those two named reasons and requires every skipped test to be listed; the effort suite on its own
 still accepts none.
 
-Known red after this change, left on purpose:
+The one gate left red after that, `dependency_security`, was right: `npm audit` reported protobufjs 7.6.5
+(moderate, GHSA-vr58-973w-rrxh and GHSA-85hq-9rm8-3w8q, range `<=7.6.5`). Pristine v3.8.55 pins it through
+its own override, so build `4dc6fa65` ships it.
 
-- `dependency_security`: `npm audit` reports protobufjs 7.6.5 (moderate, GHSA-vr58-973w-rrxh and
-  GHSA-85hq-9rm8-3w8q). Pristine v3.8.55 has it too, so build `4dc6fa65` ships it. It needs a dependency
-  update, not a quieter gate.
+## protobufjs 7.6.6 (2026-12-11)
+
+The overlay raises upstream's `protobufjs` override from `^7.6.5` to `^7.6.6` (the 7.x release that leaves the
+advisory range, published 2026-08-27) and locks 7.6.6. The lock changes in one entry only: version, tarball
+and integrity; its dependencies, engines and licence are the same as 7.6.5. The override is recorded in
+`nexa/tests/fixtures/dependency-targets-v3.8.55.json`, and the dependency graph check allows 7.6.6 only.
+
+Checked on a fresh pristine tree: the lock preparation leaves the lock byte-identical, the production audit
+goes from 1 moderate to 0, an install from the lock leaves no 7.6.5 anywhere in the tree, the installed
+graph check that was red passes, and a protobuf encode and decode round trip passes. In production the
+package comes in through `@huggingface/transformers` (onnxruntime-web); the application's own source does
+not import it. The 11 high findings in the full audit are in development tools and were there before this
+change. A running service gets 7.6.6 with its next build.

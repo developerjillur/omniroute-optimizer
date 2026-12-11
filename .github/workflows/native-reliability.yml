@@ -37,7 +37,9 @@ jobs:
           set -euo pipefail
           node --version > "$RUNNER_TEMP/primary-node-version.txt"
           node nexa/tests/verify-source-inventory.mjs
-          node --test --test-reporter=tap --test-concurrency=1 nexa/tests/*.test.mjs nexa/deploy/tsc-ratchet.test.mjs nexa/deploy/native-ingress-availability.test.mjs | tee "$RUNNER_TEMP/tooling-node26.tap"
+          # startup-data-retention.test.mjs parses the applied source: it runs in the production Node tooling step
+          shopt -s extglob
+          node --test --test-reporter=tap --test-concurrency=1 nexa/tests/!(startup-data-retention).test.mjs nexa/deploy/tsc-ratchet.test.mjs nexa/deploy/native-ingress-availability.test.mjs | tee "$RUNNER_TEMP/tooling-node26.tap"
           python3 nexa/deploy/seal-package.test.py 2>&1 | tee "$RUNNER_TEMP/publication-seal-tests.txt"
           python3 nexa/deploy/snapshot-local.test.py
           python3 nexa/deploy/compressed-database.test.py
@@ -48,7 +50,7 @@ jobs:
           fixture="$RUNNER_TEMP/omniroute-fixture"
           git init "$fixture"
           git -C "$fixture" remote add upstream https://github.com/cheaper-inference/OmniRoute.git
-          git -C "$fixture" fetch --depth=1 upstream 191dce8d534ceb56c28a08e71381284a9a87838f
+          git -C "$fixture" fetch --depth=1 upstream 07315b10ac3293c54187b125a8041b097937bd19
           git -C "$fixture" checkout --detach FETCH_HEAD
           git -C "$fixture" branch upstream-main HEAD
           previousFixture="$RUNNER_TEMP/upstream-3.8.51-schema"
@@ -72,13 +74,13 @@ jobs:
           node "$fixture/node_modules/prettier/bin/prettier.cjs" --write --print-width 100 --trailing-comma es5 "$GITHUB_WORKSPACE/nexa/new/tests/unit/usage-inclusive-token-totals.test.ts" "$GITHUB_WORKSPACE/nexa/new/tests/unit/routed-gpt-quality-contract.test.ts"
           node "$fixture/node_modules/prettier/bin/prettier.cjs" --write --print-width 100 --trailing-comma es5 "$GITHUB_WORKSPACE/nexa/new/tests/unit/native-source-attribution.test.ts"
           node "$fixture/node_modules/prettier/bin/prettier.cjs" --write --print-width 100 --trailing-comma es5 "$GITHUB_WORKSPACE/nexa/new/src/mitm/_internal/claudeModels.cjs" "$GITHUB_WORKSPACE/nexa/new/src/mitm/_internal/claudeModels.json" "$GITHUB_WORKSPACE/nexa/new/tests/unit/claude-model-id-routing.test.ts" "$GITHUB_WORKSPACE/nexa/new/tests/unit/claude-model-settings-route.test.ts" "$GITHUB_WORKSPACE/nexa/new/tests/unit/claude-model-id-mappings.test.ts" "$GITHUB_WORKSPACE/nexa/tests/fixtures/claude-settings-type-contract.ts" "$GITHUB_WORKSPACE/nexa/tests/fixtures/claude-settings-type-contract.tsconfig.json"
-          node "$fixture/node_modules/prettier/bin/prettier.cjs" --write --print-width 100 --trailing-comma es5 "$GITHUB_WORKSPACE/nexa/new/tests/unit/claude-fable-5-2.test.ts" "$GITHUB_WORKSPACE/nexa/new/tests/unit/claude-fable-5-2-native.test.ts" "$GITHUB_WORKSPACE/nexa/new/src/domain/quotaAccountRefresh.ts" "$GITHUB_WORKSPACE/nexa/tests/write-release-validation.mjs" "$GITHUB_WORKSPACE/nexa/tests/verify-fable52-red.mjs"
+          node "$fixture/node_modules/prettier/bin/prettier.cjs" --write --print-width 100 --trailing-comma es5 "$GITHUB_WORKSPACE/nexa/new/tests/unit/nexa-claude-fable-5-2.test.ts" "$GITHUB_WORKSPACE/nexa/new/tests/unit/claude-fable-5-2-native.test.ts" "$GITHUB_WORKSPACE/nexa/new/src/domain/quotaAccountRefresh.ts" "$GITHUB_WORKSPACE/nexa/tests/write-release-validation.mjs" "$GITHUB_WORKSPACE/nexa/tests/verify-fable52-red.mjs"
           git -C "$GITHUB_WORKSPACE" diff --binary > "$RUNNER_TEMP/formatting.patch"
           cp -R "$GITHUB_WORKSPACE/nexa/." "$fixture/nexa/"
           node nexa/gen-manifest.mjs
           cmp nexa/manifest.json "$GITHUB_WORKSPACE/nexa/manifest.json"
           npx --no-install fumadocs-mdx
-          NODE_OPTIONS=--max-old-space-size=6144 node nexa/tests/capture-pristine-types.mjs
+          NODE_OPTIONS=--max-old-space-size=10240 node nexa/tests/capture-pristine-types.mjs
           node nexa/apply.mjs
           npm ci --ignore-scripts --no-audit --no-fund
           npm rebuild better-sqlite3 --foreground-scripts
@@ -148,18 +150,18 @@ jobs:
           cd "$RUNNER_TEMP/omniroute-fixture"
           export DATA_DIR="$RUNNER_TEMP/fable52-data"
           export TMPDIR="$RUNNER_TEMP"
-          patch="nexa/tests/fixtures/claude-fable-5-2-v3.8.53.patch"
+          patch="nexa/tests/fixtures/claude-fable-5-2-v3.8.55.patch"
           git apply --reverse "$patch"
           trap 'git apply "$patch"' EXIT
           set +e
-          node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --import ./nexa/tests/isolated-network.mjs --test --test-reporter=tap --test-concurrency=1 tests/unit/claude-fable-5-2.test.ts > "$RUNNER_TEMP/fable52-red.tap" 2>&1
+          node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --import ./nexa/tests/isolated-network.mjs --test --test-reporter=tap --test-concurrency=1 tests/unit/nexa-claude-fable-5-2.test.ts > "$RUNNER_TEMP/fable52-red.tap" 2>&1
           result=$?
           set -e
           git apply "$patch"
           trap - EXIT
           test "$result" -ne 0
           node "$GITHUB_WORKSPACE/nexa/tests/verify-fable52-red.mjs" "$RUNNER_TEMP/fable52-red.tap"
-          node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --import ./nexa/tests/isolated-network.mjs --test --test-reporter=tap --test-concurrency=1 tests/unit/claude-fable-5-2.test.ts tests/unit/claude-fable-5-2-native.test.ts tests/unit/claude-fable-5-1.test.ts | tee "$RUNNER_TEMP/fable52-green.tap"
+          node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --import ./nexa/tests/isolated-network.mjs --test --test-reporter=tap --test-concurrency=1 tests/unit/nexa-claude-fable-5-2.test.ts tests/unit/claude-fable-5-2-native.test.ts tests/unit/claude-fable-5-1.test.ts | tee "$RUNNER_TEMP/fable52-green.tap"
       - name: Verify translated native cache costs
         id: cache_cost_baseline
         continue-on-error: true
@@ -278,7 +280,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         env:
-          NODE_OPTIONS: --max-old-space-size=6144
+          NODE_OPTIONS: --max-old-space-size=10240
         working-directory: ${{ runner.temp }}/omniroute-fixture
         run: node scripts/check/check-tsc-ratchet.mjs --ratchet --diagnostics-out "${{ runner.temp }}/tsc-diagnostics.log"
       - name: Compare pristine and applied compiler diagnostics
@@ -312,6 +314,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export NEXA_SOURCE_ROOT="$RUNNER_TEMP/omniroute-fixture"
           node --test --test-reporter=tap --test-concurrency=1 nexa/tests/*.test.mjs nexa/deploy/tsc-ratchet.test.mjs nexa/deploy/native-ingress-availability.test.mjs | tee "$RUNNER_TEMP/tooling-node24.tap"
       - name: Production Node native, transport and upgrade regressions
         id: production
@@ -324,7 +327,7 @@ jobs:
           cd "$RUNNER_TEMP/omniroute-fixture"
           export DATA_DIR="$RUNNER_TEMP/native-production-data"
           export TMPDIR="$RUNNER_TEMP"
-          node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --import ./nexa/tests/isolated-network.mjs --test --test-reporter=tap --test-concurrency=1 tests/unit/native-claude-refusal-terminal.test.ts tests/unit/native-thread-error-classification.test.ts tests/unit/native-stream-summary.test.ts tests/unit/native-artifact-recovery.test.ts tests/unit/native-usage-fidelity.test.ts tests/unit/native-claude-thread-protocol.test.ts tests/unit/native-claude-thread-executor.test.ts tests/unit/native-claude-thread-chatcore.test.ts tests/unit/native-claude-thread-routing.test.ts tests/unit/agent-bridge-native-transport.test.ts tests/unit/agent-bridge-native-cache-continuity.test.ts tests/unit/agent-bridge-thread-cache.test.ts tests/unit/native-thinking-signature-switch.test.ts tests/unit/native-suggestion-empty-response.test.ts tests/unit/native-context-overflow-error.test.ts tests/unit/cache-ttl-stream.test.ts tests/unit/cache-ttl-extraction.test.ts tests/unit/translator-resp-claude-to-openai.test.ts tests/unit/native-translated-cache-cost.test.ts tests/unit/resilience-settings-contract.test.ts tests/unit/auto-update-command-mode.test.ts tests/unit/nonstream-tool-only-claude.test.ts tests/unit/agent-bridge-client-socket.test.ts tests/unit/agent-bridge-production-ready.test.ts tests/unit/agent-bridge-tool-model-routing.test.mjs tests/unit/native-source-attribution.test.ts tests/unit/usage-inclusive-token-totals.test.ts tests/unit/routed-gpt-quality-contract.test.ts tests/unit/api-key-self-service.test.ts tests/unit/claude-model-id-routing.test.ts tests/unit/claude-model-settings-route.test.ts tests/unit/claude-model-id-mappings.test.ts tests/unit/claude-fable-5-2.test.ts tests/unit/claude-fable-5-2-native.test.ts | tee "$RUNNER_TEMP/native-production.tap"
+          node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --import ./nexa/tests/isolated-network.mjs --test --test-reporter=tap --test-concurrency=1 tests/unit/native-claude-refusal-terminal.test.ts tests/unit/native-thread-error-classification.test.ts tests/unit/native-stream-summary.test.ts tests/unit/native-artifact-recovery.test.ts tests/unit/native-usage-fidelity.test.ts tests/unit/native-claude-thread-protocol.test.ts tests/unit/native-claude-thread-executor.test.ts tests/unit/native-claude-thread-chatcore.test.ts tests/unit/native-claude-thread-routing.test.ts tests/unit/agent-bridge-native-transport.test.ts tests/unit/agent-bridge-native-cache-continuity.test.ts tests/unit/agent-bridge-thread-cache.test.ts tests/unit/native-thinking-signature-switch.test.ts tests/unit/native-suggestion-empty-response.test.ts tests/unit/native-context-overflow-error.test.ts tests/unit/cache-ttl-stream.test.ts tests/unit/cache-ttl-extraction.test.ts tests/unit/translator-resp-claude-to-openai.test.ts tests/unit/native-translated-cache-cost.test.ts tests/unit/resilience-settings-contract.test.ts tests/unit/auto-update-command-mode.test.ts tests/unit/nonstream-tool-only-claude.test.ts tests/unit/agent-bridge-client-socket.test.ts tests/unit/agent-bridge-production-ready.test.ts tests/unit/agent-bridge-tool-model-routing.test.mjs tests/unit/native-source-attribution.test.ts tests/unit/usage-inclusive-token-totals.test.ts tests/unit/routed-gpt-quality-contract.test.ts tests/unit/api-key-self-service.test.ts tests/unit/claude-model-id-routing.test.ts tests/unit/claude-model-settings-route.test.ts tests/unit/claude-model-id-mappings.test.ts tests/unit/nexa-claude-fable-5-2.test.ts tests/unit/claude-fable-5-2-native.test.ts | tee "$RUNNER_TEMP/native-production.tap"
       - name: Production Node complete native effort coverage
         id: production_efforts
         continue-on-error: true

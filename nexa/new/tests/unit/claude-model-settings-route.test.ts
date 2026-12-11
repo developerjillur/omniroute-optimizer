@@ -26,7 +26,9 @@ async function fixture(initial?: Record<string, unknown>) {
   const key = `fixture${Date.now()}${Math.random().toString(36).slice(2)}`;
   Reflect.set(globalThis, key, state);
   const helper = pathToFileURL(path.resolve("src/shared/services/claudeCliConfig.ts")).href;
-  const configReader = pathToFileURL(path.resolve("src/app/api/cli-tools/_lib/jsoncConfig.ts")).href;
+  const configReader = pathToFileURL(
+    path.resolve("src/app/api/cli-tools/_lib/jsoncConfig.ts")
+  ).href;
   const replacements: Record<string, string> = {
     "next/server": "export const NextResponse={json:(...args)=>Response.json(...args)};",
     "@/lib/api/requireCliToolsAuth": "export const requireCliToolsAuth=async()=>null;",

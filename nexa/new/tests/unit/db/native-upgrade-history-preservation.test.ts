@@ -25,7 +25,9 @@ for (const release of [
 ]) {
   test(`the complete v${release.version} schema upgrades with native history, credentials, settings and artifact references intact`, async (t) => {
     const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "native-full-upgrade-"));
-    t.after(() => fs.rmSync(workspace, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 }));
+    t.after(() =>
+      fs.rmSync(workspace, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 })
+    );
     const oldDirectory = path.join(workspace, "previous-migrations");
     fs.mkdirSync(oldDirectory);
     const manifest = JSON.parse(
@@ -43,8 +45,13 @@ for (const release of [
     const previousDirectory = providedDirectory ?? path.join(workspace, "pinned", "migrations");
     if (providedDirectory === undefined) {
       // Each historical file is stored once, by the Git blob ID in the release manifests.
-      const archive = new URL("../../fixtures/native-upgrade/pinned-schema-blobs.json.gz", import.meta.url);
-      const blobs: Record<string, string> = JSON.parse(gunzipSync(fs.readFileSync(archive)).toString("utf8"));
+      const archive = new URL(
+        "../../fixtures/native-upgrade/pinned-schema-blobs.json.gz",
+        import.meta.url
+      );
+      const blobs: Record<string, string> = JSON.parse(
+        gunzipSync(fs.readFileSync(archive)).toString("utf8")
+      );
       fs.mkdirSync(previousDirectory, { recursive: true });
       for (const [directory, entries] of [
         [previousDirectory, manifest.files],

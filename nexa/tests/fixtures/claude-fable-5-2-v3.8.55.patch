@@ -1,0 +1,158 @@
+diff --git a/open-sse/config/claudeCodeCompatibleIdentity.ts b/open-sse/config/claudeCodeCompatibleIdentity.ts
+index 5dedf6f04cd942583d336abfa268d099f02ef95f..6c90e86dc70d00f7a31dbb31f2ce022fa04276c7 100644
+--- a/open-sse/config/claudeCodeCompatibleIdentity.ts
++++ b/open-sse/config/claudeCodeCompatibleIdentity.ts
+@@ -23,14 +23,22 @@ const CONTEXT_1M_NATIVE_MODELS = [
+   "claude-haiku-5-5",
+ ];
+ 
+-export function modelHasNativeContext1m(model: string | null | undefined): boolean {
+-  const normalizedModel = String(model || "")
++function normalizeClaudeContextModel(model: string | null | undefined): string {
++  return String(model || "")
+     .trim()
+     .toLowerCase()
+     .replace(/^.*?(?=claude-)/, "")
+     .replace(/(\d)\.(\d)/g, "$1-$2")
+     .replace(/-\d{8}$/, "");
++}
+ 
++/** Fable 5.2 validates the complete prefix bound to preserved thinking on every account. */
++export function modelRequiresPreservedThinkingPrefix(model: string | null | undefined): boolean {
++  return /^claude-fable-5-2(?:$|[-:@\[])/.test(normalizeClaudeContextModel(model));
++}
++
++export function modelHasNativeContext1m(model: string | null | undefined): boolean {
++  const normalizedModel = normalizeClaudeContextModel(model);
+   return CONTEXT_1M_NATIVE_MODELS.some(
+     (supported) =>
+       normalizedModel === supported ||
+diff --git a/open-sse/config/providers/registry/bedrock/index.ts b/open-sse/config/providers/registry/bedrock/index.ts
+index 128b624d115f200f948af691150fd09f4bc58295..44eaa4d2691573682955821e6b4e5c2368ec5a6a 100644
+--- a/open-sse/config/providers/registry/bedrock/index.ts
++++ b/open-sse/config/providers/registry/bedrock/index.ts
+@@ -9,6 +9,17 @@ export const bedrockProvider: RegistryEntry = {
+   authHeader: "bearer",
+   defaultContextLength: 200000,
+   models: [
++    {
++      id: "anthropic.claude-fable-5-2",
++      name: "Claude Fable 5.2 (Bedrock)",
++      toolCalling: true,
++      supportsReasoning: true,
++      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
++      supportsXHighEffort: true,
++      supportsVision: true,
++      contextLength: 1000000,
++      maxOutputTokens: 128000,
++    },
+     {
+       id: "anthropic.claude-fable-5-2",
+       name: "Claude Fable 5.2 (Bedrock)",
+diff --git a/open-sse/config/providers/registry/claude/web/index.ts b/open-sse/config/providers/registry/claude/web/index.ts
+index 6876810fcad91798067c9764706930a5fd6b6a4d..0461cb5e5b0701be3ad050d52cb7ab5e0ba11c37 100644
+--- a/open-sse/config/providers/registry/claude/web/index.ts
++++ b/open-sse/config/providers/registry/claude/web/index.ts
+@@ -9,6 +9,17 @@ export const claude_webProvider: RegistryEntry = {
+   authType: "apikey",
+   authHeader: "cookie",
+   models: [
++    {
++      id: "claude-fable-5-2",
++      name: "Claude Fable 5.2 (web)",
++      toolCalling: false,
++      supportsReasoning: true,
++      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
++      supportsXHighEffort: true,
++      supportsVision: true,
++      contextLength: 1000000,
++      maxOutputTokens: 128000,
++    },
+     {
+       id: "claude-fable-5-1",
+       name: "Claude Fable 5.1 (web)",
+diff --git a/open-sse/handlers/chatCore/claudePassthroughBody.ts b/open-sse/handlers/chatCore/claudePassthroughBody.ts
+index f59ac9252673164d4032b050cf8141ba123c967e..26541bc012d50af1cca0c47cc2991eb8e700202c 100644
+--- a/open-sse/handlers/chatCore/claudePassthroughBody.ts
++++ b/open-sse/handlers/chatCore/claudePassthroughBody.ts
+@@ -107,6 +109,16 @@ export function buildClaudePassthroughBody({
+   applyReasoningRuleDirective,
+   log,
+ }: ClaudePassthroughBodyInput): Record<string, unknown> {
++  const nativeThreadPassthrough =
++    isClaudeCodeSemanticPassthrough && provider === "claude" && isNativeClaudeThreadRequest(body);
++  const immutableNativePrefix =
++    isClaudeCodeSemanticPassthrough &&
++    (provider === "claude" || provider === "anthropic") &&
++    modelRequiresPreservedThinkingPrefix(effectiveModel);
++  if (nativeThreadPassthrough || immutableNativePrefix) {
++    // Native Thread directives and Fable 5.2 thinking bind the original system, tools and history.
++    return { ...structuredClone(body), _disableToolPrefix: true };
++  }
+   // applyReasoningRuleDirective returns unknown; the hoist helper requires a record.
+   const claudePassthroughBody = applyReasoningRuleDirective({ ...body }, "claude");
+   const translatedBody = hoistDeferredToolsForTarget(
+diff --git a/open-sse/handlers/chatCore/passthroughHelpers.ts b/open-sse/handlers/chatCore/passthroughHelpers.ts
+index 2976625e07a5b1f5491a8663f3f5a53628ee9ae5..3ef19344655ed643f3f177544dac2a94e5d1e9e6 100644
+--- a/open-sse/handlers/chatCore/passthroughHelpers.ts
++++ b/open-sse/handlers/chatCore/passthroughHelpers.ts
+@@ -511,9 +520,16 @@ export async function executeWithAnthropicThinkingSignatureRecovery<T>(args: {
+     status: failure.status,
+     message: failure.message,
+   };
++  const immutableFablePrefix =
++    modelRequiresPreservedThinkingPrefix(args.model) &&
++    failure.status === 400 &&
++    (isAnthropicThinkingSignatureError(errorArgs) ||
++      isAnthropicThinkingModifiedError(errorArgs) ||
++      /prefix_binding_mismatch|prefix_mismatch_behavior/i.test(String(failure.message || "")));
++  if (immutableFablePrefix) return { result: first, retried: false, recoveryBody: null };
+   let recoveryBody: unknown;
+   if (isAnthropicThinkingSignatureError(errorArgs)) {
+-    recoveryBody = stripHistoricalThinkingForSignatureRecovery(args.body);
++    recoveryBody = stripHistoricalThinkingForSignatureRecovery(args.body, failure.message);
+   } else if (isAnthropicThinkingModifiedError(errorArgs)) {
+     recoveryBody = stripLatestAssistantThinkingForModifiedRecovery(args.body);
+   } else {
+diff --git a/src/lib/usage/costCalculator.ts b/src/lib/usage/costCalculator.ts
+index 38e2c07bc46adb8568ec01ce9c19266ff5c0055c..1f48455b76abae5368b98a1f57481bc4c8604d72 100644
+--- a/src/lib/usage/costCalculator.ts
++++ b/src/lib/usage/costCalculator.ts
+@@ -217,6 +223,17 @@ export function getCodexFastCostMultiplier(
+   return 1;
+ }
+ 
++/** Anthropic fast-mode cache multipliers stack on top of the doubled Fable 5.2 rates. */
++export function getClaudeFastCostMultiplier(
++  provider: string | null | undefined,
++  model: string | null | undefined,
++  serviceTier: string | null | undefined
++): number {
++  if (!["claude", "cc", "anthropic"].includes(normalizeServiceTier(provider))) return 1;
++  if (normalizeServiceTier(serviceTier) !== "fast") return 1;
++  return normalizeModelName(String(model || "")).toLowerCase() === "claude-fable-5-2" ? 2 : 1;
++}
++
+ /**
+  * Long-context pricing tier: a row may carry `long_context: { threshold, inclusive?, ...rates }`
+  * (e.g. OpenAI bills prompts above 272K input tokens at 2x input / 1.5x output for the whole
+diff --git a/src/shared/constants/pricing/shared-tiers.ts b/src/shared/constants/pricing/shared-tiers.ts
+index 254854463d6851d6cd3fc38eee525a39cd0c92fb..fee1b9863b6a5249bf6cb3464f6b6a0e105b1719 100644
+--- a/src/shared/constants/pricing/shared-tiers.ts
++++ b/src/shared/constants/pricing/shared-tiers.ts
+@@ -162,12 +175,15 @@ export const CLAUDE_FABLE_5_PRICING = {
+ };
+ 
+ // https://docs.anthropic.com/en/docs/about-claude/pricing
++// Anthropic published rates per million tokens; explicit TTL fields keep cache writes distinct.
+ export const CLAUDE_FABLE_5_2_PRICING = {
+   input: 8.0,
+   output: 40.0,
+   cached: 0.2,
+   reasoning: 40.0,
+   cache_creation: 10.0,
++  cache_creation_5m: 10.0,
++  cache_creation_1h: 16.0,
+ };
+ 
+ export const CLAUDE_FABLE_5_1_PRICING = {

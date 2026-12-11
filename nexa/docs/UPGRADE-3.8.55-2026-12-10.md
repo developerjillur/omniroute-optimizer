@@ -94,7 +94,8 @@ Two vitest files run under `node:test` in the patched-test list and pass under v
 
 ## Not done
 
-- The CI workflows still pin v3.8.53 and v3.8.54 and were not moved to v3.8.55.
+- The version-named workflows (v3.8.53, v3.8.54) still pin their own versions; the three that run on `main` were
+  moved on 2026-12-11 (see "CI workflows" below).
 - The whole upstream unit suite was not run, only the overlay's tests and the upstream tests the overlay patches.
 - The type figures were measured on this Mac, not by the Linux CI job, and the new ceiling is not owner-accepted.
 - The desktop shell was not rebuilt.
@@ -123,3 +124,40 @@ Commits after `4dc6fa65` on this line are not in the live build: two Claude term
 had left staged in the source fork on 2026-12-10 (tunnel socket cap 32 to 256; native mode with no saved model
 leaves `model` unset), already installed in the terminal launcher directory, and the build guard with the
 owner's rule. The source fork was not moved to v3.8.55 because that staged work is still in it.
+
+## CI workflows (2026-12-11)
+
+The three workflows that run on pushes to `main` (dependency security, model catalog compatibility, native
+reliability) fetched upstream v3.8.53 and had been red since the overlay moved to v3.8.54. They now fetch
+`07315b10ac3293c54187b125a8041b097937bd19`. Every step that a Mac can reproduce was run on Node 24.15.0
+against that commit; Node 26 and the Linux runner are not covered by that.
+
+What had to change with the pin:
+
+- Full TypeScript gates: heap 6144 to 10240 MiB. Pristine v3.8.55 runs out of memory at 6144 and peaks at
+  8.5 GB. Measured: pristine 8,967 diagnostics, applied 8,618 (ceiling 8,624), added identities 0.
+- `startup-data-retention.test.mjs` needs an applied source tree, so it left the first tooling step and runs
+  in the production tooling step with `NEXA_SOURCE_ROOT`.
+- New test inputs: `nexa/tests/fixtures/dependency-targets-v3.8.55.json` (derived from the lock: every
+  dependency and override the overlay changes against pristine) and `claude-fable-5-2-v3.8.55.patch`. Upstream
+  now ships the Fable 5.2 base, so the red baseline is the overlay's own Fable 5.2 additions removed.
+- The stand-alone settings type contract got the repository's path aliases, which v3.8.55 `claudeCliConfig.ts`
+  imports through.
+- Lint: two unused types left by overlay patches (`ChatApiKeyInfo` in `chatCore.ts`, the annotation of
+  `processPII` in `inputSanitizer.ts`) and four suppression entries the overlay's own test patches had made
+  stale. Type-only and test-only; no runtime line differs from build `4dc6fa65`.
+- Two overlay tests followed upstream: the analytics route test turns off upstream's new response cache, and
+  the cost refresh test finds the quota field by its label (upstream's number field is a text input now).
+- `tests/unit/stream-utils.test.ts`, one assertion: for a Claude provider the overlay keeps the native usage
+  receipt in the call-log payload, upstream stores the Chat projection. The client body total is the same in
+  both trees. The overlay patches that assertion (a fifth intended difference, beside the four model facts).
+- Formatting of five files committed between 2026-12-04 and 2026-12-06.
+
+Known red after this change, left on purpose:
+
+- `dependency_security`: `npm audit` reports protobufjs 7.6.5 (moderate, GHSA-vr58-973w-rrxh and
+  GHSA-85hq-9rm8-3w8q). Pristine v3.8.55 has it too, so build `4dc6fa65` ships it. It needs a dependency
+  update, not a quieter gate.
+- `compatibility`: the three `chatgpt-web-codex` socket-guard cases, on macOS. Not yet seen on Linux.
+- Time limits were not changed: the applied full compile took 16 minutes on a loaded Mac against an 8 minute
+  step limit. The runner's own time is not known yet.

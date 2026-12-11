@@ -1,5 +1,5 @@
 diff --git a/src/shared/utils/inputSanitizer.ts b/src/shared/utils/inputSanitizer.ts
-index fa1831c791af5261bde5814c905d27d0591e3883..aa33593c9920bf6b6928cea6021014ea7ec3d19a 100644
+index fa1831c791af5261bde5814c905d27d0591e3883..dd36f075aca4d8c06baeea75f9448961b53deacf 100644
 --- a/src/shared/utils/inputSanitizer.ts
 +++ b/src/shared/utils/inputSanitizer.ts
 @@ -9,7 +9,8 @@
@@ -75,7 +75,7 @@ index fa1831c791af5261bde5814c905d27d0591e3883..aa33593c9920bf6b6928cea6021014ea
   */
 -function processPII(text, redact = false, options?: PiiRuleOptions) {
 -  const detections: Array<{ type: string; count: number }> = [];
-+function processPII(text: string, redact = false, options?: PiiOptions) {
++function processPII(text: string, redact = false, options?: PiiRuleOptions) {
 +  const detections: PiiDetection[] = [];
    let processed = text;
    const tokenize = redact && typeof options?.tokenize === "function" ? options.tokenize : undefined;

@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 989,
-    "patches": 765,
+    "total": 990,
+    "patches": 766,
     "new": 218,
     "tooling": 6,
     "upstreamCandidates": 28,
     "nexaSpecific": 103,
-    "needsReview": 858,
+    "needsReview": 859,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -5941,6 +5941,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "tests/unit/stream-completion-summary-fidelity.test.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/tests__unit__stream-utils.test.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "tests/unit/stream-utils.test.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },

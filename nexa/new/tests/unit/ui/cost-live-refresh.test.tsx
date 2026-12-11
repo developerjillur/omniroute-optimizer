@@ -172,7 +172,12 @@ describe("visible cost refresh", () => {
       <ApiKeyUsageLimitCard payload={value} loading={false} locale="en" onSave={vi.fn()} />
     );
     await mount(view(payload));
-    const daily = container.querySelector<HTMLInputElement>('input[type="number"]')!;
+    // The shared NumberInput is a text field with a decimal keyboard, so the field is found by its label.
+    const dailyLabel = Array.from(container.querySelectorAll("label")).find(
+      (label) => label.textContent === "Daily quota"
+    );
+    const daily = dailyLabel?.control as HTMLInputElement;
+    expect(daily).toBeInstanceOf(HTMLInputElement);
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
     await act(async () => {
       setter.call(daily, "17");

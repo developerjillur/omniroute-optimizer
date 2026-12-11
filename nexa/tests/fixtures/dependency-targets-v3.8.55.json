@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "upstreamBase": "07315b10ac3293c54187b125a8041b097937bd19",
+  "applicationVersion": "3.8.55",
+  "targets": [
+    {
+      "section": "dependencies",
+      "name": "dompurify",
+      "before": "^3.5.0",
+      "after": "3.5.1"
+    },
+    {
+      "section": "dependencies",
+      "name": "http-proxy-middleware",
+      "before": "^4.2.2",
+      "after": "4.2.2"
+    },
+    {
+      "section": "dependencies",
+      "name": "undici",
+      "before": "^8.12.4",
+      "after": "8.12.4"
+    },
+    {
+      "section": "dependencies",
+      "name": "ws",
+      "before": "^8.23.0",
+      "after": "8.23.1"
+    },
+    {
+      "section": "dependencies",
+      "name": "zod",
+      "before": "^4.5.4",
+      "after": "4.6.7"
+    },
+    {
+      "section": "devDependencies",
+      "name": "vite",
+      "before": "^8.3.3",
+      "after": "8.3.6"
+    }
+  ],
+  "references": ["nexa/docs/UPGRADE-3.8.55-2026-12-10.md"],
+  "overrides": [
+    {
+      "path": ["@modelcontextprotocol/server"],
+      "before": null,
+      "after": "2.3.0"
+    },
+    {
+      "path": ["cross-spawn@7"],
+      "before": null,
+      "after": "7.1.2"
+    },
+    {
+      "path": ["follow-redirects"],
+      "before": null,
+      "after": "1.16.2"
+    },
+    {
+      "path": ["ip-address"],
+      "before": "^10.7.4",
+      "after": "10.7.4"
+    },
+    {
+      "path": ["joi"],
+      "before": "^18.2.9",
+      "after": "18.3.2"
+    },
+    {
+      "path": ["jsdom", "undici"],
+      "before": "^7.30.2",
+      "after": "7.30.2"
+    },
+    {
+      "path": ["monaco-editor", "dompurify"],
+      "before": "^3.4.17",
+      "after": "3.5.1"
+    },
+    {
+      "path": ["node-forge"],
+      "before": null,
+      "after": "1.4.3"
+    },
+    {
+      "path": ["node-gyp", "undici"],
+      "before": "^6.28.0",
+      "after": "6.29.1"
+    },
+    {
+      "path": ["promptfoo", "undici@7"],
+      "before": "^7.30.2",
+      "after": "7.30.2"
+    },
+    {
+      "path": ["qs"],
+      "before": "^6.16.1",
+      "after": "6.17.0"
+    },
+    {
+      "path": ["undici@6"],
+      "before": null,
+      "after": "6.29.1"
+    },
+    {
+      "path": ["undici@7"],
+      "before": null,
+      "after": "7.30.2"
+    },
+    {
+      "path": ["vite"],
+      "before": "^8.3.3",
+      "after": "8.3.6"
+    },
+    {
+      "path": ["ws@8"],
+      "before": null,
+      "after": "8.23.1"
+    }
+  ],
+  "allowedGraphVersions": {
+    "cross-spawn": ["7.1.2"],
+    "dompurify": ["3.5.1"],
+    "follow-redirects": ["1.16.2"],
+    "http-proxy-middleware": ["4.2.2"],
+    "ip-address": ["10.7.4"],
+    "joi": ["18.3.2"],
+    "qs": ["6.17.0"],
+    "undici": ["6.29.1", "7.30.2", "8.12.4"],
+    "vite": ["8.3.6"],
+    "ws": ["8.23.1"],
+    "zod": ["4.6.7"]
+  }
+}

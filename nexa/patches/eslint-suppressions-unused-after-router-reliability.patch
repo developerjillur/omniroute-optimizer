@@ -1,5 +1,5 @@
 diff --git a/config/quality/eslint-suppressions.json b/config/quality/eslint-suppressions.json
-index 9bdbc91cab1c587aa9cca0ae39b02ebd57e8d553..225d4aea051f039fe3da6597de1ff0afec3dfe7f 100644
+index 9bdbc91cab1c587aa9cca0ae39b02ebd57e8d553..521fd08108e8fd16aaa9ed6815700b3d9c488bd1 100644
 --- a/config/quality/eslint-suppressions.json
 +++ b/config/quality/eslint-suppressions.json
 @@ -535,7 +535,7 @@
@@ -23,7 +23,55 @@ index 9bdbc91cab1c587aa9cca0ae39b02ebd57e8d553..225d4aea051f039fe3da6597de1ff0af
    "src/shared/utils/structuredLogger.ts": {
      "@typescript-eslint/no-unused-vars": {
        "count": 1
-@@ -4896,4 +4891,4 @@
+@@ -1859,11 +1854,6 @@
+       "count": 1
+     }
+   },
+-  "tests/integration/memory-reindex.test.ts": {
+-    "@typescript-eslint/no-explicit-any": {
+-      "count": 1
+-    }
+-  },
+   "tests/integration/memory-route-put.test.ts": {
+     "@typescript-eslint/no-explicit-any": {
+       "count": 1
+@@ -1880,11 +1870,6 @@
+       "count": 1
+     }
+   },
+-  "tests/integration/modelsDevSync.test.ts": {
+-    "@typescript-eslint/no-unused-vars": {
+-      "count": 1
+-    }
+-  },
+   "tests/integration/obsidian-plugin-e2e.test.ts": {
+     "@typescript-eslint/no-explicit-any": {
+       "count": 12
+@@ -3677,11 +3662,6 @@
+       "count": 2
+     }
+   },
+-  "tests/unit/modelsDevSync.test.ts": {
+-    "@typescript-eslint/no-unused-vars": {
+-      "count": 2
+-    }
+-  },
+   "tests/unit/moderations-handler.test.ts": {
+     "@typescript-eslint/no-explicit-any": {
+       "count": 7
+@@ -3707,11 +3687,6 @@
+       "count": 1
+     }
+   },
+-  "tests/unit/oauth-providers-config.test.ts": {
+-    "@typescript-eslint/no-explicit-any": {
+-      "count": 2
+-    }
+-  },
+   "tests/unit/observability-fase04.test.ts": {
+     "@typescript-eslint/no-explicit-any": {
+       "count": 1
+@@ -4896,4 +4871,4 @@
        "count": 2
      }
    }

@@ -7,8 +7,10 @@ import { join } from "node:path";
 const fixtureDir = mkdtempSync(join(tmpdir(), "omniroute-model-release-"));
 process.env.DATA_DIR = fixtureDir;
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
-const { createProviderConnection, updateProviderConnection } = await import("../../src/lib/db/providers.ts");
-const { replaceSyncedAvailableModelsForConnection, setModelAlias } = await import("../../src/lib/db/models.ts");
+const { createProviderConnection, updateProviderConnection } =
+  await import("../../src/lib/db/providers.ts");
+const { replaceSyncedAvailableModelsForConnection, setModelAlias } =
+  await import("../../src/lib/db/models.ts");
 const { mergeModelCompatOverride } = await import("../../src/lib/db/models/compat.ts");
 const { handleGetModels } = await import("../../src/app/api/models/route.ts");
 
@@ -21,7 +23,10 @@ test("dashboard lists newly synced releases and preserves exclusions, hidden row
   // An unrelated account without a synced inventory cannot admit another
   // account's explicitly excluded discovered model.
   const unrelated = await createProviderConnection({
-    provider: "codex", name: "Unsynced release fixture", authType: "oauth", isActive: true,
+    provider: "codex",
+    name: "Unsynced release fixture",
+    authType: "oauth",
+    isActive: true,
   });
   const connection = await createProviderConnection({
     provider: "codex",
@@ -70,16 +75,24 @@ test("dashboard lists newly synced releases and preserves exclusions, hidden row
     872000
   );
   const allowed = await createProviderConnection({
-    provider: "codex", name: "Allowed release fixture", authType: "oauth", isActive: true,
+    provider: "codex",
+    name: "Allowed release fixture",
+    authType: "oauth",
+    isActive: true,
   });
-  await replaceSyncedAvailableModelsForConnection("codex", String(allowed.id), rows.filter(
-    (row) => row.id === "gpt-6.2-blocked-fixture"
-  ));
+  await replaceSyncedAvailableModelsForConnection(
+    "codex",
+    String(allowed.id),
+    rows.filter((row) => row.id === "gpt-6.2-blocked-fixture")
+  );
   const allowedResponse = await handleGetModels(new Request("http://fixture.local/api/models"));
   assert.equal(allowedResponse.status, 200);
-  assert.ok(((await allowedResponse.json()) as { models: Array<Record<string, unknown>> }).models.some(
-    (row) => row.fullModel === "cx/gpt-6.2-blocked-fixture"
-  ), "a separate account that actually advertises the model may admit it");
+  assert.ok(
+    ((await allowedResponse.json()) as { models: Array<Record<string, unknown>> }).models.some(
+      (row) => row.fullModel === "cx/gpt-6.2-blocked-fixture"
+    ),
+    "a separate account that actually advertises the model may admit it"
+  );
   await updateProviderConnection(String(allowed.id), { isActive: false });
   await updateProviderConnection(String(connection.id), { isActive: false });
   const disabled = await handleGetModels(new Request("http://fixture.local/api/models"));

@@ -1,0 +1,18 @@
+diff --git a/tests/unit/stream-utils.test.ts b/tests/unit/stream-utils.test.ts
+index b4f0f768d5f8f3f8e15c932319071252d42d3055..48078a52764e962964bbab46435b3e994ab2c6f7 100644
+--- a/tests/unit/stream-utils.test.ts
++++ b/tests/unit/stream-utils.test.ts
+@@ -969,7 +969,12 @@ test("createSSEStream translate mode converts Claude SSE into OpenAI chunks and
+   assert.equal(onCompletePayload.status, 200);
+   assert.equal(onCompletePayload.responseBody.choices[0].message.content, "Hello Claude");
+   assert.equal(onCompletePayload.responseBody.usage.prompt_tokens, 3);
+-  assert.equal(onCompletePayload.providerPayload.summary.usage.total_tokens, 7);
++  // Overlay: a Claude provider's call-log payload keeps the native receipt as reported; the client body below carries the computed total.
++  assert.deepEqual(onCompletePayload.providerPayload.summary.usage, {
++    input_tokens: 3,
++    output_tokens: 4,
++    total_tokens: 113,
++  });
+   assert.equal(onCompletePayload.responseBody.usage.completion_tokens, 4);
+   assert.equal(onCompletePayload.responseBody.usage.total_tokens, 7);
+ });

@@ -101,8 +101,8 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 assert.equal(git("rev-parse", "HEAD"), sourceCommit);
 const manifest = JSON.parse(fs.readFileSync("nexa/manifest.json", "utf8"));
 assert.deepEqual(manifest.upstreamBase, {
-  sha: "191dce8d534ceb56c28a08e71381284a9a87838f",
-  version: "3.8.53",
+  sha: "07315b10ac3293c54187b125a8041b097937bd19",
+  version: "3.8.55",
 });
 const compilerOutput = fs.readFileSync(path.join(directory, "tsc-diagnostics.log"), "utf8");
 const compiler = JSON.parse(compilerOutput.split("\n")[0]);

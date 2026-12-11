@@ -10,7 +10,11 @@
     "moduleResolution": "NodeNext",
     "types": ["node"],
     "resolveJsonModule": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@/*": ["../../../src/*.ts"],
+      "@omniroute/open-sse/*": ["../../../open-sse/*.ts"]
+    }
   },
   "files": ["./claude-settings-type-contract.ts"]
 }

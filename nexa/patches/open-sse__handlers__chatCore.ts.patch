@@ -1,15 +1,13 @@
 diff --git a/open-sse/handlers/chatCore.ts b/open-sse/handlers/chatCore.ts
-index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb7127ae59de7 100644
+index 19e3ac857e4ee6c592f0b5b609208414ec277955..f6520a9a5958af035625a0011bdaf12efd66735f 100644
 --- a/open-sse/handlers/chatCore.ts
 +++ b/open-sse/handlers/chatCore.ts
-@@ -1,3 +1,6 @@
-+import type { ApiKeyMetadata } from "@/shared/utils/apiKeyPolicy";
-+import type { KeyTemplateCacheDefaultMode, KeyTemplateStreamDefaultMode } from "@/shared/types/keyTemplates";
+@@ -1,3 +1,4 @@
 +import type { AdaptiveTelemetry } from "../services/compression/adaptiveCompression/types.ts";
  import type {
    HttpAttemptSelection,
    HttpAttemptRejectionSlot,
-@@ -107,6 +110,7 @@ import {
+@@ -107,6 +108,7 @@ import {
    runMemoryExtractionGate,
  } from "./chatCore/memoryExtraction.ts";
  import { checkResourcePressureGuard } from "../utils/resourcePressure.ts";
@@ -17,7 +15,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
  import { normalizeHeaders } from "../utils/headers.ts";
  import { resolveChatCoreRequestFormat } from "./chatCore/requestFormat.ts";
  import { getRegisteredDotHooshModelResolver } from "../utils/registeredDotHooshModelResolver.ts";
-@@ -144,6 +148,7 @@ import { getUnsupportedParams, REGISTRY } from "../config/providerRegistry.ts";
+@@ -144,6 +146,7 @@ import { getUnsupportedParams, REGISTRY } from "../config/providerRegistry.ts";
  import { checkToolCallingRequiredButUnsupported } from "./chatCore/toolCallingRequiredCheck.ts";
  import { buildExecutorClientHeaders } from "./chatCore/executorClientHeaders.ts";
  import { executeProviderRequest as executeProviderRequestLeaf } from "./chatCore/executeProviderRequest.ts";
@@ -25,19 +23,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
  import { runNonStreamingResponse } from "./chatCore/nonStreamingResponse.ts";
  import {
    supportsMaxTokens,
-@@ -385,6 +390,11 @@ import { incrementTokenUsage, isTpmExhausted } from "../services/geminiRateLimit
-  */
- type VideoBridgeLogParam = { observed: boolean; redaction: VideoBridgeLogRedactionEntry[] } | null;
- 
-+type ChatApiKeyInfo = ApiKeyMetadata & {
-+  cacheDefaultMode?: KeyTemplateCacheDefaultMode | null;
-+  streamDefaultMode?: KeyTemplateStreamDefaultMode | null;
-+};
-+
- /**
-  * Core chat handler - shared between SSE and Worker
-  * Returns { success, response, status, error } for caller to handle fallback
-@@ -510,7 +520,7 @@ async function handleChatCoreInner({
+@@ -510,7 +513,7 @@ async function handleChatCoreInner({
    reasoningTransportFallback = "drop",
    managedLease = null,
    // Trusted management validation only; never populated from request body/headers.
@@ -46,7 +32,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
    beforeUpstreamAttempt = undefined,
    // #12150 P1b: additive, optional video-bridge log/Memory shadow — shape is
    // VideoBridgeLogParam (defined near the top of this file). Built once in chat.ts from
-@@ -971,6 +981,9 @@ async function handleChatCoreInner({
+@@ -971,6 +974,9 @@ async function handleChatCoreInner({
        interceptSearchOverride,
      });
    if (webSearchFallbackPlan.enabled) {
@@ -56,7 +42,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
      body = bodyWithWebSearchFallback as typeof body;
      // Server-side web-search execution cannot be injected into an arbitrary
      // client SSE stream (streaming interception is not implemented — #9725), so
-@@ -1249,8 +1262,7 @@ async function handleChatCoreInner({
+@@ -1249,8 +1255,7 @@ async function handleChatCoreInner({
      model: requestedModel,
      body: body && typeof body === "object" ? (body as Record<string, unknown>) : null,
    });
@@ -66,7 +52,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
    body = applyApiKeyCodexServiceMode(provider, body, apiKeyCodexServiceMode);
    effectiveServiceTier = resolveEffectiveServiceTier(body);
    setGeminiThoughtSignatureMode(settings.antigravitySignatureCacheMode);
-@@ -1340,8 +1352,7 @@ async function handleChatCoreInner({
+@@ -1340,8 +1345,7 @@ async function handleChatCoreInner({
      log,
      persistAttemptLogs,
      apiKeyId: apiKeyInfo?.id ?? undefined,
@@ -76,7 +62,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
      videoTranscriptSensitive: videoBridgeObserved,
    });
    if (cacheHit) {
-@@ -1375,7 +1386,7 @@ async function handleChatCoreInner({
+@@ -1375,7 +1379,7 @@ async function handleChatCoreInner({
    // Code's classifier turns are excluded (a null owner disables both branches in
    // injectMemoryAndSkills plus extraction). See PRD-2026-06-19-no-memory-header.
    const memoryOwnerId = resolveRequestMemoryOwnerId({
@@ -85,7 +71,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
      headers: clientRawRequest?.headers ?? null,
      sourceFormat,
      body: body as Record<string, unknown>,
-@@ -1447,22 +1458,30 @@ async function handleChatCoreInner({
+@@ -1447,22 +1451,30 @@ async function handleChatCoreInner({
    // combo-resolved override survives to the final enforceOutputTokenBudget() call
    // further down — see #8378 (context limit resolved by the combo was silently
    // discarded because it only existed inside this `if` block).
@@ -121,7 +107,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
        );
    const getEffectiveCompactionCeiling = (limit: number) => {
      const windowCeiling = contextLimitEnforced ? limit : Number.POSITIVE_INFINITY;
-@@ -1779,17 +1798,18 @@ async function handleChatCoreInner({
+@@ -1779,17 +1791,18 @@ async function handleChatCoreInner({
        }
        const compressionInputBody = body as Record<string, unknown>;
        // Adaptive context-budget (Sub-project C): model context window + request max_tokens drive
@@ -146,7 +132,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
        const compressionPlan = keyCompressionPlan ?? selectCompressionPlan(
          config,
          compressionComboKey,
-@@ -1808,10 +1828,11 @@ async function handleChatCoreInner({
+@@ -1808,10 +1821,11 @@ async function handleChatCoreInner({
            modelContextLimit: adaptiveModelContextLimit,
            requestMaxTokens: requestMaxTokens,
            onAdaptive: (t) => {
@@ -159,7 +145,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
        const mode = compressionPlan.mode as CompressionConfig["defaultMode"];
        // Configured mode for analytics when a policy wrapped it (lite as a one-step stacked plan).
        const reportedMode = mode === "stacked" ? compressionPlan.reportedMode : undefined;
-@@ -1834,7 +1855,7 @@ async function handleChatCoreInner({
+@@ -1834,7 +1848,7 @@ async function handleChatCoreInner({
            comboIsDefault: defaultCompressionComboApplied,
            comboIdConfigured: Boolean(config.compressionComboId),
            adaptiveStagesApplied:
@@ -168,7 +154,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
          }))
        ) {
          config = {
-@@ -2124,11 +2145,15 @@ async function handleChatCoreInner({
+@@ -2124,11 +2138,15 @@ async function handleChatCoreInner({
            comboTargetLimits,
            comboContextLength,
          });
@@ -187,7 +173,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
          );
        } catch (err) {
          log?.warn?.("CONTEXT", "Failed to resolve combo limits for compression: " + err);
-@@ -2333,8 +2358,11 @@ async function handleChatCoreInner({
+@@ -2333,8 +2351,11 @@ async function handleChatCoreInner({
    }
  
    const calibrationEstimatedInputTokens = finalEstimatedInputTokens; // #14931 pairing
@@ -201,7 +187,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
    );
    // enforceOutputTokenBudget against the concrete target + the reject / adjusted-fields logs:
    // extracted to chatCore/finalOutputBudget.ts (chatCore slice 2).
-@@ -3311,7 +3339,7 @@ async function handleChatCoreInner({
+@@ -3311,7 +3332,7 @@ async function handleChatCoreInner({
                  model,
                  status: statusCode,
                  errorText: quotaErrorText,
@@ -210,7 +196,7 @@ index 19e3ac857e4ee6c592f0b5b609208414ec277955..d33085465bbf3e9fbcc99e9c577fb712
                });
                quotaCooldownMs = coreOwnedAntigravityLockout.cooldownMs;
              }
-@@ -3604,7 +3632,7 @@ async function handleChatCoreInner({
+@@ -3604,7 +3625,7 @@ async function handleChatCoreInner({
        pipelineRecovered = streamingOutcome.carry.pipelineRecovered;
        providerHeaders = streamingOutcome.carry.providerHeaders;
        providerResponse = streamingOutcome.carry.providerResponse;

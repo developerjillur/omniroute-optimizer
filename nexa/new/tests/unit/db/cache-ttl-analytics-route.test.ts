@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { seedMixed, core } from "../../helpers/cacheTtlDatabase.ts";
+// The route serves slow analytics responses from a short cache keyed by the query string; both tests
+// request the same URL, so the cache is off here and every request reads the seeded rows.
+process.env.OMNIROUTE_ANALYTICS_CACHE_TTL_MS = "0";
 const analytics = await import("../../../src/app/api/usage/analytics/route.ts");
 
 test("analytics route forwards TTL into visible model cost without network or live-service access", async () => {

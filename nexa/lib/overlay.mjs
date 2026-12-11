@@ -8,20 +8,11 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
-import {
-  checkPath,
-  materialize,
-  prepareOverlay,
-  runGit,
-} from "./overlayPlan.mjs";
+import { checkPath, materialize, prepareOverlay, runGit } from "./overlayPlan.mjs";
 import path from "node:path";
 import { verifyRetiredPatches } from "./retiredPatches.mjs";
 
-export const REPO = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-);
+export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const BASE_REF = "upstream-main";
 export const NEXA = path.join(REPO, "nexa");
 export const PATCH_DIR = path.join(NEXA, "patches");
@@ -57,12 +48,10 @@ export function listPatches(base = BASE_REF) {
         git(["rev-parse", base]),
         names,
         (name) => fs.readFileSync(path.join(PATCH_DIR, name)),
-        (target) => git(["rev-parse", `${base}:${target}`]),
+        (target) => git(["rev-parse", `${base}:${target}`])
       )
     : new Set();
-  return names
-    .filter((name) => !retired.has(name))
-    .map((name) => path.join(PATCH_DIR, name));
+  return names.filter((name) => !retired.has(name)).map((name) => path.join(PATCH_DIR, name));
 }
 
 // The reliable target path of a patch = its `+++ b/<path>` line (slug reversal is unsafe
@@ -104,32 +93,18 @@ export function checkPristine() {
         "The pinned upstream-main commit is missing in this checkout. Apply the source overlay in a matching upstream integration checkout.",
       ],
     };
-  const changed = (
-    git(["diff", "--name-only", BASE_REF, "--", ".", ":(exclude)nexa/"]) || ""
-  )
+  const changed = (git(["diff", "--name-only", BASE_REF, "--", ".", ":(exclude)nexa/"]) || "")
     .split("\n")
     .filter(Boolean);
   const untracked = (git(["ls-files", "--others", "--exclude-standard"]) || "")
     .split("\n")
     .filter(Boolean)
     .filter((f) => !f.startsWith("nexa/"));
-  const staged = git([
-    "diff",
-    "--cached",
-    "--name-only",
-    BASE_REF,
-    "--",
-    ".",
-    ":(exclude)nexa/",
-  ])
+  const staged = git(["diff", "--cached", "--name-only", BASE_REF, "--", ".", ":(exclude)nexa/"])
     .split("\n")
     .filter(Boolean);
   const offenders = [
-    ...new Set([
-      ...changed,
-      ...staged,
-      ...untracked.map((f) => f + " (untracked)"),
-    ]),
+    ...new Set([...changed, ...staged, ...untracked.map((f) => f + " (untracked)")]),
   ];
   return { pristine: offenders.length === 0, offenders };
 }
@@ -141,7 +116,7 @@ export function assertPristine() {
       "Base is NOT pristine (something outside nexa/ differs from upstream-main).\n" +
         "If the tree is in an APPLIED state, run `node nexa/restore.mjs` first.\n" +
         "Offenders:\n  " +
-        r.offenders.join("\n  "),
+        r.offenders.join("\n  ")
     );
   }
 }
@@ -171,7 +146,7 @@ export function checkPatches(baseRef = BASE_REF) {
       })
     )
       throw new Error(
-        "The pinned upstream commit is missing. Verify the source overlay in a matching upstream integration checkout.",
+        "The pinned upstream commit is missing. Verify the source overlay in a matching upstream integration checkout."
       );
     total = listPatches(baseRef).length;
     plan(baseRef, !isApplied());
@@ -180,9 +155,7 @@ export function checkPatches(baseRef = BASE_REF) {
     return {
       total,
       newFiles,
-      failed: error.problems ?? [
-        { patch: "overlay", target: baseRef, reason: error.message },
-      ],
+      failed: error.problems ?? [{ patch: "overlay", target: baseRef, reason: error.message }],
     };
   }
 }
@@ -190,48 +163,35 @@ export function checkPatches(baseRef = BASE_REF) {
 // ---- apply / restore -------------------------------------------------------
 
 function syncTranslatedMigrationRow(content, count, relative) {
-  const rows = [...content.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)].filter(
-    ([row]) => row.includes("better-sqlite3"),
+  const rows = [...content.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)].filter(([row]) =>
+    row.includes("better-sqlite3")
   );
   if (rows.length !== 1) throw Error(`Expected one database row: ${relative}`);
   const [row] = rows[0];
   const tail = row.match(/—([\s\S]*?)<\/td>/);
   if (!tail) throw Error(`Expected database counts after em dash: ${relative}`);
   const numbers = [...tail[1].matchAll(/<[^>]*>|[0-9٠-٩۰-۹]+/g)].filter(
-    ([token]) => !token.startsWith("<"),
+    ([token]) => !token.startsWith("<")
   );
-  if (numbers.length !== 2)
-    throw Error(`Expected module and migration counts: ${relative}`);
+  if (numbers.length !== 2) throw Error(`Expected module and migration counts: ${relative}`);
   const number = numbers[1];
   const first = number[0].charCodeAt(0);
   const zero =
-    first >= 0x660 && first <= 0x669
-      ? 0x660
-      : first >= 0x6f0 && first <= 0x6f9
-        ? 0x6f0
-        : 0x30;
+    first >= 0x660 && first <= 0x669 ? 0x660 : first >= 0x6f0 && first <= 0x6f9 ? 0x6f0 : 0x30;
   const translated = String(count).replace(/\d/g, (digit) =>
-    String.fromCharCode(zero + Number(digit)),
+    String.fromCharCode(zero + Number(digit))
   );
   const position = tail.index + 1 + number.index;
-  const updated =
-    row.slice(0, position) +
-    translated +
-    row.slice(position + number[0].length);
-  return (
-    content.slice(0, rows[0].index) +
-    updated +
-    content.slice(rows[0].index + row.length)
-  );
+  const updated = row.slice(0, position) + translated + row.slice(position + number[0].length);
+  return content.slice(0, rows[0].index) + updated + content.slice(rows[0].index + row.length);
 }
 
 // Derived documentation counts describe the applied package, while the saved base stays pristine.
 export function syncMigrationDocCounts(root = REPO, migrationCount) {
   const count =
     migrationCount ??
-    fs
-      .readdirSync(path.join(root, "src/lib/db/migrations"))
-      .filter((name) => name.endsWith(".sql")).length;
+    fs.readdirSync(path.join(root, "src/lib/db/migrations")).filter((name) => name.endsWith(".sql"))
+      .length;
   const changed = [];
   const snapshot = "docs/reference/derived-facts.json";
   if (checkPath(root, snapshot)) {
@@ -269,16 +229,12 @@ export function syncMigrationDocCounts(root = REPO, migrationCount) {
   }
   for (const rel of documents) {
     const file = path.join(root, rel);
-    if (fs.lstatSync(file).isSymbolicLink())
-      throw Error(`Unsafe documentation path: ${rel}`);
+    if (fs.lstatSync(file).isSymbolicLink()) throw Error(`Unsafe documentation path: ${rel}`);
     const before = fs.readFileSync(file, "utf8");
     const after =
       rel.startsWith("docs/i18n/") && rel.endsWith("/README.md")
         ? syncTranslatedMigrationRow(before, count, rel)
-        : before.replace(
-            /\d+\+? ((?:versioned )?(?:SQL )?migrations?\b)/gi,
-            `${count} $1`,
-          );
+        : before.replace(/\d+\+? ((?:versioned )?(?:SQL )?migrations?\b)/gi, `${count} $1`);
     if (before !== after) {
       fs.writeFileSync(file, after);
       changed.push(rel);
@@ -301,7 +257,7 @@ export function withOverlayLock(operation) {
     throw new Error(
       "Another overlay operation owns " +
         lock +
-        ". If interrupted, confirm the recorded process has exited before removing its lock.",
+        ". If interrupted, confirm the recorded process has exited before removing its lock."
     );
   }
   try {
@@ -326,8 +282,7 @@ function writeReceipt(value) {
 
 export function applyOverlay({ quiet = false } = {}) {
   return withOverlayLock(() => {
-    if (isApplied())
-      throw new Error("Overlay already has an apply receipt. Restore first.");
+    if (isApplied()) throw new Error("Overlay already has an apply receipt. Restore first.");
     assertPristine();
     const prepared = plan();
     materialize(REPO, prepared, "apply", { validateOnly: true });
@@ -342,10 +297,9 @@ export function applyOverlay({ quiet = false } = {}) {
         materialize(REPO, prepared, "restore", { partial: true });
         fs.unlinkSync(APPLIED_MARKER);
       } catch (rollback) {
-        throw new Error(
-          e.message + "; partial apply receipt retained: " + rollback.message,
-          { cause: e },
-        );
+        throw new Error(e.message + "; partial apply receipt retained: " + rollback.message, {
+          cause: e,
+        });
       }
       throw e;
     }
@@ -355,7 +309,7 @@ export function applyOverlay({ quiet = false } = {}) {
           patched.length +
           " tracked changes and " +
           created.length +
-          " additions. Run node nexa/restore.mjs after use.",
+          " additions. Run node nexa/restore.mjs after use."
       );
     return { patched, created };
   });
@@ -378,9 +332,7 @@ export function restore({ quiet = false } = {}) {
         recorded.size !== prepared.files.length ||
         prepared.files.some((f) => !recorded.has(f.dest))
       )
-        throw new Error(
-          "Legacy receipt does not match the pinned overlay; files were preserved.",
-        );
+        throw new Error("Legacy receipt does not match the pinned overlay; files were preserved.");
     } else if (receipt.version !== 2 || !Array.isArray(receipt.files))
       throw new Error("Unsupported overlay receipt");
     if (prepared.base !== git(["rev-parse", BASE_REF]))
@@ -394,15 +346,12 @@ export function restore({ quiet = false } = {}) {
           const tab = line.indexOf("\t"),
             [mode, , hash] = line.slice(0, tab).split(" ");
           return [line.slice(tab + 1), mode + " " + hash];
-        }),
+        })
     );
     for (const f of prepared.files)
       if (f.before !== (baseEntries.get(f.dest) ?? null))
-        throw new Error(
-          "Apply receipt disagrees with original upstream file: " + f.dest,
-        );
-    const partial =
-      receipt.phase === "applying" || receipt.phase === "restoring";
+        throw new Error("Apply receipt disagrees with original upstream file: " + f.dest);
+    const partial = receipt.phase === "applying" || receipt.phase === "restoring";
     materialize(REPO, prepared, "restore", { partial, validateOnly: true });
     writeReceipt({ ...prepared, phase: "restoring" });
     materialize(REPO, prepared, "restore", { partial });
@@ -423,8 +372,7 @@ export function baseVersion() {
   const sha = git(["rev-parse", BASE_REF]);
   let version = "?";
   try {
-    version =
-      JSON.parse(git(["show", `${BASE_REF}:package.json`])).version || "?";
+    version = JSON.parse(git(["show", `${BASE_REF}:package.json`])).version || "?";
   } catch {}
   return { sha, version };
 }
@@ -433,8 +381,7 @@ export function baseVersion() {
 // A production earning gateway tracks upstream RELEASE TAGS, not bleeding-edge `main`.
 // Newest release tag (semver `vX.Y.Z`), using git's own version sort.
 export function latestReleaseTag() {
-  const out =
-    git(["tag", "-l", "v*", "--sort=-v:refname"], { allowFail: true }) || "";
+  const out = git(["tag", "-l", "v*", "--sort=-v:refname"], { allowFail: true }) || "";
   const tags = out
     .split("\n")
     .map((s) => s.trim())

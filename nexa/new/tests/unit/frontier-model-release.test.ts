@@ -27,7 +27,9 @@ import {
 
 test("the shared video catalog bundles for browsers without Node builtin modules", async () => {
   const result = await build({
-    entryPoints: [fileURLToPath(new URL("../../open-sse/config/videoRegistry.ts", import.meta.url))],
+    entryPoints: [
+      fileURLToPath(new URL("../../open-sse/config/videoRegistry.ts", import.meta.url)),
+    ],
     bundle: true,
     platform: "browser",
     format: "iife",
@@ -42,27 +44,51 @@ test("the shared video catalog bundles for browsers without Node builtin modules
   const inputs = Object.keys(result.metafile.inputs);
   assert.ok(inputs.some((name) => name.endsWith("/installedAntigravityVersion.browser.ts")));
   assert.ok(!inputs.some((name) => name.endsWith("/installedAntigravityVersion.ts")));
-  for (const output of Object.values(result.metafile.outputs)) assert.equal(output.imports.length, 0);
-  const browser = { TextEncoder, TextDecoder, URL, URLSearchParams, Headers, AbortController,
-    fetch: () => { throw new Error("No browser fixture network"); } };
+  for (const output of Object.values(result.metafile.outputs))
+    assert.equal(output.imports.length, 0);
+  const browser = {
+    TextEncoder,
+    TextDecoder,
+    URL,
+    URLSearchParams,
+    Headers,
+    AbortController,
+    fetch: () => {
+      throw new Error("No browser fixture network");
+    },
+  };
   vm.runInNewContext(result.outputFiles[0].text, browser);
   assert.ok("SharedVideoCatalog" in browser);
 });
 
 test("the version resolver selects the machine reader on Node and the release floor in a browser", async () => {
-  const entry = fileURLToPath(new URL("../../open-sse/services/antigravityVersion.ts", import.meta.url));
-  const common = { entryPoints: [entry], bundle: true, metafile: true as const, write: false as const };
+  const entry = fileURLToPath(
+    new URL("../../open-sse/services/antigravityVersion.ts", import.meta.url)
+  );
+  const common = {
+    entryPoints: [entry],
+    bundle: true,
+    metafile: true as const,
+    write: false as const,
+  };
   const nodeBundle = await build({ ...common, platform: "node" });
   const nodeInputs = Object.keys(nodeBundle.metafile.inputs);
   assert.ok(nodeInputs.some((name) => name.endsWith("/installedAntigravityVersion.ts")));
   assert.ok(!nodeInputs.some((name) => name.endsWith("/installedAntigravityVersion.browser.ts")));
 
-  const browserBundle = await build({ ...common, platform: "browser", format: "iife", globalName: "Versions" });
+  const browserBundle = await build({
+    ...common,
+    platform: "browser",
+    format: "iife",
+    globalName: "Versions",
+  });
   for (const runtime of [{}, { process: { platform: "darwin", env: {} } }]) {
     const context = vm.createContext(runtime);
     vm.runInContext(browserBundle.outputFiles[0].text, context);
-    assert.equal(vm.runInContext("Versions.getCachedAntigravityIdeVersion()", context),
-      vm.runInContext("Versions.ANTIGRAVITY_IDE_FALLBACK_VERSION", context));
+    assert.equal(
+      vm.runInContext("Versions.getCachedAntigravityIdeVersion()", context),
+      vm.runInContext("Versions.ANTIGRAVITY_IDE_FALLBACK_VERSION", context)
+    );
   }
 });
 

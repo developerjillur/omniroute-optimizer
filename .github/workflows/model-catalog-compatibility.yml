@@ -48,7 +48,7 @@ jobs:
           fixture="$RUNNER_TEMP/omniroute-fixture"
           git init "$fixture"
           git -C "$fixture" remote add upstream https://github.com/cheaper-inference/OmniRoute.git
-          git -C "$fixture" fetch --depth=1 upstream 191dce8d534ceb56c28a08e71381284a9a87838f
+          git -C "$fixture" fetch --depth=1 upstream 07315b10ac3293c54187b125a8041b097937bd19
           git -C "$fixture" checkout --detach FETCH_HEAD
           git -C "$fixture" branch upstream-main HEAD
           cp -R nexa "$fixture/nexa"
@@ -62,7 +62,7 @@ jobs:
           npx --no-install fumadocs-mdx
       - name: Measure pristine compiler diagnostics
         env:
-          NODE_OPTIONS: --max-old-space-size=6144
+          NODE_OPTIONS: --max-old-space-size=10240
         working-directory: ${{ runner.temp }}/omniroute-fixture
         run: node nexa/tests/capture-pristine-types.mjs
       - name: Apply overlay and verify formatting
@@ -80,7 +80,7 @@ jobs:
           export DATA_DIR="$RUNNER_TEMP/model-release-data"
           export TMPDIR="$RUNNER_TEMP/model-release-tmp"
           mkdir -p "$DATA_DIR" "$TMPDIR"
-          node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --import ./nexa/tests/isolated-network.mjs --test --test-reporter=tap --test-concurrency=1 tests/unit/frontier-model-release.test.ts tests/unit/dashboard-live-model-release.test.ts tests/unit/antigravity-version.test.ts tests/unit/antigravity-discovery-bootstrap.test.ts tests/unit/antigravity-usage-version-warmup.test.ts tests/unit/gemini-38-thinking-level-output.test.ts tests/unit/gemini-default-thinking-budget-vs-max-tokens.test.ts tests/unit/gemini-flash-lite-thinking-zero.test.ts tests/unit/gemini-no-thinking-models-16928.test.ts tests/unit/gemini-thinking-budget-fallback.test.ts tests/unit/gemini-thinking-budget-zero-6813.test.ts tests/unit/gemini-thinking-level-forwarding.test.ts tests/unit/openai-to-gemini-gemma-thinking.test.ts tests/unit/translator-gemini-thinking-budget-6943.test.ts tests/unit/gpt-6-1-sol-pricing.test.ts tests/unit/gpt-6-1-sol-pricing-analytics.test.ts tests/unit/gpt-selected-effort-passthrough.test.ts tests/unit/claude-fable-5-2.test.ts | tee "$RUNNER_TEMP/model-integration.tap"
+          node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --import ./nexa/tests/isolated-network.mjs --test --test-reporter=tap --test-concurrency=1 tests/unit/frontier-model-release.test.ts tests/unit/dashboard-live-model-release.test.ts tests/unit/antigravity-version.test.ts tests/unit/antigravity-discovery-bootstrap.test.ts tests/unit/antigravity-usage-version-warmup.test.ts tests/unit/gemini-38-thinking-level-output.test.ts tests/unit/gemini-default-thinking-budget-vs-max-tokens.test.ts tests/unit/gemini-flash-lite-thinking-zero.test.ts tests/unit/gemini-no-thinking-models-16928.test.ts tests/unit/gemini-thinking-budget-fallback.test.ts tests/unit/gemini-thinking-budget-zero-6813.test.ts tests/unit/gemini-thinking-level-forwarding.test.ts tests/unit/openai-to-gemini-gemma-thinking.test.ts tests/unit/translator-gemini-thinking-budget-6943.test.ts tests/unit/gpt-6-1-sol-pricing.test.ts tests/unit/gpt-6-1-sol-pricing-analytics.test.ts tests/unit/gpt-selected-effort-passthrough.test.ts tests/unit/nexa-claude-fable-5-2.test.ts | tee "$RUNNER_TEMP/model-integration.tap"
       - name: Core typecheck
         id: core_types
         continue-on-error: true
@@ -90,7 +90,7 @@ jobs:
         id: full_types
         continue-on-error: true
         env:
-          NODE_OPTIONS: --max-old-space-size=6144
+          NODE_OPTIONS: --max-old-space-size=10240
         working-directory: ${{ runner.temp }}/omniroute-fixture
         run: |
           set -euo pipefail

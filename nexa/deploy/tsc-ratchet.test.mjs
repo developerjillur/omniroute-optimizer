@@ -153,3 +153,25 @@ test("standalone update also rejects an unavailable measurement", () => {
   assert.equal(result.status, 75);
   assert.deepEqual(result.baseline, { value: 1 });
 });
+
+test("the compiler time limit is shared and leaves room on a hosted runner", () => {
+  const read = (relative) => fs.readFileSync(new URL(relative, import.meta.url), "utf8");
+  const limitMinutes = (source) => {
+    const match = source.match(/timeout: (\d+) \* 60_000/);
+    assert.ok(match, "the compiler call states its limit in minutes");
+    return Number(match[1]);
+  };
+  const limit = limitMinutes(read("../new/scripts/check/check-tsc-ratchet.mjs"));
+  assert.equal(limitMinutes(read("../tests/capture-pristine-types.mjs")), limit);
+  // Hosted runners took 6 min 39 s to 8 min 0 s for this measurement on 2026-12-22.
+  assert.ok(limit >= 15, `a ${limit} minute limit is inside the measured range`);
+  // The workflow sits outside nexa/, so an extracted copy of nexa/ alone has no step to compare.
+  const workflow = new URL("../../.github/workflows/native-reliability.yml", import.meta.url);
+  if (fs.existsSync(workflow)) {
+    const step = fs
+      .readFileSync(workflow, "utf8")
+      .match(/name: Full-project TypeScript ratchet[\s\S]*?timeout-minutes: (\d+)/);
+    assert.ok(step, "the ratchet step states its own limit");
+    assert.ok(Number(step[1]) > limit, "the step must outlast the checker so its reason is kept");
+  }
+});

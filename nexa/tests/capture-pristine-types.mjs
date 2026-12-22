@@ -32,7 +32,7 @@ const result = spawnSync(
     "-p",
     config,
   ],
-  { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 8 * 60_000 }
+  { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 15 * 60_000 }
 );
 const output = `${result.stdout || ""}${result.stderr || ""}`;
 fs.writeFileSync(

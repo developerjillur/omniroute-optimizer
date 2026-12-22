@@ -13,7 +13,7 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 70
     env:
       NODE_OPTIONS: --max-old-space-size=4096
       NODE_ENV: test
@@ -280,7 +280,7 @@ jobs:
       - name: Full-project TypeScript ratchet
         id: full_types
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 16
         env:
           NODE_OPTIONS: --max-old-space-size=10240
         working-directory: ${{ runner.temp }}/omniroute-fixture

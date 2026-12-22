@@ -61,7 +61,7 @@ function measure() {
       "-p",
       "tsconfig.json",
     ],
-    { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 8 * 60_000 }
+    { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 15 * 60_000 }
   );
   // Preserve one measurement's diagnostics without replacing an earlier receipt.
   if (diagnosticsPath) {

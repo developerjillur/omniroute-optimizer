@@ -16,7 +16,7 @@ import { modelHasNativeContext1m } from "../../open-sse/config/claudeCodeCompati
 import { modelSupportsContext1mBeta } from "../../open-sse/config/context1m.ts";
 import { normalizeClaudeAdaptiveThinking } from "../../open-sse/services/claudeAdaptiveThinking.ts";
 import { getNextFamilyFallback } from "../../open-sse/services/modelFamilyFallback.ts";
-import { getModelPricing } from "../../open-sse/services/providerCostData.ts";
+import { KNOWN_MODEL_PRICING, getModelPricing } from "../../open-sse/services/providerCostData.ts";
 import { shouldRequestClaudeFastMode } from "../../src/lib/providers/claudeFastMode.ts";
 import { getStaticModelsForProvider } from "../../src/lib/providers/staticModels.ts";
 import { getDefaultPricing } from "../../src/shared/constants/pricing.ts";
@@ -41,7 +41,7 @@ const MODELS = [
     bedrock: "anthropic.claude-opus-5-6",
     name: "Claude Opus 5.6",
     previous: "claude-opus-5-5",
-    price: { input: 4, output: 20, cached: 0.2, reasoning: 20, cache_creation: 5 },
+    price: { input: 4, output: 20, cached: 0.2, reasoning: 20, cache_creation: 5, write1h: 8 },
   },
   {
     id: "claude-sonnet-5-6",
@@ -49,7 +49,7 @@ const MODELS = [
     bedrock: "anthropic.claude-sonnet-5-6",
     name: "Claude Sonnet 5.6",
     previous: "claude-sonnet-5-5",
-    price: { input: 2, output: 10, cached: 0.1, reasoning: 10, cache_creation: 2.5 },
+    price: { input: 2, output: 10, cached: 0.1, reasoning: 10, cache_creation: 2.5, write1h: 4 },
   },
 ] as const;
 
@@ -186,7 +186,15 @@ for (const model of MODELS) {
       assert.equal(price.cached, model.price.cached, `${providerId} cache read`);
       assert.equal(price.reasoning, model.price.reasoning, `${providerId} reasoning`);
       assert.equal(price.cache_creation, model.price.cache_creation, `${providerId} cache write`);
+      assert.equal(price.cache_creation_5m, model.price.cache_creation, `${providerId} 5m write`);
+      assert.equal(price.cache_creation_1h, model.price.write1h, `${providerId} 1h write`);
     }
+    // The generic table is what a provider without its own price row (Vertex) falls back to.
+    assert.deepEqual(KNOWN_MODEL_PRICING[model.id], {
+      inputCostPer1M: model.price.input,
+      outputCostPer1M: model.price.output,
+      isFree: false,
+    });
     assert.deepEqual(getModelPricing("anthropic", model.id), {
       inputCostPer1M: model.price.input,
       outputCostPer1M: model.price.output,

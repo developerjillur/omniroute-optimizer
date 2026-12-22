@@ -194,3 +194,31 @@ change. A running service gets 7.6.6 with its next build.
 With that gate green the runner reached the receipt step for the first time on this base. It keeps its own
 list of tests that may skip, by name; the four platform skips of the whole suite are now on it and are
 recorded in the receipt as not validated.
+
+## cron-parser, parse5 and semver (2026-12-22)
+
+Three advisories published after the last green run turned `dependency_security` red again on an unchanged
+lock: cron-parser `<=5.10.0` (GHSA-r9w7-75q6-r884, moderate), parse5 `>=7.0.0 <8.1.1` (GHSA-wp8c-jm64-5g84,
+high, also reached through hast-util-raw 8.0.0 to 9.1.1) and semver `>=7.0.0 <7.8.6` (GHSA-rfgr-cjwv-66j6,
+moderate). All three are denial of service by a crafted input.
+
+| Package | Before | After | How |
+| --- | --- | --- | --- |
+| cron-parser | `^5.10.0`, locked 5.10.0 | 5.10.7 | direct dependency, pinned |
+| parse5 | `^8.0.1`, locked 8.0.1 | 8.1.1 | direct dependency, pinned |
+| hast-util-raw | locked 9.1.0 with its own parse5 7.3.0 | 9.2.2 | new override; it now uses the root parse5 |
+| semver 7.x | locked 7.7.4 to 7.8.5 in 24 places | 7.8.6 | new override `semver@7` |
+
+cron-parser 5.11.0 exists but was two days old on the day of this change, so the newest 5.10 patch release is
+used. parse5 8.1.1 depends on entities 9, so the lock gains one package, `parse5/node_modules/entities`
+9.0.0, and loses the two that hast-util-raw 9.1.0 carried (parse5 7.3.0 and entities 6.0.1). The root
+semver 6.3.1 is a development dependency outside the advisory range and is unchanged. The targets file
+records the two pins and the two overrides, and the dependency graph check now allows cron-parser 5.10.7,
+hast-util-raw 9.2.2, parse5 5.1.1, 6.0.1 and 8.1.1 (the two old ones belong to cli-highlight and are outside
+the advisory range) and semver 6.3.1 and 7.8.6 only.
+
+Checked on a fresh pristine tree: the lock preparation leaves the lock byte-identical and the production
+audit goes from 4 findings (2 high, 2 moderate) to 0. In the application's own source cron-parser is used by
+the job registry and parse5 by the HTML rewriter, the DuckDuckGo challenge reader and two check scripts; the
+59 unit test files that touch them give the same result on the old and the new versions. The full audit
+still reports findings in development tools only; they are not part of this gate.

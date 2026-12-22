@@ -1,0 +1,13 @@
+diff --git a/open-sse/config/providers/registry/vertex/index.ts b/open-sse/config/providers/registry/vertex/index.ts
+index f5c781ffadb6406283c9abf4c49c8a27baa7bbc4..75d7c989e01c7af183238ee45f73d416da20de0c 100644
+--- a/open-sse/config/providers/registry/vertex/index.ts
++++ b/open-sse/config/providers/registry/vertex/index.ts
+@@ -52,6 +52,8 @@ export const vertexProvider: RegistryEntry = {
+     { id: "claude-fable-5-2", name: "Claude Fable 5.2 (Vertex)", targetFormat: "claude" },
+     { id: "claude-fable-5-1", name: "Claude Fable 5.1 (Vertex)", targetFormat: "claude" },
+     { id: "claude-fable-5", name: "Claude Fable 5 (Vertex)", targetFormat: "claude" },
++    { id: "claude-opus-5-6", name: "Claude Opus 5.6 (Vertex)", targetFormat: "claude" },
++    { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6 (Vertex)", targetFormat: "claude" },
+     { id: "claude-opus-5-5", name: "Claude Opus 5.5 (Vertex)", targetFormat: "claude" },
+     { id: "claude-opus-5", name: "Claude Opus 5 (Vertex)", targetFormat: "claude" },
+     { id: "claude-sonnet-5", name: "Claude Sonnet 5 (Vertex)", targetFormat: "claude" },

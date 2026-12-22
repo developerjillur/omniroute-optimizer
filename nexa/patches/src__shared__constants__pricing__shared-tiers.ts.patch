@@ -1,5 +1,5 @@
 diff --git a/src/shared/constants/pricing/shared-tiers.ts b/src/shared/constants/pricing/shared-tiers.ts
-index 254854463d6851d6cd3fc38eee525a39cd0c92fb..fee1b9863b6a5249bf6cb3464f6b6a0e105b1719 100644
+index 254854463d6851d6cd3fc38eee525a39cd0c92fb..b04d667d366ff1096c592730371e26996086acc3 100644
 --- a/src/shared/constants/pricing/shared-tiers.ts
 +++ b/src/shared/constants/pricing/shared-tiers.ts
 @@ -20,6 +20,19 @@ export const GPT_6_2_ASTRA_PRICING = {
@@ -38,3 +38,32 @@ index 254854463d6851d6cd3fc38eee525a39cd0c92fb..fee1b9863b6a5249bf6cb3464f6b6a0e
  };
  
  export const CLAUDE_FABLE_5_1_PRICING = {
+@@ -186,6 +202,28 @@ export const CLAUDE_OPUS_5_5_PRICING = {
+   cache_creation: 5.0,
+ };
+ 
++// Claude Opus 5.6 / Sonnet 5.6 — platform.claude.com pricing, 2026-12-21.
++// Cache reads are 0.05x the input rate; 5-minute and 1-hour cache writes are listed apart.
++export const CLAUDE_OPUS_5_6_PRICING = {
++  input: 4.0,
++  output: 20.0,
++  cached: 0.2,
++  reasoning: 20.0,
++  cache_creation: 5.0,
++  cache_creation_5m: 5.0,
++  cache_creation_1h: 8.0,
++};
++
++export const CLAUDE_SONNET_5_6_PRICING = {
++  input: 2.0,
++  output: 10.0,
++  cached: 0.1,
++  reasoning: 10.0,
++  cache_creation: 2.5,
++  cache_creation_5m: 2.5,
++  cache_creation_1h: 4.0,
++};
++
+ export const CLAUDE_OPUS_5_PRICING = {
+   input: 5.0,
+   output: 25.0,

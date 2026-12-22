@@ -7,13 +7,13 @@
   "productionBranch": "nexalance",
   "generatedFrom": "live nexa/ contents",
   "counts": {
-    "total": 990,
-    "patches": 766,
-    "new": 218,
+    "total": 996,
+    "patches": 771,
+    "new": 219,
     "tooling": 6,
     "upstreamCandidates": 28,
     "nexaSpecific": 103,
-    "needsReview": 859,
+    "needsReview": 865,
     "pendingUpstreamPR": 11,
     "mergedUpstreamPR": 3
   },
@@ -273,6 +273,14 @@
       "upstreamPR": null
     },
     {
+      "file": "patches/open-sse__config__providers__registry__anthropic__index.ts--claude-5-6.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/config/providers/registry/anthropic/index.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
       "file": "patches/open-sse__config__providers__registry__bedrock__index.ts.patch",
       "layer": "patch",
       "class": "nexa-specific",
@@ -309,6 +317,22 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/config/providers/registry/gemini/index.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__config__providers__registry__vertex__index.ts--claude-5-6.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/config/providers/registry/vertex/index.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__config__providers__registry__vertex__partner__index.ts--claude-5-6.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/config/providers/registry/vertex/partner/index.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -1089,6 +1113,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "open-sse/services/opencodeServerWire.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/open-sse__services__providerCostData.ts--claude-5-6.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "open-sse/services/providerCostData.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -3916,6 +3948,14 @@
       "layer": "patch",
       "class": "needs-review",
       "target": "src/lib/providers/imageValidation.ts",
+      "conflictRisk": "on-overlap",
+      "upstreamPR": null
+    },
+    {
+      "file": "patches/src__lib__providers__staticModels.ts.patch",
+      "layer": "patch",
+      "class": "needs-review",
+      "target": "src/lib/providers/staticModels.ts",
       "conflictRisk": "on-overlap",
       "upstreamPR": null
     },
@@ -7631,6 +7671,14 @@
       "layer": "new",
       "class": "nexa-specific",
       "target": "tests/unit/native-usage-fidelity.test.ts",
+      "conflictRisk": "none",
+      "upstreamPR": null
+    },
+    {
+      "file": "new/tests/unit/nexa-claude-5-6.test.ts",
+      "layer": "new",
+      "class": "needs-review",
+      "target": "tests/unit/nexa-claude-5-6.test.ts",
       "conflictRisk": "none",
       "upstreamPR": null
     },

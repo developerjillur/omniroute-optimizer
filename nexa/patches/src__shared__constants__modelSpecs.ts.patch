@@ -1,5 +1,5 @@
 diff --git a/src/shared/constants/modelSpecs.ts b/src/shared/constants/modelSpecs.ts
-index 1e64d2d5e06dfa87237262c78ad9d89ae460b4b0..d1fd004b6a63c41f03e0c8546c3126a58f45457c 100644
+index 1e64d2d5e06dfa87237262c78ad9d89ae460b4b0..525937ea1f15ed52536207262c6e0933b7405f00 100644
 --- a/src/shared/constants/modelSpecs.ts
 +++ b/src/shared/constants/modelSpecs.ts
 @@ -388,13 +388,15 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
@@ -27,3 +27,43 @@ index 1e64d2d5e06dfa87237262c78ad9d89ae460b4b0..d1fd004b6a63c41f03e0c8546c3126a5
    },
  
    // ── Gemini 4 Neon ───────────────────────────────────────────────
+@@ -641,6 +644,39 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
+     aliases: BEDROCK_CLAUDE_ALIASES("claude-fable-5"),
+   },
+ 
++  // ── Claude Opus 5.6 / Sonnet 5.6 (2026-12-21) ───────────────────
++  // Thinking is always on for both: `thinking.type` "disabled", "enabled" with a
++  // budget and (Sonnet) "between_tools" return 400, and so do the forced
++  // `tool_choice` types `any` and `tool`. The API's own default effort is medium.
++  "claude-opus-5-6": {
++    maxOutputTokens: 128000,
++    contextWindow: 1000000,
++    defaultThinkingBudget: 32000,
++    thinkingBudgetCap: 120000,
++    supportsThinking: true,
++    supportsTools: true,
++    supportsVision: true,
++    rejectsThinkingDisabled: true,
++    adaptiveThinkingOnly: true,
++    rejectsForcedToolChoice: true,
++    defaultReasoningEffort: "medium",
++    aliases: BEDROCK_CLAUDE_ALIASES("claude-opus-5-6", "claude-opus-5.6"),
++  },
++  "claude-sonnet-5-6": {
++    maxOutputTokens: 128000,
++    contextWindow: 1000000,
++    defaultThinkingBudget: 32000,
++    thinkingBudgetCap: 120000,
++    supportsThinking: true,
++    supportsTools: true,
++    supportsVision: true,
++    rejectsThinkingDisabled: true,
++    adaptiveThinkingOnly: true,
++    rejectsForcedToolChoice: true,
++    defaultReasoningEffort: "medium",
++    aliases: BEDROCK_CLAUDE_ALIASES("claude-sonnet-5-6", "claude-sonnet-5.6"),
++  },
++
+   // ── Claude Opus 5.5 ─────────────────────────────────────────────
+   "claude-opus-5-5": {
+     maxOutputTokens: 128000,

@@ -1,0 +1,40 @@
+diff --git a/open-sse/config/providers/registry/anthropic/index.ts b/open-sse/config/providers/registry/anthropic/index.ts
+index 847ee99a8eacba433c458d87e8c81eaaa370751a..300c9e48f9c2e39ccd8bc015fdfbaf49fe580aa1 100644
+--- a/open-sse/config/providers/registry/anthropic/index.ts
++++ b/open-sse/config/providers/registry/anthropic/index.ts
+@@ -58,6 +58,17 @@ export const anthropicProvider: RegistryEntry = {
+       supportsVision: true,
+       unsupportedParams: ["temperature", "top_p", "top_k"],
+     },
++    {
++      id: "claude-opus-5-6",
++      name: "Claude Opus 5.6",
++      contextLength: 1000000,
++      maxOutputTokens: 128000,
++      supportsReasoning: true,
++      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
++      supportsXHighEffort: true,
++      supportsVision: true,
++      unsupportedParams: ["temperature", "top_p", "top_k"],
++    },
+     {
+       id: "claude-opus-5",
+       name: "Claude Opus 5",
+@@ -114,6 +125,17 @@ export const anthropicProvider: RegistryEntry = {
+       supportedThinkingEfforts: ["low", "medium", "high", "xhigh"],
+       unsupportedParams: ["temperature", "top_p", "top_k"],
+     },
++    {
++      id: "claude-sonnet-5-6",
++      name: "Claude Sonnet 5.6",
++      contextLength: 1000000,
++      maxOutputTokens: 128000,
++      supportsReasoning: true,
++      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
++      supportsXHighEffort: true,
++      supportsVision: true,
++      unsupportedParams: ["temperature", "top_p", "top_k"],
++    },
+     { id: "claude-sonnet-4.6", name: "Claude Sonnet 4.6" },
+     { id: "claude-sonnet-4.5", name: "Claude Sonnet 4.5" },
+     { id: "claude-haiku-4.5", name: "Claude Haiku 4.5" },

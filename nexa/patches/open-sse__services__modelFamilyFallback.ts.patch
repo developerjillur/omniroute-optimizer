@@ -1,8 +1,24 @@
 diff --git a/open-sse/services/modelFamilyFallback.ts b/open-sse/services/modelFamilyFallback.ts
-index 4c0d9fdfbefa6c8cc07405ee290c1d76499f4baf..e0654d63e7d696bf624086f54d6927ad30bb562e 100644
+index 4c0d9fdfbefa6c8cc07405ee290c1d76499f4baf..d947fd43691482de7866d6d7a8803eed92eb302f 100644
 --- a/open-sse/services/modelFamilyFallback.ts
 +++ b/open-sse/services/modelFamilyFallback.ts
-@@ -305,6 +305,9 @@ export function getNextFamilyFallback(
+@@ -124,6 +124,7 @@ const FAMILY_FALLBACK_TEMPLATES: Record<string, readonly string[]> = {
+   "claude-fable-5": ["claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-5"],
+ 
+   // Claude Opus family
++  "claude-opus-5-6": ["claude-opus-5-5", "claude-opus-5", "claude-opus-4-8"],
+   "claude-opus-5-5": ["claude-opus-5", "claude-opus-4-8", "claude-sonnet-5"],
+   "claude-opus-5": ["claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-5"],
+   "claude-opus-4-8": ["claude-opus-4-7", "claude-opus-4-6", "claude-sonnet-5"],
+@@ -132,6 +133,7 @@ const FAMILY_FALLBACK_TEMPLATES: Record<string, readonly string[]> = {
+   "claude-opus-4-6-thinking": ["claude-opus-4-6", "claude-opus-4-5-20251101"],
+ 
+   // Claude Sonnet family — Sonnet 5 is the newest tier; degrade to 4.6 → 4.5 → 4.
++  "claude-sonnet-5-6": ["claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-6"],
+   "claude-sonnet-5-5": ["claude-sonnet-5", "claude-sonnet-4-6", "claude-sonnet-4-5-20250929"],
+   "claude-sonnet-5": [
+     "claude-sonnet-4-6",
+@@ -305,6 +307,9 @@ export function getNextFamilyFallback(
  ): string | null {
    const resolved = resolveProviderFamilyCandidates(currentModel, providerHint);
    if (!resolved) return null;

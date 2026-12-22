@@ -1,5 +1,5 @@
 diff --git a/tests/unit/claude-opus-5-5.test.ts b/tests/unit/claude-opus-5-5.test.ts
-index 44c0e1326e663a2b5c789128b22acf2a9f4daf98..29683769914261e57aec5d548c3bb58f977859a5 100644
+index 44c0e1326e663a2b5c789128b22acf2a9f4daf98..834047fab44150f73a9656e839e9a5f6f77e4dc5 100644
 --- a/tests/unit/claude-opus-5-5.test.ts
 +++ b/tests/unit/claude-opus-5-5.test.ts
 @@ -63,17 +63,14 @@ test("Claude Opus 5.5 is registered only on verified launch surfaces", () => {
@@ -20,7 +20,7 @@ index 44c0e1326e663a2b5c789128b22acf2a9f4daf98..29683769914261e57aec5d548c3bb58f
 -
 -  // Then ANTHROPIC_DEFAULT_OPUS_MODEL keeps pointing at a model that catalog still accepts
 -  assert.equal(opus, "claude-opus-5");
-+  assert.equal(opus, "claude-opus-5-5");
++  assert.equal(opus, "claude-opus-5-6");
  });
  
  test("Claude Opus 5.5 has native 1M context and always-on adaptive thinking", () => {

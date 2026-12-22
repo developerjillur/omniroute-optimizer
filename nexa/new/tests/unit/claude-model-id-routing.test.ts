@@ -25,8 +25,8 @@ function resolve(model: string, mappings: Record<string, unknown> = {}, agent = 
 test("Claude CLI defaults expose Fable without making it the default model", () => {
   assert.deepEqual(getClaudeCodeDefaultModels(), {
     fable: "claude-fable-5-2",
-    opus: "claude-opus-5-5",
-    sonnet: "claude-sonnet-5-5",
+    opus: "claude-opus-5-6",
+    sonnet: "claude-sonnet-5-6",
     haiku: "claude-haiku-5-5",
   });
   const defaults = CLI_TOOLS.claude.defaultModels!;
@@ -34,7 +34,7 @@ test("Claude CLI defaults expose Fable without making it the default model", () 
     defaults.some((entry) => entry.envKey === "ANTHROPIC_DEFAULT_FABLE_MODEL"),
     true
   );
-  assert.equal(defaults[0].defaultValue, "claude-sonnet-5-5");
+  assert.equal(defaults[0].defaultValue, "claude-sonnet-5-6");
   for (const entry of defaults) {
     assert.match(entry.defaultValue!, /^claude-(?:fable|opus|sonnet|haiku)-/);
     assert.equal(entry.defaultValue!.includes("/"), false);
